@@ -21,5 +21,21 @@ jobs:
           java-version: '21'
           cache: gradle
 
+      # The subprojects compile against toolchain 27 = the Valhalla (JEP 401) EA JDK,
+      # which no setup-java distribution ships. Download it (sha256-pinned) and hand
+      # its path to Gradle's toolchain detection; Gradle itself still runs on JDK 21.
+      - name: Install Valhalla EA JDK
+        env:
+          VALHALLA_URL: https://download.java.net/java/early_access/valhalla/27/1/openjdk-27-jep401ea3+1-1_linux-x64_bin.tar.gz
+          VALHALLA_SHA256: b8bdd7b181c6a5ea2dd9959255e222cd9d9a9f42cca4f2400991b9b2ff7ffb7d
+        run: |
+          curl -fsSL -o valhalla.tar.gz "$VALHALLA_URL"
+          echo "$VALHALLA_SHA256  valhalla.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/jdk-valhalla"
+          tar -xzf valhalla.tar.gz -C "$RUNNER_TEMP/jdk-valhalla" --strip-components=1
+          rm valhalla.tar.gz
+          "$RUNNER_TEMP/jdk-valhalla/bin/java" -version
+          echo "VALHALLA_HOME=$RUNNER_TEMP/jdk-valhalla" >> "$GITHUB_ENV"
+
       - name: Build and test
-        run: ./gradlew build --no-daemon --console=plain
+        run: ./gradlew build --no-daemon --console=plain -Porg.gradle.java.installations.paths="$VALHALLA_HOME"
