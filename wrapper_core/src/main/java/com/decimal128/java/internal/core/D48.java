@@ -20,7 +20,7 @@ import com.decimal128.java.internal.primitive.U320;
 // In Java: the small int field is declared first (JVM header-gap packing,
 // CrossPlatformArchitecture.md Section 4.8); Swift and C declare it last. An immutable
 // final class, value-returned (P5).
-public final class D48 {
+public value class D48 {
 
     public final int qExpAndSignBit;
     public final long coeffDw0;

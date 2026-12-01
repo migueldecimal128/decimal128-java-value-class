@@ -17,7 +17,7 @@ import static com.decimal128.java.internal.primitive.Verify.verify;
 // tuple-returning limbsDown_320 / limbsUp_320 have no Java spelling; the shifts pick
 // their limbs with limbAt (one switch per output limb) and the double-shift trick
 // (v >>> s | (w << 1) << (63 - s)), which needs no s == 0 special case.
-public final class U320 {
+public value class U320 {
 
     public static final U320 ZERO = new U320(0L, 0L, 0L, 0L, 0L);
 

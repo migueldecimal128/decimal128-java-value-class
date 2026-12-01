@@ -31,7 +31,7 @@ public final class U256Sqrt {
     private U256Sqrt() {
     }
 
-    public record SqrtFloor(int resultQExp, U256 s, int residue) {
+    public value record SqrtFloor(int resultQExp, U256 s, int residue) {
     }
 
     public static SqrtFloor sqrtFloorScaled(U128 coeff, int qExp, int digitLen) {

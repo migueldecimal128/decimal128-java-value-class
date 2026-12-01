@@ -8,7 +8,7 @@ package com.decimal128.java.internal.primitive;
 // value-returned (P5). The int `residue` is declared FIRST (JVM header-gap
 // packing, CrossPlatformArchitecture.md Section 4.8, as Quot256Residue);
 // constructor parameter order keeps the quotient first.
-public final class Quot320Residue {
+public value class Quot320Residue {
 
     public final int residue;
     public final long quotDw0;

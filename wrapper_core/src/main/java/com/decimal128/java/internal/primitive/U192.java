@@ -5,7 +5,7 @@ package com.decimal128.java.internal.primitive;
 // U192 — a D48 coefficient as a value (< 10^48 < 2^160, three limbs)
 // (D48JavaWorkOrder.md J-1; Swift U320.swift). Three signed `long` dwords, dw0
 // least significant (D23); immutable final class, value-returned (P5), as U256.
-public final class U192 {
+public value class U192 {
 
     public static final U192 ZERO = new U192(0L, 0L, 0L);
 

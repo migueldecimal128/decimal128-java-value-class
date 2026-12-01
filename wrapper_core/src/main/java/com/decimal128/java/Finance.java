@@ -39,7 +39,7 @@ public final class Finance {
      * @param principalPaid The principal portion of this period's payment.
      * @param balance The remaining balance after this period's payment.
      */
-    public record AmortizationRow(int period, Decimal128 payment, Decimal128 interest, Decimal128 principalPaid, Decimal128 balance) {
+    public value record AmortizationRow(int period, Decimal128 payment, Decimal128 interest, Decimal128 principalPaid, Decimal128 balance) {
     }
 
     private static Decimal128[] cores(List<Decimal128> cashFlows) {

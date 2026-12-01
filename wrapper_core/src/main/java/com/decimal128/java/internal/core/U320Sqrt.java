@@ -24,7 +24,7 @@ public final class U320Sqrt {
     private U320Sqrt() {
     }
 
-    public static final class SqrtFloor48 {
+    public static value class SqrtFloor48 {
         public final int resultQExp;
         public final int residue;
         public final U320 s;

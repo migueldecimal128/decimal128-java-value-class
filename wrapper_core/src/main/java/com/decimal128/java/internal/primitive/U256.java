@@ -16,7 +16,7 @@ import static com.decimal128.java.internal.primitive.Verify.verify;
 // 128-bit type, so the four limbs are physically real and arithmetic is synthesized from
 // them (see U256AddSub / U256Mul). from / toString are platform-local parse/print
 // conveniences (PrimitiveLayer.md Section 3.4), as Swift's U256.from / description.
-public final class U256 {
+public value class U256 {
 
     public static final U256 ZERO = new U256(0L, 0L, 0L, 0L);
     public static final U256 ONE = new U256(1L, 0L, 0L, 0L);

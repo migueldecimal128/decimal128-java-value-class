@@ -13,7 +13,7 @@ package com.decimal128.java.internal.core;
 //
 // Cross-platform shape (CrossPlatformArchitecture.md Section 5): Swift, C, Go and
 // Rust return this struct by value; Java value-returns it under escape analysis.
-public final class HashKey {
+public value class HashKey {
 
     // Tags of a HashKey: the kind and the sign in one field. A finite tag is the
     // sign bit, so it is HASHKEY_POS or HASHKEY_NEG; an infinity's tag is

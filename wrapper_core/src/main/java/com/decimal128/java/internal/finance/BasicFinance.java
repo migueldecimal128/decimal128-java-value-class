@@ -36,7 +36,7 @@ public final class BasicFinance {
     private static final Decimal128 FIN_ZERO = D128_ZERO;
     private static final Decimal128 FIN_HALF_CENT = d128_parse("0.005");
 
-    public record AmortizationRow(int period, Decimal128 payment, Decimal128 interest, Decimal128 principalPaid, Decimal128 balance) {
+    public value record AmortizationRow(int period, Decimal128 payment, Decimal128 interest, Decimal128 principalPaid, Decimal128 balance) {
     }
 
     // Simple interest earned over `periods` periods: principal * rate * periods.

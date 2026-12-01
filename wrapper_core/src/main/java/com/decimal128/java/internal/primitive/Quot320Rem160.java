@@ -6,7 +6,7 @@ package com.decimal128.java.internal.primitive;
 // remainder below the (<= 160-bit) divisor (D48JavaWorkOrder.md J-1, Swift
 // Quot320.swift). Stored as dword limbs (D23); immutable final class,
 // value-returned (P5). No int field, so no header-gap reordering.
-public final class Quot320Rem160 {
+public value class Quot320Rem160 {
 
     public final long quotDw0;
     public final long quotDw1;

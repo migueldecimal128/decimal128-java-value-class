@@ -16,7 +16,7 @@ package com.decimal128.java.internal.primitive;
 // (CrossPlatformArchitecture.md Section 5): Swift and C return this struct by
 // value; Java and Kotlin value-return under verified escape analysis,
 // with measured fallback to fill-in.
-public final class Quot128Residue {
+public value class Quot128Residue {
 
     public final int residue;
     public final long quotDw0;

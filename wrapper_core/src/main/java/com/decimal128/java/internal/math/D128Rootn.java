@@ -306,7 +306,7 @@ public final class D128Rootn {
 
     /// (c, q) with c free of trailing zeros: the same value c·10^q. q is a long
     /// (J-9: rootnExact shifts it by up to 31).
-    private record Stripped(U128 c, long q) {
+    private value record Stripped(U128 c, long q) {
     }
 
     // (c, q) with c free of trailing zeros: the same value c*10^q.

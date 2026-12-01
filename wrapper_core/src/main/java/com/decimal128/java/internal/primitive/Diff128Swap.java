@@ -16,7 +16,7 @@ package com.decimal128.java.internal.primitive;
 // verified escape analysis, with measured fallback to fill-in.
 //
 // In Java: an immutable final class, value-returned (P5; see U128).
-public final class Diff128Swap {
+public value class Diff128Swap {
 
     public final long diffDw0;
     public final long diffDw1;

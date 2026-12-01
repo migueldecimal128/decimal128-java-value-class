@@ -72,7 +72,7 @@ public final class D128Parse {
     private D128Parse() {
     }
 
-    private record D128ParseResult(int status, Decimal128 value) {
+    private value record D128ParseResult(int status, Decimal128 value) {
         static D128ParseResult success(Decimal128 value) {
             return new D128ParseResult(SUCCESS, value);
         }
@@ -82,7 +82,7 @@ public final class D128Parse {
         }
     }
 
-    private record FiniteParseResult(int status, boolean sign, int qExp, U128 coeff, int residue) {
+    private value record FiniteParseResult(int status, boolean sign, int qExp, U128 coeff, int residue) {
         static FiniteParseResult failure(int status) {
             return new FiniteParseResult(status, false, 0, new U128(0, 0), RESIDUE_EXACT);
         }

@@ -52,7 +52,7 @@ public final class D128ExpD48 {
     }
 
     /// A D48 value z scaled by 10^n: the exp / exp10 result before the final round.
-    static final class Scaled {
+    static value class Scaled {
         final D48 z;
         final int n;
 

@@ -13,7 +13,7 @@ package com.decimal128.java.internal.primitive;
 // Cross-platform shape (CrossPlatformArchitecture.md Section 5): Swift and C
 // return this struct by value; Java and Kotlin value-return under
 // verified escape analysis, with measured fallback to fill-in.
-public final class Stripped128StripCount {
+public value class Stripped128StripCount {
 
     public final long strippedDw0;
     public final long strippedDw1;

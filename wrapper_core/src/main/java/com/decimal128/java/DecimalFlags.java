@@ -9,7 +9,7 @@ package com.decimal128.java;
  * the core's {@code Exception754} ordering, so a snapshot crosses the wrapper/core boundary as a
  * single integer with no translation (CrossPlatformArchitecture.md Section 6.4).
  */
-public final class DecimalFlags {
+public value class DecimalFlags {
 
     // Java has no operator overloading, so set algebra is spelled with named
     // methods (contains, union, subtracting).
