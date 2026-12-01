@@ -137,8 +137,14 @@ so a NAN's qExp is 7680 (QNAN) or 7936 (SNAN) plus its payloadQBits.
  * <p>The bare arithmetic operations ({@code + - * /}) round ties-to-even with no flag tracking. For
  * an explicit rounding direction use the {@code Rounding} methods; to also record IEEE 754
  * exception flags use the {@code DecimalContext} methods.
+ *
+ * <p>{@code Decimal128} is a value class (JEP 401, preview) and has no identity. Three
+ * equalities apply: {@link #isEqual} is IEEE 754 equality; {@link #equals} is key equality
+ * (IEEE equality, except every NaN equals every NaN); {@code ==} is representation equality
+ * (the same 128 bits), so {@code 1.0 == 1.00}, {@code +0 == -0} and two NaNs with different
+ * payloads are all {@code false} under {@code ==}.
  */
-public final class Decimal128 {
+public value class Decimal128 {
 
     // Java: Decimal128 is the value itself -- it holds the 128-bit datum directly as
     // two longs (ubdLo64/ubdHi64) and its methods dispatch to the package-internal
@@ -154,8 +160,15 @@ public final class Decimal128 {
     // UBD representation (UBD.md §3.2), stored as dword limbs. The field list —
     // names, types, declaration order (lo first, per D23/D24) — is the uniform
     // cross-platform surface: a JVM Decimal128 is two longs with these names. Swift's
-    // value-type struct becomes a heap final class here (sanctioned divergence
-    // §10), immutable and value-returned.
+    // value-type struct is a Valhalla value class here (JEP 401, preview): no
+    // identity, immutable and value-returned. The JIT returns it in registers across
+    // calls, with no allocation; it is NOT flattened into arrays or fields (a
+    // nullable 128-bit value class does not fit an atomic flat slot), so a stored
+    // Decimal128 is a heap-buffered box of 40 bytes.
+    //
+    // `==` on a value class is substitutability: same 128 bits. It distinguishes
+    // cohort members (1.0 vs 1.00), +0 vs -0, and NaN sign/signaling/payload, and
+    // cannot be overridden. Use isEqual for IEEE equality and equals for key equality.
 
     // The 128-bit UBD datum (UBD.md §3.2), two dword limbs, lo first. The raw
     // layout is PRIVATE: the internal.* engine reaches it only through the
