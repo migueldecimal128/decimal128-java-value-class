@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: MIT
+
+package com.decimal128.java.internal.primitive;
+
+// Division result aggregate: quotient magnitude paired with remainder.
+//
+// Stored as dword limbs (PrimitiveLayer.md D23): the field list -- names,
+// types, declaration order (role-major, ascending) -- is the uniform
+// cross-platform surface; constructors and typed accessors are
+// platform-local spellings.
+//
+// Cross-platform shape (CrossPlatformArchitecture.md Section 5): Swift and C
+// return this struct by value; Java and Kotlin value-return an immutable
+// instance.
+public final class Quot128Rem128 {
+
+    public final long quotDw0;
+    public final long quotDw1;
+    public final long remDw0;
+    public final long remDw1;
+
+    public Quot128Rem128(long quotDw0, long quotDw1, long remDw0, long remDw1) {
+        this.quotDw0 = quotDw0;
+        this.quotDw1 = quotDw1;
+        this.remDw0 = remDw0;
+        this.remDw1 = remDw1;
+    }
+
+    public Quot128Rem128(U128 quotient, U128 remainder) {
+        this(quotient.dw0, quotient.dw1, remainder.dw0, remainder.dw1);
+    }
+}

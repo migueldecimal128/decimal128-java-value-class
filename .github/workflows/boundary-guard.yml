@@ -1,0 +1,17 @@
+name: boundary-guard
+
+# Enforces the Primitive <-> core layering boundary (scripts/boundary-guard.sh).
+# Pure grep -- no JDK/Gradle needed, so it runs fast on a plain runner
+# independent of the toolchain the build requires.
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  boundary-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Primitive layering boundary
+        run: bash scripts/boundary-guard.sh
