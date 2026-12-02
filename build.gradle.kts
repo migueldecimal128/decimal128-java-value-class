@@ -19,10 +19,10 @@ dependencies {
 tasks.test {
     useJUnitPlatform()
 }
-// Valhalla (JEP 401) value classes are a preview feature of the Valhalla EA JDK
-// (openjdk-27-jep401ea3, installed at ~/Library/Java/JavaVirtualMachines/
-// jdk-27-valhalla-jep401ea3.jdk; subprojects select it via toolchain 27). Every
-// compile, test, run and javadoc step must pass --enable-preview.
+// Value classes (JEP 401) are a preview feature of JDK 28. The build uses the JDK 28
+// early-access build (openjdk-28-ea+26, installed at ~/Library/Java/JavaVirtualMachines/
+// jdk-28-ea26.jdk; subprojects select it via toolchain 28). Every compile, test, run and
+// javadoc step must pass --enable-preview.
 subprojects {
     tasks.withType<JavaCompile>().configureEach {
         options.compilerArgs.add("--enable-preview")
@@ -36,7 +36,7 @@ subprojects {
     tasks.withType<Javadoc>().configureEach {
         (options as StandardJavadocDocletOptions).apply {
             addBooleanOption("-enable-preview", true)
-            addStringOption("source", "27")
+            addStringOption("source", "28")
         }
     }
 }

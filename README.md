@@ -1,14 +1,14 @@
 # decimal128-java-value-class
 
 IEEE 754-2019 decimal128 arithmetic for Java, with `Decimal128` as a Valhalla value class
-(JEP 401). An experimental sibling of `decimal128-java`, built on the Valhalla early-access
-JDK (`openjdk-27-jep401ea3`).
+(JEP 401). An experimental sibling of `decimal128-java`, built on the JDK 28 early-access
+build (`openjdk-28-ea+26`).
 
 ## Requirements
 
-- The Valhalla EA JDK. Gradle selects it as toolchain 27.
+- JDK 28 (early-access build `28-ea+26` or later). Gradle selects it as toolchain 28.
 - `--enable-preview` on every compile and run. The build passes it for you; programs that use
-  the library must pass it to `java` as well. Class files run only on this EA build.
+  the library must pass it to `java` as well. Class files run only on JDK 28 with preview enabled.
 
 ## `Decimal128` is a value class
 
@@ -30,4 +30,5 @@ and it cannot be overridden. Three equalities apply:
 
 Results passed and returned between methods are kept in registers: no allocation, even
 across calls the JIT does not inline. A `Decimal128` stored in an array or field is not
-flattened in this EA; it is a 40-byte heap box (an identity class would be 32 bytes).
+flattened in JDK 28 ea+26; it is a 32-byte heap box (an identity class would be 24 bytes; both
+with JDK 28's default compact object headers).

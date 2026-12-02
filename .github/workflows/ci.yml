@@ -21,13 +21,14 @@ jobs:
           java-version: '21'
           cache: gradle
 
-      # The subprojects compile against toolchain 27 = the Valhalla (JEP 401) EA JDK,
-      # which no setup-java distribution ships. Download it (sha256-pinned) and hand
-      # its path to Gradle's toolchain detection; Gradle itself still runs on JDK 21.
-      - name: Install Valhalla EA JDK
+      # The subprojects compile against toolchain 28 = the JDK 28 early-access build
+      # (value classes, JEP 401, as a preview feature), which no setup-java distribution
+      # ships. Download it (sha256-pinned) and hand its path to Gradle's toolchain
+      # detection; Gradle itself still runs on JDK 21.
+      - name: Install JDK 28 EA
         env:
-          VALHALLA_URL: https://download.java.net/java/early_access/valhalla/27/1/openjdk-27-jep401ea3+1-1_linux-x64_bin.tar.gz
-          VALHALLA_SHA256: b8bdd7b181c6a5ea2dd9959255e222cd9d9a9f42cca4f2400991b9b2ff7ffb7d
+          VALHALLA_URL: https://download.java.net/java/early_access/jdk28/26/GPL/openjdk-28-ea+26_linux-x64_bin.tar.gz
+          VALHALLA_SHA256: 6f8e6ab917f233ae3a880a6b6cb8a68489fcbce4778f322682b590871304147d
         run: |
           curl -fsSL -o valhalla.tar.gz "$VALHALLA_URL"
           echo "$VALHALLA_SHA256  valhalla.tar.gz" | sha256sum -c -
