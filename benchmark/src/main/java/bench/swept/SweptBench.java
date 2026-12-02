@@ -23,6 +23,16 @@
 // `thru‡` headline (what production Java pays; value-type ports never do). The
 // swept index varies per iteration, itself a strong anti-hoist guard.
 //
+// A third column, ours(raw), is the EA kernel with the operands held as raw
+// (ubdLo64, ubdHi64) words in long[] and wrapped per iteration, so no Decimal128 is
+// loaded from an array. raw vs EA isolates the per-element cost of reading a
+// Decimal128[]: for a value class, C2 adds an array layout check and null checks on
+// every element read (JavaValueClassWorkOrder.md §13). For a value class raw is the
+// op cost alone; for an identity class it also pays for allocating the two wrapped
+// operands whenever the op reaches an out-of-line call (they escape into it). It
+// models code that builds its operands fresh rather than reading stored ones.
+// Not emitted in JSONL mode.
+//
 // IMPORTANT: benchmark the PRODUCTION config — Verify.VERIFY_ENABLED=false (repo
 // default). Run: ./gradlew :benchmark:run -q --console=plain -PmainClass=bench.swept.SweptBench
 
@@ -96,6 +106,34 @@ public final class SweptBench {
             case '*': return m -> { long s = 0; int i = 0; for (long c = 0; c < m; c++) { s ^= Decimal128.d128_ubdLo64(xs[i].multiply(ys[i])); if (++i == n) i = 0; } SINK ^= s; };
             default:  return m -> { long s = 0; int i = 0; for (long c = 0; c < m; c++) { s ^= Decimal128.d128_ubdLo64(xs[i].divide(ys[i])); if (++i == n) i = 0; } SINK ^= s; };
         }
+    }
+
+    // Raw-operand: the EA kernel with operands held as raw (ubdLo64, ubdHi64) words in long[]
+    // and wrapped per iteration, so no Decimal128 is ever loaded from an array. Differs from
+    // eaKernel only in operand sourcing: raw vs EA = the per-element cost of reading a
+    // Decimal128[] (for a value class: array layout check + null checks, WO §13). For an
+    // identity class it also allocates the wrapped operands when they escape into a call.
+    static K rawKernel(char op, long[][] w) {
+        final long[] xl = w[0], xh = w[1], yl = w[2], yh = w[3];
+        final int n = xl.length;
+        switch (op) {
+            case '+': return m -> { long s = 0; int i = 0; for (long c = 0; c < m; c++) { s ^= Decimal128.d128_ubdLo64(new Decimal128(xl[i], xh[i]).add(new Decimal128(yl[i], yh[i]))); if (++i == n) i = 0; } SINK ^= s; };
+            case '-': return m -> { long s = 0; int i = 0; for (long c = 0; c < m; c++) { s ^= Decimal128.d128_ubdLo64(new Decimal128(xl[i], xh[i]).subtract(new Decimal128(yl[i], yh[i]))); if (++i == n) i = 0; } SINK ^= s; };
+            case '*': return m -> { long s = 0; int i = 0; for (long c = 0; c < m; c++) { s ^= Decimal128.d128_ubdLo64(new Decimal128(xl[i], xh[i]).multiply(new Decimal128(yl[i], yh[i]))); if (++i == n) i = 0; } SINK ^= s; };
+            default:  return m -> { long s = 0; int i = 0; for (long c = 0; c < m; c++) { s ^= Decimal128.d128_ubdLo64(new Decimal128(xl[i], xh[i]).divide(new Decimal128(yl[i], yh[i]))); if (++i == n) i = 0; } SINK ^= s; };
+        }
+    }
+
+    // The raw words of operand arrays: { lo0, hi0, lo1, hi1, ... } per input array.
+    static long[][] rawWords(Decimal128[]... arrs) {
+        long[][] w = new long[2 * arrs.length][];
+        for (int a = 0; a < arrs.length; a++) {
+            int n = arrs[a].length;
+            long[] lo = new long[n], hi = new long[n];
+            for (int i = 0; i < n; i++) { lo[i] = Decimal128.d128_ubdLo64(arrs[a][i]); hi[i] = Decimal128.d128_ubdHi64(arrs[a][i]); }
+            w[2 * a] = lo; w[2 * a + 1] = hi;
+        }
+        return w;
     }
 
     // Escape-forced: store each result into the heap ring ⇒ allocation is reified.
@@ -188,6 +226,11 @@ public final class SweptBench {
         final int n = s.length;
         return m -> { long acc = 0; int i = 0; for (long c = 0; c < m; c++) { acc ^= Decimal128.d128_ubdLo64(Decimal128.fma(l[i], r[i], s[i])); if (++i == n) i = 0; } SINK ^= acc; };
     }
+    static K rawFmaKernel(long[][] w) {   // w = rawWords(s, l, r)
+        final long[] sl = w[0], sh = w[1], ll = w[2], lh = w[3], rl = w[4], rh = w[5];
+        final int n = sl.length;
+        return m -> { long acc = 0; int i = 0; for (long c = 0; c < m; c++) { acc ^= Decimal128.d128_ubdLo64(Decimal128.fma(new Decimal128(ll[i], lh[i]), new Decimal128(rl[i], rh[i]), new Decimal128(sl[i], sh[i]))); if (++i == n) i = 0; } SINK ^= acc; };
+    }
     static K escFmaKernel(Decimal128[] s, Decimal128[] l, Decimal128[] r) {
         final int n = s.length;
         return m -> { int i = 0; for (long c = 0; c < m; c++) { DESC[(int) c & ESC_MASK] = Decimal128.fma(l[i], r[i], s[i]); if (++i == n) i = 0; } sinkEsc(); };
@@ -196,11 +239,12 @@ public final class SweptBench {
     static void rowFma(StringBuilder sb, String band, Decimal128[][] d, String profile) {
         double ea = measure(eaFmaKernel(d[0], d[1], d[2]));
         double esc = measure(escFmaKernel(d[0], d[1], d[2]));   // FMA is d128-only (no BigDecimal FMA)
+        double raw = measure(rawFmaKernel(rawWords(d[0], d[1], d[2])));
         if (JSONL) {
             emit(sb, "d128", "fma", band, profile, "thru‡", esc);
             emit(sb, "d128", "fma", band, profile, "ea", ea);
         } else {
-            sb.append(String.format("%-3s  %-3s   %8.2f  %9.2f%n", "fma", band, ea, esc));
+            sb.append(String.format("%-3s  %-3s   %8.2f  %9.2f  %9.2f%n", "fma", band, ea, esc, raw));
         }
     }
 
@@ -226,13 +270,15 @@ public final class SweptBench {
     static void row(StringBuilder sb, String kind, String band, char op, Decimal128[][] d, BigDecimal[][] bd, String profile) {
         double ea = measure(eaKernel(op, d[0], d[1]));
         double esc = measure(escKernel(op, d[0], d[1]));
+        double raw = measure(rawKernel(op, rawWords(d[0], d[1])));
         double bdns = measure(bdKernel(op, bd[0], bd[1]));
         if (JSONL) {
+            // raw is not emitted: the store has no mode for it (this repo is not a store source).
             emit(sb, "d128", kind, band, profile, "thru‡", esc);   // alloc-inclusive headline
             emit(sb, "d128", kind, band, profile, "ea", ea);       // 0-alloc lower bound
             emit(sb, "BigDecimal", kind, band, profile, "thru", bdns);
         } else {
-            sb.append(String.format("%-3s  %-3s   %8.2f  %9.2f  bd %9.2f%n", kind, band, ea, esc, bdns));
+            sb.append(String.format("%-3s  %-3s   %8.2f  %9.2f  %9.2f  bd %9.2f%n", kind, band, ea, esc, raw, bdns));
         }
     }
 
@@ -247,7 +293,8 @@ public final class SweptBench {
         if (!JSONL) {
             sb.append("== Java swept (ns/op, _tte, 4096-avg ").append(profile).append("; median over reps) ==\n");
             sb.append("ours(EA) = EA-elided 0-alloc lower bound; ours(esc) = escape-forced 32 B/op reified (thru‡ headline)\n");
-            sb.append("op   band     ours(EA)  ours(esc)  bd(BigDecimal)\n");
+            sb.append("ours(raw) = EA kernel with operands from long[] words, no Decimal128[] loads (op cost alone)\n");
+            sb.append("op   band     ours(EA)  ours(esc)  ours(raw)  bd(BigDecimal)\n");
         }
         // Each band's category fixes which op(s) it feeds; the alignment/MIX bands
         // feed both add and sub off one load.

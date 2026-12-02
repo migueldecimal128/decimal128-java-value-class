@@ -14,6 +14,12 @@
 //   * the arrays are reduced into a `SINK` after each run so the stores are not
 //     dead-code-eliminated.
 // Plus a ~300 ms warmup per kernel (let C2 OSR-compile the loop) and min-over-reps.
+// ours(raw) is the same kernel with the operands read as volatile long words and
+// wrapped per iteration instead of read as volatile Decimal128 fields; same result
+// store. raw vs ours isolates the cost of loading a Decimal128 operand
+// (JavaValueClassWorkOrder.md §13). For an identity class the wrapped operands are
+// themselves allocated (raw bytes/op 96 = two operands + result); for a value class
+// they are not (40 = the stored result only).
 // Headline is the ratio (BigDecimal / ours). Operators are the public methods (tte).
 //
 // IMPORTANT: benchmark the PRODUCTION config — build with Verify.VERIFY_ENABLED=false
@@ -36,6 +42,8 @@ public final class BenchMain {
 
     // volatile ⇒ the JIT cannot prove these constant across the loop ⇒ no hoisting.
     static volatile Decimal128 DVA, DVB;
+    // Raw-operand twins: the same operands as volatile (ubdLo64, ubdHi64) words.
+    static volatile long DLA, DHA, DLB, DHB;
     static volatile BigDecimal BVA, BVB;
     static long SINK;
 
@@ -98,6 +106,24 @@ public final class BenchMain {
         }
     }
 
+    // Raw-operand: oursKernel with the operands read as volatile long words and wrapped per
+    // iteration (no volatile Decimal128 field read). Same result store, so raw vs ours
+    // differs only in operand sourcing (JavaValueClassWorkOrder.md §13).
+    static K rawKernel(char op) {
+        switch (op) {
+            case '+': return n -> { for (long i = 0; i < n; i++) DESC[(int) i & ESC_MASK] = new Decimal128(DLA, DHA).add(new Decimal128(DLB, DHB)); sinkOurs(); };
+            case '-': return n -> { for (long i = 0; i < n; i++) DESC[(int) i & ESC_MASK] = new Decimal128(DLA, DHA).subtract(new Decimal128(DLB, DHB)); sinkOurs(); };
+            case '*': return n -> { for (long i = 0; i < n; i++) DESC[(int) i & ESC_MASK] = new Decimal128(DLA, DHA).multiply(new Decimal128(DLB, DHB)); sinkOurs(); };
+            default:  return n -> { for (long i = 0; i < n; i++) DESC[(int) i & ESC_MASK] = new Decimal128(DLA, DHA).divide(new Decimal128(DLB, DHB)); sinkOurs(); };
+        }
+    }
+
+    static void setOperands(String a, String b) {
+        DVA = Decimal128.parse(a); DVB = Decimal128.parse(b);
+        DLA = Decimal128.d128_ubdLo64(DVA); DHA = Decimal128.d128_ubdHi64(DVA);
+        DLB = Decimal128.d128_ubdLo64(DVB); DHB = Decimal128.d128_ubdHi64(DVB);
+    }
+
     static K bdKernel(char op) {
         switch (op) {
             case '+': return n -> { for (long i = 0; i < n; i++) BESC[(int) i & ESC_MASK] = BVA.add(BVB, MC); sinkBD(); };
@@ -133,21 +159,23 @@ public final class BenchMain {
         };
 
         System.out.println("== Java: decimal128 vs BigDecimal (MathContext.DECIMAL128) — ns/op (fixed operands), ratio = BD/ours ==");
-        System.out.println("op   band       ours        BD     ratio");
+        System.out.println("op   band       ours        BD     ratio   ours(raw)");
         for (Case c : cases) {
-            DVA = Decimal128.parse(c.a()); DVB = Decimal128.parse(c.b());
+            setOperands(c.a(), c.b());
             BVA = new BigDecimal(c.a()); BVB = new BigDecimal(c.b());
             double o = measure(oursKernel(c.op()));
             double d = measure(bdKernel(c.op()));
-            System.out.printf("%-9s  %7.2f  %8.2f  %6.2fx%n", c.label(), o, d, d / o);
+            double w = measure(rawKernel(c.op()));
+            System.out.printf("%-9s  %7.2f  %8.2f  %6.2fx  %9.2f%n", c.label(), o, d, d / o, w);
         }
         System.out.println();
         System.out.println("== Java: decimal128 heap allocation per op (ours), post-warmup ==");
-        System.out.println("op   band     bytes/op");
+        System.out.println("op   band     bytes/op  raw bytes/op");
         for (Case c : cases) {
-            DVA = Decimal128.parse(c.a()); DVB = Decimal128.parse(c.b());
+            setOperands(c.a(), c.b());
             double bpo = allocBytesPerOp(oursKernel(c.op()));
-            System.out.printf("%-9s  %8.1f%n", c.label(), bpo);
+            double rbpo = allocBytesPerOp(rawKernel(c.op()));
+            System.out.printf("%-9s  %8.1f  %12.1f%n", c.label(), bpo, rbpo);
         }
         if (SINK == 0x1234_5678) System.out.println("sink");  // keep SINK live
     }
