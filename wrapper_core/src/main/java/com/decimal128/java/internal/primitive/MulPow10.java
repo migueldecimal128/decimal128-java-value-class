@@ -33,15 +33,9 @@ public final class MulPow10 {
     }
 
     // Returns the low 128 bits of `x * 10^pow10` (wrapping).
-    public static void mulPow10_128_128(U128 out, long xDw0, long xDw1, int pow10) {
-        int i = (pow10 << 1) & POW10_BCE;
-        mul_128_128x128(out, xDw0, xDw1, POW10[i], POW10[i | 1]);
-    }
-
     public static U128 mulPow10_128_128(long xDw0, long xDw1, int pow10) {
-        U128 out = new U128();
-        mulPow10_128_128(out, xDw0, xDw1, pow10);
-        return out;
+        int i = (pow10 << 1) & POW10_BCE;
+        return mul_128_128x128(xDw0, xDw1, POW10[i], POW10[i | 1]);
     }
 
     /// Returns `x * 10^pow10` as a U256, trapping where the result must fit.

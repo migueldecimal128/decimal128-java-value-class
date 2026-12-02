@@ -9,15 +9,16 @@ package com.decimal128.java.internal.primitive;
 //
 // In Java: there is no native 128-bit type, so the dwords are physically real fields,
 // and bodies that need 128-bit arithmetic synthesize it from the two limbs with the
-// unsigned idioms of PrimitiveLayer.md Section 6.2 (see U128Arith). An immutable final
-// class, value-returned (P5, PrimitiveLayer.md Section 6.4).
-public final class U128 {
+// unsigned idioms of PrimitiveLayer.md Section 6.2 (see U128Arith). A Valhalla value
+// class (JEP 401): immutable, value-returned (P5, PrimitiveLayer.md Section 6.4), and
+// returned in registers by the JIT, so the value-returning kernels allocate nothing.
+public value class U128 {
 
     // The dword surface (parent §4.2). Public fields, read as `x.dw0`
     // identically to Swift — no getter (the regime excludes computed-property
     // accessors and method dispatch in core).
-    public long dw0;
-    public long dw1;
+    public final long dw0;
+    public final long dw1;
 
     public U128() {
         this.dw0 = 0L;

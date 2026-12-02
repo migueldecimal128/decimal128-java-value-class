@@ -347,13 +347,12 @@ public final class D128Parse {
             // unchanged: a bare payload runs to end of input
             return D128ParseResult.failure(FAILURE_PARSING_NAN);
         }
-        U128 payload = new U128();
+        U128 payload;
         if (first19accumulator == 0L) {
-            payload.dw0 = accumulator;
-            payload.dw1 = 0L;
+            payload = new U128(accumulator, 0L);
         } else {
-            mulPow10_128_128(payload, first19accumulator, 0L, remainingDigitCount);
-            add_128_128x128(payload, payload.dw0, payload.dw1, accumulator, 0L);
+            U128 scaled = mulPow10_128_128(first19accumulator, 0L, remainingDigitCount);
+            payload = add_128_128x128(scaled.dw0, scaled.dw1, accumulator, 0L);
         }
         return D128ParseResult.success(d128_nan_64x64(sign, hasS, payload.dw0, payload.dw1));
     }
@@ -470,13 +469,12 @@ public final class D128Parse {
         int signedExp = (expSign) ? -exp : exp;
         int qExp = signedExp - fractionalDigitCount + Math.max(0, significantDigitCount - maxDigitLen);
 
-        U128 coeff = new U128();
+        U128 coeff;
         if (first19accumulator == 0L) {
-            coeff.dw0 = accumulator;
-            coeff.dw1 = 0L;
+            coeff = new U128(accumulator, 0L);
         } else {
-            mulPow10_128_128(coeff, first19accumulator, 0L, remainingDigitCount);
-            add_128_128x128(coeff, coeff.dw0, coeff.dw1, accumulator, 0L);
+            U128 scaled = mulPow10_128_128(first19accumulator, 0L, remainingDigitCount);
+            coeff = add_128_128x128(scaled.dw0, scaled.dw1, accumulator, 0L);
         }
 
         return new FiniteParseResult(SUCCESS, sign, qExp, coeff, residue);

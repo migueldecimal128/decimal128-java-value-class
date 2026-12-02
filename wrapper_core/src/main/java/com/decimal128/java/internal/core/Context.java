@@ -20,7 +20,6 @@ import static com.decimal128.java.internal.core.Round.ROUND_TIES_TO_EVEN;
 import static com.decimal128.java.internal.core.Round.ROUND_TOWARD_NEGATIVE;
 import static com.decimal128.java.internal.primitive.Verify.verify;
 
-import com.decimal128.java.internal.primitive.U128;
 
 // Configuration and flag-accumulation context for decimal128 arithmetic. A Context
 // carries a rounding direction that governs how inexact results are rounded, and a
@@ -47,9 +46,6 @@ public final class Context {
     // derived via builder methods share the same Flags reference; mutations are
     // visible through any of them.
     public final Flags flags;
-
-    // Scratchpad for zero-allocation intermediate calculations.
-    public final U128[] scratch = new U128[] { new U128(), new U128(), new U128() };
 
     // Constructs a fresh context with IEEE 754 defaults: tiesToEven rounding and
     // an empty Flags sink.

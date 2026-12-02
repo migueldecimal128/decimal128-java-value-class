@@ -476,26 +476,18 @@ public final class D128ArithAdd {
         int absYShift = d128_qExp(y) - qAligned; // one of these is zero
         if (absXShift + absYShift <= 4) {
             // exponents nearly aligned: align without overflowing 128 bits.
-            U128 xCoeffAligned = (ctxnull != null) ? ctxnull.scratch[0] : new U128();
-            U128 yCoeffAligned = (ctxnull != null) ? ctxnull.scratch[1] : new U128();
-            if (absXShift == 0) {
-                xCoeffAligned.dw0 = d128_ubdLo64(x);
-                xCoeffAligned.dw1 = d128_hi49(x);
-            } else {
-                mulPow10_128_128(xCoeffAligned, d128_ubdLo64(x), d128_hi49(x), absXShift);
-            }
-            if (absYShift == 0) {
-                yCoeffAligned.dw0 = d128_ubdLo64(y);
-                yCoeffAligned.dw1 = d128_hi49(y);
-            } else {
-                mulPow10_128_128(yCoeffAligned, d128_ubdLo64(y), d128_hi49(y), absYShift);
-            }
+            U128 xCoeffAligned = (absXShift == 0)
+                    ? new U128(d128_ubdLo64(x), d128_hi49(x))
+                    : mulPow10_128_128(d128_ubdLo64(x), d128_hi49(x), absXShift);
+            U128 yCoeffAligned = (absYShift == 0)
+                    ? new U128(d128_ubdLo64(y), d128_hi49(y))
+                    : mulPow10_128_128(d128_ubdLo64(y), d128_hi49(y), absYShift);
 
             boolean resultSign;
-            U128 resultCoeff = (ctxnull != null) ? ctxnull.scratch[2] : new U128();
+            U128 resultCoeff;
             if (d128_signFlag(x) == ySign) {
                 resultSign = d128_signFlag(x);
-                add_128_128x128(resultCoeff, xCoeffAligned.dw0, xCoeffAligned.dw1, yCoeffAligned.dw0, yCoeffAligned.dw1);
+                resultCoeff = add_128_128x128(xCoeffAligned.dw0, xCoeffAligned.dw1, yCoeffAligned.dw0, yCoeffAligned.dw1);
             } else {
                 // aligned but signs differ: absolute difference; swapped means |x| < |y|.
                 Diff128Swap ds = subAbs_d128swap_128x128(xCoeffAligned.dw0, xCoeffAligned.dw1, yCoeffAligned.dw0, yCoeffAligned.dw1);
@@ -503,8 +495,7 @@ public final class D128ArithAdd {
                     return d128_zero(rounding == ROUND_TOWARD_NEGATIVE, qAligned);
                 }
                 resultSign = d128_signFlag(x) != ds.swap;
-                resultCoeff.dw0 = ds.diffDw0;
-                resultCoeff.dw1 = ds.diffDw1;
+                resultCoeff = new U128(ds.diffDw0, ds.diffDw1);
             }
             if (isLt_pow10_34_bool_128(resultCoeff.dw0, resultCoeff.dw1)) {
                 return new Decimal128(resultSign, qAligned, resultCoeff);

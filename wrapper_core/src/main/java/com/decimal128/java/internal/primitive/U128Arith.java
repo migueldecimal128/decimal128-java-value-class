@@ -31,43 +31,22 @@ public final class U128Arith {
         return (Long.compareUnsigned(a, b) < 0) ? 1L : 0L;
     }
 
-    public static void add_128_128x128(U128 out, long xDw0, long xDw1, long yDw0, long yDw1) {
+    public static U128 add_128_128x128(long xDw0, long xDw1, long yDw0, long yDw1) {
         long lo = xDw0 + yDw0;
         long hi = xDw1 + yDw1 + addCarry(lo, xDw0);
-        out.dw0 = lo;
-        out.dw1 = hi;
-    }
-
-    public static U128 add_128_128x128(long xDw0, long xDw1, long yDw0, long yDw1) {
-        U128 out = new U128();
-        add_128_128x128(out, xDw0, xDw1, yDw0, yDw1);
-        return out;
-    }
-
-    public static void sub_128_128x128(U128 out, long xDw0, long xDw1, long yDw0, long yDw1) {
-        long lo = xDw0 - yDw0;
-        long hi = xDw1 - yDw1 - subBorrow(xDw0, yDw0);
-        out.dw0 = lo;
-        out.dw1 = hi;
+        return new U128(lo, hi);
     }
 
     public static U128 sub_128_128x128(long xDw0, long xDw1, long yDw0, long yDw1) {
-        U128 out = new U128();
-        sub_128_128x128(out, xDw0, xDw1, yDw0, yDw1);
-        return out;
-    }
-
-    public static void mul_128_128x128(U128 out, long xDw0, long xDw1, long yDw0, long yDw1) {
-        long lo = xDw0 * yDw0;
-        long hi = umulHi_64_64x64(xDw0, yDw0) + xDw0 * yDw1 + xDw1 * yDw0;
-        out.dw0 = lo;
-        out.dw1 = hi;
+        long lo = xDw0 - yDw0;
+        long hi = xDw1 - yDw1 - subBorrow(xDw0, yDw0);
+        return new U128(lo, hi);
     }
 
     public static U128 mul_128_128x128(long xDw0, long xDw1, long yDw0, long yDw1) {
-        U128 out = new U128();
-        mul_128_128x128(out, xDw0, xDw1, yDw0, yDw1);
-        return out;
+        long lo = xDw0 * yDw0;
+        long hi = umulHi_64_64x64(xDw0, yDw0) + xDw0 * yDw1 + xDw1 * yDw0;
+        return new U128(lo, hi);
     }
 
     public static U128 shl_128_128(long xDw0, long xDw1, int n) {
