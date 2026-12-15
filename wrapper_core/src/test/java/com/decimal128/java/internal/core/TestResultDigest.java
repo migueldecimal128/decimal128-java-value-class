@@ -45,7 +45,7 @@ import org.junit.jupiter.api.Test;
 
 class TestResultDigest {
 
-    // SplitMix64, as in TestU320 and digests.md.
+    // SplitMix64, as in digests.md.
     private static final class DigestRng {
         long state;
 
