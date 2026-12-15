@@ -15,30 +15,25 @@ import static com.decimal128.java.Decimal128.d128_u128;
 import static com.decimal128.java.internal.core.Context.ctxNanOperand1_ctxnull;
 import static com.decimal128.java.internal.core.Context.ctxSignalDivByZero_ctxnull;
 import static com.decimal128.java.internal.core.Context.ctxSignalInvalidOperation_ctxnull;
-import static com.decimal128.java.internal.core.D48.d48_isZero;
-import static com.decimal128.java.internal.core.D48Decide.d48_forceInexact;
-import static com.decimal128.java.internal.core.D48Decide.finalizeD48_ctxnull;
 import static com.decimal128.java.internal.core.InvalidCause.LOG_OF_NEG_NUMBER;
 import static com.decimal128.java.internal.core.Round.ROUND_TIES_TO_EVEN;
-import static com.decimal128.java.internal.math.D128LogD48.d48_fromD128;
-import static com.decimal128.java.internal.math.D128LogD48.d48_logMagnitude;
+import static com.decimal128.java.internal.math.MultiPrecisionElementary.multiPrecisionLog128;
+import static com.decimal128.java.internal.math.MultiPrecisionElementary.roundUnroundedResult_ctxnull;
+import static com.decimal128.java.internal.math.MultiPrecisionElementary.unpackedFromD128;
 import static com.decimal128.java.internal.primitive.PrimitiveTables.cmp_int_128x128_pow10;
 import static com.decimal128.java.internal.primitive.Verify.verify;
 
 import com.decimal128.java.Decimal128;
 import com.decimal128.java.internal.core.Context;
-import com.decimal128.java.internal.core.D48;
 import com.decimal128.java.internal.primitive.U128;
 import static com.decimal128.java.internal.core.Round.ROUND_05_UP;
 import static com.decimal128.java.internal.core.Round.ROUND_TOWARD_ZERO;
 import static com.decimal128.java.internal.core.Round05Up.round05Up_finish_ctxnull;
 
-// Natural log and base-10 log. The finite non-zero magnitude is computed in the
-// 48-digit D48 domain (D128LogD48: argument reduction, square-root reduction, an
-// [11/12] Pade approximation), then rounded once into D128 with the caller's rounding.
-// Correctly rounded except in the documented 1-ulp gap for arguments very close to 1
-// in directed modes (CrossPlatformArchitecture.md Section 12, "Transcendental
-// Accuracy").
+// Natural log and base-10 log. A finite x above zero is computed in multiple
+// precision to as many digits as the rounding needs (MultiPrecisionElementary, Go's
+// math/decimal method), then rounded once: correctly rounded in every rounding
+// direction.
 public final class D128Log {
 
     private D128Log() {
@@ -56,11 +51,7 @@ public final class D128Log {
         return d128_ln_rnd_ctxnull(x, ctx.round, ctx);
     }
 
-    // IEEE 754-2019 Section 9.2 log(x), the natural logarithm. The finite nonzero
-    // magnitude is computed in the 48-digit D48 domain (argument reduction,
-    // square-root reduction, an [11/12] Pade approximant), then rounded once with
-    // the caller's rounding. Correctly rounded, except within the documented 1-ulp
-    // gap (CrossPlatformArchitecture.md, "Transcendental accuracy").
+    // IEEE 754-2019 Section 9.2 log(x), the natural logarithm, correctly rounded.
     public static Decimal128 d128_ln_rnd_ctxnull(Decimal128 x, int rounding, Context ctxnull) {
         if (rounding == ROUND_05_UP) {
             // Cold route: toward zero, then fix the last digit (Round05Up.java).
@@ -119,22 +110,10 @@ public final class D128Log {
         return D128_POS_INFINITY; // log(+inf) = +inf
     }
 
-    // The D48 magnitude (D128LogD48), rounded once into Decimal128.
+    // ln(x) or log10(x) for a finite x above zero, rounded once into Decimal128. ln(1) = 0
+    // is the one exact natural log; log10's exact results take the fast path above.
     private static Decimal128 logImplFNZ(Decimal128 x, boolean isLog10, int rounding, Context ctxnull) {
-        D48 r = d48_logMagnitude(d48_fromD128(x, false), isLog10);
-        Decimal128 result = finalizeD48_ctxnull(r, rounding, ctxnull);
-
-        // A non-zero ln/log10 of a finite value is irrational -- always INEXACT. The
-        // final round usually sets it, but when the 48-digit value lands on an
-        // exact-looking value the round sees no residue, so force the flag. (r == 0
-        // is the lone exact case, ln(1) = 0; log10 exacts are power-of-10
-        // fast-pathed in logDispatch.) ln / log10 have no exact rule beyond those,
-        // so they don't run the boundary test: a result near a rounding boundary is
-        // rounded as is (the documented 1-ulp gap near 1, CrossPlatformArchitecture.md).
-        if (d48_isZero(r)) {
-            return result;
-        }
-        return d48_forceInexact(result, ctxnull);
+        return roundUnroundedResult_ctxnull(multiPrecisionLog128(unpackedFromD128(x), isLog10), rounding, ctxnull);
     }
 
     // True iff x is exactly an integer power of ten (1*10^n) -- the log10 fast path.

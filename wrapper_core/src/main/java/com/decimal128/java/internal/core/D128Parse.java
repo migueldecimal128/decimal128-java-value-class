@@ -3,7 +3,6 @@
 package com.decimal128.java.internal.core;
 
 import com.decimal128.java.Decimal128;
-import com.decimal128.java.internal.primitive.U320;
 
 import static com.decimal128.java.internal.core.Context.ctxSignalInvalidOperation_ctxnull;
 import static com.decimal128.java.Decimal128.D128_QNAN0;
@@ -44,8 +43,6 @@ import static com.decimal128.java.internal.primitive.Residue.RESIDUE_EXACT;
 import static com.decimal128.java.internal.primitive.Residue.residueFromDecimalDigit;
 import static com.decimal128.java.internal.core.Residue.residueMerge;
 import static com.decimal128.java.internal.primitive.Tier0.ushr_64_64;
-import static com.decimal128.java.internal.primitive.U320.add_320_320x64;
-import static com.decimal128.java.internal.primitive.U320Mul.mulPow10_320;
 import static com.decimal128.java.internal.primitive.U128Arith.add_128_128x128;
 import static com.decimal128.java.internal.primitive.U128Arith.mul_128_128x128;
 import static com.decimal128.java.internal.primitive.MulPow10.mulPow10_128_128;
@@ -58,11 +55,11 @@ import static com.decimal128.java.internal.core.Round.ROUND_05_UP;
 import static com.decimal128.java.internal.core.Round.ROUND_TOWARD_ZERO;
 import static com.decimal128.java.internal.core.Round05Up.round05Up_finish_ctxnull;
 
-// Parse a decimal128 (and the exact 48-digit D48, d48_parse) from text. Accepts an
-// optional sign, a coefficient with an optional '.', an optional 'E'/'e' exponent, '_'
-// digit separators, Inf / Infinity, and NaN / qNaN / sNaN with an optional decimal
-// payload (words case-insensitive). `d128_parse_ctxnull` is the general body: on
-// syntactic failure it returns null and signals invalidOperation on a non-null context.
+// Parse a decimal128 from text. Accepts an optional sign, a coefficient with an
+// optional '.', an optional 'E'/'e' exponent, '_' digit separators, Inf / Infinity,
+// and NaN / qNaN / sNaN with an optional decimal payload (words case-insensitive).
+// `d128_parse_ctxnull` is the general body: on syntactic failure it returns null and
+// signals invalidOperation on a non-null context.
 // `d128_parseOrNaN` is best effort: a quiet NaN on failure, never null.
 //
 // Holder structs replace multiple return values: each packet fully describes its
@@ -116,79 +113,6 @@ public final class D128Parse {
     public static Decimal128 d128_parseOrNaN(String s) {
         Decimal128 r = d128_parse(s);
         return r != (null) ? r : D128_QNAN0;
-    }
-
-    // Parse a `D48` exactly: an optional sign, digits with at most one '.', an
-    // optional exponent; at most 48 significant digits. Traps on malformed or
-    // inexact input. A zero parses to D48_ZERO (no -0).
-    public static D48 d48_parse(String s) {
-        byte[] b = s.getBytes(StandardCharsets.US_ASCII);
-        int i = 0;
-        boolean sign = false;
-        if ((i < b.length) && ((b[i] == ascii_plus) || (b[i] == ascii_minus))) {
-            sign = b[i] == ascii_minus;
-            i += 1;
-        }
-        U320 coeff = U320.ZERO;
-        int sigDigits = 0;
-        boolean anyDigit = false;
-        int fracDigits = 0;
-        boolean hasDot = false;
-        while (i < b.length) {
-            int ch = b[i] & 0xFF;
-            if ((ch >= ascii_0) && (ch <= ascii_9)) {
-                anyDigit = true;
-                if (hasDot) {
-                    fracDigits += 1;
-                }
-                if (!coeff.isZero() || (ch != ascii_0)) {
-                    sigDigits += 1;
-                }
-                if (sigDigits > 48) {
-                    throw impossible("D48 parse: more than 48 significant digits");
-                }
-                U320 t = mulPow10_320(coeff.dw0, coeff.dw1, coeff.dw2, coeff.dw3, coeff.dw4, 1);
-                coeff = add_320_320x64(t.dw0, t.dw1, t.dw2, t.dw3, t.dw4, ch - ascii_0);
-            } else if ((ch == ascii_dot) && !hasDot) {
-                hasDot = true;
-            } else {
-                break;
-            }
-            i += 1;
-        }
-        if (!anyDigit) {
-            throw impossible("D48 parse error");
-        }
-        int exp = 0;
-        if ((i < b.length) && ((b[i] == 'e') || (b[i] == 'E'))) {
-            i += 1;
-            boolean expSign = false;
-            if ((i < b.length) && ((b[i] == ascii_plus) || (b[i] == ascii_minus))) {
-                expSign = b[i] == ascii_minus;
-                i += 1;
-            }
-            int start = i;
-            while ((i < b.length) && (b[i] >= ascii_0) && (b[i] <= ascii_9)) {
-                exp = exp * 10 + (b[i] - ascii_0);
-                if (exp > 1_000_000_000) {
-                    throw impossible("D48 parse: exponent out of range");
-                }
-                i += 1;
-            }
-            if (i == start) {
-                throw impossible("D48 parse error");
-            }
-            if (expSign) {
-                exp = -exp;
-            }
-        }
-        if (i != b.length) {
-            throw impossible("D48 parse error");
-        }
-        if (coeff.isZero()) {
-            return D48.D48_ZERO;   // the internal domain has no −0
-        }
-        return new D48(sign, exp - fracDigits, coeff.dw0, coeff.dw1, coeff.dw2);
     }
 
     private static final class Txt {

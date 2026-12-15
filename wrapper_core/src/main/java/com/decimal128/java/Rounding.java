@@ -145,85 +145,65 @@ public enum Rounding {
     }
 
     /**
-     * {@code e^x}, rounded in this direction. Correctly rounded, except that for arguments very
-     * close to 1 (for {@code exp} and {@code exp10}, very close to 0) the result can be 1 ulp off,
-     * almost always in a directed rounding mode (CrossPlatformArchitecture.md, "Transcendental
-     * accuracy").
+     * {@code e^x}, rounded in this direction. Correctly rounded in every rounding direction.
      */
     public Decimal128 exp(Decimal128 x) {
         return d128_exp_rnd(x, code);
     }
 
     /**
-     * {@code 10^x}, rounded in this direction. Correctly rounded, except that for arguments very
-     * close to 1 (for {@code exp} and {@code exp10}, very close to 0) the result can be 1 ulp off,
-     * almost always in a directed rounding mode (CrossPlatformArchitecture.md, "Transcendental
-     * accuracy").
+     * {@code 10^x}, rounded in this direction. Correctly rounded in every rounding direction.
      */
     public Decimal128 exp10(Decimal128 x) {
         return d128_exp10_rnd(x, code);
     }
 
     /**
-     * {@code ln x}, rounded in this direction. Correctly rounded, except that for arguments very
-     * close to 1 (for {@code exp} and {@code exp10}, very close to 0) the result can be 1 ulp off,
-     * almost always in a directed rounding mode (CrossPlatformArchitecture.md, "Transcendental
-     * accuracy").
+     * {@code ln x}, rounded in this direction. Correctly rounded in every rounding direction.
      */
     public Decimal128 ln(Decimal128 x) {
         return d128_ln_rnd(x, code);
     }
 
     /**
-     * {@code log10 x}, rounded in this direction. Correctly rounded, except that for arguments very
-     * close to 1 (for {@code exp} and {@code exp10}, very close to 0) the result can be 1 ulp off,
-     * almost always in a directed rounding mode (CrossPlatformArchitecture.md, "Transcendental
-     * accuracy").
+     * {@code log10 x}, rounded in this direction. Correctly rounded in every rounding direction.
      */
     public Decimal128 log10(Decimal128 x) {
         return d128_log10_rnd(x, code);
     }
 
     /**
-     * {@code ln(1 + x)}, rounded in this direction. Correctly rounded, except that a result very
-     * close to a rounding boundary can be 1 ulp off in a directed rounding mode
-     * (CrossPlatformArchitecture.md, "Transcendental accuracy"; LogP1ExpM1WorkOrder.md).
+     * {@code ln(1 + x)}, rounded in this direction. Correctly rounded in every rounding direction.
      */
     public Decimal128 lnp1(Decimal128 x) {
         return d128_lnp1_rnd(x, code);
     }
 
     /**
-     * {@code log2(1 + x)}, rounded in this direction. Correctly rounded, except that a result very
-     * close to a rounding boundary can be 1 ulp off in a directed rounding mode
-     * (CrossPlatformArchitecture.md, "Transcendental accuracy"; LogP1ExpM1WorkOrder.md).
+     * {@code log2(1 + x)}, rounded in this direction. Correctly rounded in every rounding
+     * direction.
      */
     public Decimal128 log2p1(Decimal128 x) {
         return d128_log2p1_rnd(x, code);
     }
 
     /**
-     * {@code log10(1 + x)}, rounded in this direction. Correctly rounded, except that a result very
-     * close to a rounding boundary can be 1 ulp off in a directed rounding mode
-     * (CrossPlatformArchitecture.md, "Transcendental accuracy"; LogP1ExpM1WorkOrder.md).
+     * {@code log10(1 + x)}, rounded in this direction. Correctly rounded in every rounding
+     * direction.
      */
     public Decimal128 log10p1(Decimal128 x) {
         return d128_log10p1_rnd(x, code);
     }
 
     /**
-     * {@code e^x - 1}, rounded in this direction. Correctly rounded, except that a result very
-     * close to a rounding boundary can be 1 ulp off in a directed rounding mode
-     * (CrossPlatformArchitecture.md, "Transcendental accuracy"; LogP1ExpM1WorkOrder.md).
+     * {@code e^x - 1}, rounded in this direction. Correctly rounded in every rounding direction.
      */
     public Decimal128 expm1(Decimal128 x) {
         return d128_expm1_rnd(x, code);
     }
 
     /**
-     * {@code 10^x - 1}, rounded in this direction. Correctly rounded, except that a result very
-     * close to a rounding boundary can be 1 ulp off in a directed rounding mode
-     * (CrossPlatformArchitecture.md, "Transcendental accuracy"; LogP1ExpM1WorkOrder.md).
+     * {@code 10^x - 1}, rounded in this direction. Correctly rounded in every rounding direction.
      */
     public Decimal128 exp10m1(Decimal128 x) {
         return d128_exp10m1_rnd(x, code);
@@ -231,9 +211,7 @@ public enum Rounding {
 
     /**
      * {@code x^n} for an integer power {@code n} (IEEE 754 {@code pown}), rounded in this
-     * direction. Correctly rounded, except that for arguments very close to 1 (for {@code exp} and
-     * {@code exp10}, very close to 0) the result can be 1 ulp off, almost always in a directed
-     * rounding mode (CrossPlatformArchitecture.md, "Transcendental accuracy").
+     * direction. Correctly rounded in every rounding direction.
      */
     public Decimal128 pow(Decimal128 x, int n) {
         return d128_pown_rnd(x, n, code);
@@ -241,9 +219,7 @@ public enum Rounding {
 
     /**
      * {@code x^exponent} for a decimal power {@code exponent} (IEEE 754 {@code pow}), rounded in
-     * this direction. Correctly rounded, except that for arguments very close to 1 (for {@code exp}
-     * and {@code exp10}, very close to 0) the result can be 1 ulp off, almost always in a directed
-     * rounding mode (CrossPlatformArchitecture.md, "Transcendental accuracy").
+     * this direction. Correctly rounded in every rounding direction.
      */
     public Decimal128 pow(Decimal128 x, Decimal128 exponent) {
         return d128_pow_rnd(x, exponent, code);
@@ -251,9 +227,7 @@ public enum Rounding {
 
     /**
      * The {@code n}th root of {@code x} (IEEE 754 {@code rootn}), rounded in this direction.
-     * Correctly rounded, except that for arguments very close to 1 (for {@code exp} and {@code
-     * exp10}, very close to 0) the result can be 1 ulp off, almost always in a directed rounding
-     * mode (CrossPlatformArchitecture.md, "Transcendental accuracy").
+     * Correctly rounded in every rounding direction.
      */
     public Decimal128 root(Decimal128 x, int n) {
         return d128_rootn_rnd(x, n, code);

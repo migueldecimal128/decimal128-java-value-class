@@ -12,22 +12,27 @@ import static com.decimal128.java.Decimal128.d128_isZER;
 import static com.decimal128.java.Decimal128.d128_signFlag;
 import static com.decimal128.java.internal.core.Context.ctxNanOperand1_ctxnull;
 import static com.decimal128.java.internal.core.Round.ROUND_TIES_TO_EVEN;
-import static com.decimal128.java.internal.math.D128ExpD48.exp10ImplFNZ_d48;
-import static com.decimal128.java.internal.math.D128ExpD48.expImplFNZ_d48;
+import static com.decimal128.java.Decimal128.d128_sciExp;
+import static com.decimal128.java.internal.core.Finalize.finalizeOverflow_ctxnull;
+import static com.decimal128.java.internal.core.Finalize.finalizeUnderflowFullySwamped;
+import static com.decimal128.java.internal.math.MultiPrecisionElementary.multiPrecisionExp10_128;
+import static com.decimal128.java.internal.math.MultiPrecisionElementary.multiPrecisionExp128;
+import static com.decimal128.java.internal.math.MultiPrecisionElementary.roundUnroundedResult_ctxnull;
+import static com.decimal128.java.internal.math.MultiPrecisionElementary.unpackedFromD128;
 import static com.decimal128.java.internal.primitive.Verify.verify;
 
 import com.decimal128.java.Decimal128;
 import com.decimal128.java.internal.core.Context;
+import com.decimal128.java.internal.math.MultiPrecisionElementary.UnpackedDecimal;
+import com.decimal128.java.internal.math.MultiPrecisionElementary.UnroundedResult;
 import static com.decimal128.java.internal.core.Round.ROUND_05_UP;
 import static com.decimal128.java.internal.core.Round.ROUND_TOWARD_ZERO;
 import static com.decimal128.java.internal.core.Round05Up.round05Up_finish_ctxnull;
 
-// exp(x) = e^x and exp10(x) = 10^x. The finite non-zero magnitude is computed in the
-// 48-digit D48 domain (D128ExpD48: range reduction, a [12/12] Pade approximation,
-// three squarings), then rounded once into D128 with the caller's rounding. A
-// non-special exp/exp10 result is irrational, hence always INEXACT. Correctly rounded
-// except in the documented 1-ulp gap for arguments very close to 0 in directed modes
-// (CrossPlatformArchitecture.md Section 12, "Transcendental Accuracy").
+// exp(x) = e^x and exp10(x) = 10^x. A finite non-zero x is computed in multiple
+// precision to as many digits as the rounding needs (MultiPrecisionElementary, Go's
+// math/decimal method), then rounded once: correctly rounded in every rounding
+// direction.
 public final class D128Exp {
 
     private D128Exp() {
@@ -45,12 +50,7 @@ public final class D128Exp {
         return d128_exp_rnd_ctxnull(x, ctx.round, ctx);
     }
 
-    // IEEE 754-2019 Section 9.2 exp(x) = e^x. The finite nonzero magnitude is
-    // computed in the 48-digit D48 domain (range reduction, a [12/12] Pade
-    // approximant, three squarings), then rounded once with the caller's rounding.
-    // A non-special result is irrational, hence always inexact. Correctly rounded,
-    // except within the documented 1-ulp gap (CrossPlatformArchitecture.md,
-    // "Transcendental accuracy").
+    // IEEE 754-2019 Section 9.2 exp(x) = e^x, correctly rounded.
     public static Decimal128 d128_exp_rnd_ctxnull(Decimal128 x, int rounding, Context ctxnull) {
         if (rounding == ROUND_05_UP) {
             // Cold route: toward zero, then fix the last digit (Round05Up.java).
@@ -88,7 +88,14 @@ public final class D128Exp {
             if (d128_isZER(x)) {
                 return d128_fromInt64(1); // exp(+/-0) = 1 exactly
             }
-            return (isExp10) ? exp10ImplFNZ_d48(x, rounding, ctxnull) : expImplFNZ_d48(x, rounding, ctxnull);
+            // |x| >= 10^6: the result overflows (x > 0) or underflows to 0 (x < 0).
+            if (d128_sciExp(x) >= 6) {
+                return (d128_signFlag(x)) ? finalizeUnderflowFullySwamped(false, rounding, ctxnull)
+                                          : finalizeOverflow_ctxnull(false, rounding, ctxnull);
+            }
+            UnpackedDecimal d = unpackedFromD128(x);
+            UnroundedResult r = (isExp10) ? multiPrecisionExp10_128(d) : multiPrecisionExp128(d);
+            return roundUnroundedResult_ctxnull(r, rounding, ctxnull);
         }
         if (d128_isNAN(x)) {
             return ctxNanOperand1_ctxnull(ctxnull, x);

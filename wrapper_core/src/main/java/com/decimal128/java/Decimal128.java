@@ -699,40 +699,32 @@ public value class Decimal128 {
     // ----- Transcendentals -----
 
     /**
-     * e raised to this value ({@code e^x}), rounded ties-to-even. Correctly rounded, except that
-     * for arguments very close to 1 (for {@code exp} and {@code exp10}, very close to 0) the result
-     * can be 1 ulp off, almost always in a directed rounding mode (CrossPlatformArchitecture.md,
-     * "Transcendental accuracy").
+     * e raised to this value ({@code e^x}), rounded ties-to-even. Correctly rounded in every
+     * rounding direction.
      */
     public Decimal128 exp() {
         return d128_exp_tte(this);
     }
 
     /**
-     * 10 raised to this value ({@code 10^x}), rounded ties-to-even. Correctly rounded, except that
-     * for arguments very close to 1 (for {@code exp} and {@code exp10}, very close to 0) the result
-     * can be 1 ulp off, almost always in a directed rounding mode (CrossPlatformArchitecture.md,
-     * "Transcendental accuracy").
+     * 10 raised to this value ({@code 10^x}), rounded ties-to-even. Correctly rounded in every
+     * rounding direction.
      */
     public Decimal128 exp10() {
         return d128_exp10_tte(this);
     }
 
     /**
-     * The natural logarithm ({@code ln x}), rounded ties-to-even. Correctly rounded, except that
-     * for arguments very close to 1 (for {@code exp} and {@code exp10}, very close to 0) the result
-     * can be 1 ulp off, almost always in a directed rounding mode (CrossPlatformArchitecture.md,
-     * "Transcendental accuracy").
+     * The natural logarithm ({@code ln x}), rounded ties-to-even. Correctly rounded in every
+     * rounding direction.
      */
     public Decimal128 ln() {
         return d128_ln_tte(this);
     }
 
     /**
-     * The base-10 logarithm ({@code log10 x}), rounded ties-to-even. Correctly rounded, except that
-     * for arguments very close to 1 (for {@code exp} and {@code exp10}, very close to 0) the result
-     * can be 1 ulp off, almost always in a directed rounding mode (CrossPlatformArchitecture.md,
-     * "Transcendental accuracy").
+     * The base-10 logarithm ({@code log10 x}), rounded ties-to-even. Correctly rounded in every
+     * rounding direction.
      */
     public Decimal128 log10() {
         return d128_log10_tte(this);
@@ -741,9 +733,7 @@ public value class Decimal128 {
     /**
      * The natural logarithm of one plus this value ({@code ln(1 + x)}), accurate for x near 0 where
      * computing {@code ln} of {@code 1 + x} would lose digits, rounded ties-to-even (IEEE 754
-     * {@code logp1}). Correctly rounded, except that a result very close to a rounding boundary can
-     * be 1 ulp off in a directed rounding mode (CrossPlatformArchitecture.md, "Transcendental
-     * accuracy"; LogP1ExpM1WorkOrder.md).
+     * {@code logp1}). Correctly rounded in every rounding direction.
      */
     public Decimal128 lnp1() {
         return d128_lnp1_tte(this);
@@ -751,9 +741,7 @@ public value class Decimal128 {
 
     /**
      * The base-2 logarithm of one plus this value ({@code log2(1 + x)}), rounded ties-to-even (IEEE
-     * 754 {@code log2p1}). Correctly rounded, except that a result very close to a rounding
-     * boundary can be 1 ulp off in a directed rounding mode (CrossPlatformArchitecture.md,
-     * "Transcendental accuracy"; LogP1ExpM1WorkOrder.md).
+     * 754 {@code log2p1}). Correctly rounded in every rounding direction.
      */
     public Decimal128 log2p1() {
         return d128_log2p1_tte(this);
@@ -761,9 +749,7 @@ public value class Decimal128 {
 
     /**
      * The base-10 logarithm of one plus this value ({@code log10(1 + x)}), rounded ties-to-even
-     * (IEEE 754 {@code log10p1}). Correctly rounded, except that a result very close to a rounding
-     * boundary can be 1 ulp off in a directed rounding mode (CrossPlatformArchitecture.md,
-     * "Transcendental accuracy"; LogP1ExpM1WorkOrder.md).
+     * (IEEE 754 {@code log10p1}). Correctly rounded in every rounding direction.
      */
     public Decimal128 log10p1() {
         return d128_log10p1_tte(this);
@@ -772,9 +758,7 @@ public value class Decimal128 {
     /**
      * {@code e} raised to this value, minus one ({@code e^x - 1}), accurate for x near 0 where
      * computing {@code exp(x) - 1} would cancel, rounded ties-to-even (IEEE 754 {@code expm1}).
-     * Correctly rounded, except that a result very close to a rounding boundary can be 1 ulp off in
-     * a directed rounding mode (CrossPlatformArchitecture.md, "Transcendental accuracy";
-     * LogP1ExpM1WorkOrder.md).
+     * Correctly rounded in every rounding direction.
      */
     public Decimal128 expm1() {
         return d128_expm1_tte(this);
@@ -782,9 +766,7 @@ public value class Decimal128 {
 
     /**
      * 10 raised to this value, minus one ({@code 10^x - 1}), rounded ties-to-even (IEEE 754 {@code
-     * exp10m1}). Correctly rounded, except that a result very close to a rounding boundary can be 1
-     * ulp off in a directed rounding mode (CrossPlatformArchitecture.md, "Transcendental accuracy";
-     * LogP1ExpM1WorkOrder.md).
+     * exp10m1}). Correctly rounded in every rounding direction.
      */
     public Decimal128 exp10m1() {
         return d128_exp10m1_tte(this);
@@ -794,9 +776,7 @@ public value class Decimal128 {
 
     /**
      * This value raised to the integer power {@code n} ({@code this^n}), rounded ties-to-even (IEEE
-     * 754 {@code pown}). Correctly rounded, except that for arguments very close to 1 (for {@code
-     * exp} and {@code exp10}, very close to 0) the result can be 1 ulp off, almost always in a
-     * directed rounding mode (CrossPlatformArchitecture.md, "Transcendental accuracy").
+     * 754 {@code pown}). Correctly rounded in every rounding direction.
      */
     public Decimal128 pow(int n) {
         return d128_pown_tte(this, n);
@@ -805,9 +785,7 @@ public value class Decimal128 {
     /**
      * This value raised to the decimal power {@code exponent} ({@code this^exponent}), rounded
      * ties-to-even (IEEE 754 {@code pow}). A negative base with a non-integer exponent yields NaN
-     * ({@code INVALID_OPERATION}). Correctly rounded, except that for arguments very close to 1
-     * (for {@code exp} and {@code exp10}, very close to 0) the result can be 1 ulp off, almost
-     * always in a directed rounding mode (CrossPlatformArchitecture.md, "Transcendental accuracy").
+     * ({@code INVALID_OPERATION}). Correctly rounded in every rounding direction.
      */
     public Decimal128 pow(Decimal128 exponent) {
         return d128_pow_tte(this, exponent);
@@ -818,10 +796,8 @@ public value class Decimal128 {
     /**
      * The {@code n}th root of this value ({@code this^(1/n)}), rounded ties-to-even (IEEE 754
      * {@code rootn}). An even-degree root of a negative value yields NaN ({@code
-     * INVALID_OPERATION}); {@code n} must be non-zero. Correctly rounded, except that for arguments
-     * very close to 1 (for {@code exp} and {@code exp10}, very close to 0) the result can be 1 ulp
-     * off, almost always in a directed rounding mode (CrossPlatformArchitecture.md, "Transcendental
-     * accuracy").
+     * INVALID_OPERATION}); {@code n} must be non-zero. Correctly rounded in every rounding
+     * direction.
      */
     public Decimal128 root(int n) {
         return d128_rootn_tte(this, n);

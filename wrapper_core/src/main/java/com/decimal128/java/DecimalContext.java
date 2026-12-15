@@ -200,85 +200,72 @@ public final class DecimalContext {
     }
 
     /**
-     * {@code e^x}, flag-tracked through this context. Correctly rounded, except that for arguments
-     * very close to 1 (for {@code exp} and {@code exp10}, very close to 0) the result can be 1 ulp
-     * off, almost always in a directed rounding mode (CrossPlatformArchitecture.md, "Transcendental
-     * accuracy").
+     * {@code e^x}, flag-tracked through this context. Correctly rounded in every rounding
+     * direction.
      */
     public Decimal128 exp(Decimal128 x) {
         return d128_exp_ctx(x, core);
     }
 
     /**
-     * {@code 10^x}, flag-tracked through this context. Correctly rounded, except that for arguments
-     * very close to 1 (for {@code exp} and {@code exp10}, very close to 0) the result can be 1 ulp
-     * off, almost always in a directed rounding mode (CrossPlatformArchitecture.md, "Transcendental
-     * accuracy").
+     * {@code 10^x}, flag-tracked through this context. Correctly rounded in every rounding
+     * direction.
      */
     public Decimal128 exp10(Decimal128 x) {
         return d128_exp10_ctx(x, core);
     }
 
     /**
-     * {@code ln x}, flag-tracked through this context. Correctly rounded, except that for arguments
-     * very close to 1 (for {@code exp} and {@code exp10}, very close to 0) the result can be 1 ulp
-     * off, almost always in a directed rounding mode (CrossPlatformArchitecture.md, "Transcendental
-     * accuracy").
+     * {@code ln x}, flag-tracked through this context. Correctly rounded in every rounding
+     * direction.
      */
     public Decimal128 ln(Decimal128 x) {
         return d128_ln_ctx(x, core);
     }
 
     /**
-     * {@code log10 x}, flag-tracked through this context. Correctly rounded, except that for
-     * arguments very close to 1 (for {@code exp} and {@code exp10}, very close to 0) the result can
-     * be 1 ulp off, almost always in a directed rounding mode (CrossPlatformArchitecture.md,
-     * "Transcendental accuracy").
+     * {@code log10 x}, flag-tracked through this context. Correctly rounded in every rounding
+     * direction.
      */
     public Decimal128 log10(Decimal128 x) {
         return d128_log10_ctx(x, core);
     }
 
     /**
-     * {@code ln(1 + x)}, flag-tracked through this context. Correctly rounded, except that a result
-     * very close to a rounding boundary can be 1 ulp off in a directed rounding mode
-     * (CrossPlatformArchitecture.md, "Transcendental accuracy"; LogP1ExpM1WorkOrder.md).
+     * {@code ln(1 + x)}, flag-tracked through this context. Correctly rounded in every rounding
+     * direction.
      */
     public Decimal128 lnp1(Decimal128 x) {
         return d128_lnp1_ctx(x, core);
     }
 
     /**
-     * {@code log2(1 + x)}, flag-tracked through this context. Correctly rounded, except that a
-     * result very close to a rounding boundary can be 1 ulp off in a directed rounding mode
-     * (CrossPlatformArchitecture.md, "Transcendental accuracy"; LogP1ExpM1WorkOrder.md).
+     * {@code log2(1 + x)}, flag-tracked through this context. Correctly rounded in every rounding
+     * direction.
      */
     public Decimal128 log2p1(Decimal128 x) {
         return d128_log2p1_ctx(x, core);
     }
 
     /**
-     * {@code log10(1 + x)}, flag-tracked through this context. Correctly rounded, except that a
-     * result very close to a rounding boundary can be 1 ulp off in a directed rounding mode
-     * (CrossPlatformArchitecture.md, "Transcendental accuracy"; LogP1ExpM1WorkOrder.md).
+     * {@code log10(1 + x)}, flag-tracked through this context. Correctly rounded in every rounding
+     * direction.
      */
     public Decimal128 log10p1(Decimal128 x) {
         return d128_log10p1_ctx(x, core);
     }
 
     /**
-     * {@code e^x - 1}, flag-tracked through this context. Correctly rounded, except that a result
-     * very close to a rounding boundary can be 1 ulp off in a directed rounding mode
-     * (CrossPlatformArchitecture.md, "Transcendental accuracy"; LogP1ExpM1WorkOrder.md).
+     * {@code e^x - 1}, flag-tracked through this context. Correctly rounded in every rounding
+     * direction.
      */
     public Decimal128 expm1(Decimal128 x) {
         return d128_expm1_ctx(x, core);
     }
 
     /**
-     * {@code 10^x - 1}, flag-tracked through this context. Correctly rounded, except that a result
-     * very close to a rounding boundary can be 1 ulp off in a directed rounding mode
-     * (CrossPlatformArchitecture.md, "Transcendental accuracy"; LogP1ExpM1WorkOrder.md).
+     * {@code 10^x - 1}, flag-tracked through this context. Correctly rounded in every rounding
+     * direction.
      */
     public Decimal128 exp10m1(Decimal128 x) {
         return d128_exp10m1_ctx(x, core);
@@ -286,9 +273,7 @@ public final class DecimalContext {
 
     /**
      * {@code x^n} for an integer power {@code n} (IEEE 754 {@code pown}), flag-tracked. Correctly
-     * rounded, except that for arguments very close to 1 (for {@code exp} and {@code exp10}, very
-     * close to 0) the result can be 1 ulp off, almost always in a directed rounding mode
-     * (CrossPlatformArchitecture.md, "Transcendental accuracy").
+     * rounded in every rounding direction.
      */
     public Decimal128 pow(Decimal128 x, int n) {
         return d128_pown_ctx(x, n, core);
@@ -296,19 +281,15 @@ public final class DecimalContext {
 
     /**
      * {@code x^exponent} for a decimal power {@code exponent} (IEEE 754 {@code pow}), flag-tracked.
-     * Correctly rounded, except that for arguments very close to 1 (for {@code exp} and {@code
-     * exp10}, very close to 0) the result can be 1 ulp off, almost always in a directed rounding
-     * mode (CrossPlatformArchitecture.md, "Transcendental accuracy").
+     * Correctly rounded in every rounding direction.
      */
     public Decimal128 pow(Decimal128 x, Decimal128 exponent) {
         return d128_pow_ctx(x, exponent, core);
     }
 
     /**
-     * The {@code n}th root of {@code x} (IEEE 754 {@code rootn}), flag-tracked. Correctly rounded,
-     * except that for arguments very close to 1 (for {@code exp} and {@code exp10}, very close to
-     * 0) the result can be 1 ulp off, almost always in a directed rounding mode
-     * (CrossPlatformArchitecture.md, "Transcendental accuracy").
+     * The {@code n}th root of {@code x} (IEEE 754 {@code rootn}), flag-tracked. Correctly rounded
+     * in every rounding direction.
      */
     public Decimal128 root(Decimal128 x, int n) {
         return d128_rootn_ctx(x, n, core);

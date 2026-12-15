@@ -3,13 +3,11 @@
 package com.decimal128.java.internal.math;
 
 import com.decimal128.java.internal.core.Context;
-import com.decimal128.java.internal.core.D48;
-import com.decimal128.java.internal.primitive.Quot128Rem64;
+import com.decimal128.java.internal.math.MultiPrecisionElementary.UnpackedDecimal;
+import com.decimal128.java.internal.math.MultiPrecisionElementary.UnroundedResult;
 import com.decimal128.java.internal.primitive.U128;
-import com.decimal128.java.internal.primitive.U256;
 import com.decimal128.java.Decimal128;
 
-import static com.decimal128.java.internal.math.D128Pow.ctz128;
 import static com.decimal128.java.internal.core.Context.ctxNanOperand1_ctxnull;
 import static com.decimal128.java.internal.core.Context.ctxSignalDivByZero_ctxnull;
 import static com.decimal128.java.Decimal128.d128_fromInt64;
@@ -20,95 +18,226 @@ import static com.decimal128.java.Decimal128.d128_isNAN;
 import static com.decimal128.java.Decimal128.d128_isQNAN;
 import static com.decimal128.java.Decimal128.d128_isZER;
 import static com.decimal128.java.Decimal128.d128_qExp;
-import static com.decimal128.java.Decimal128.d128_sciExp;
 import static com.decimal128.java.Decimal128.d128_signFlag;
-import static com.decimal128.java.Decimal128.d128_zero;
-import static com.decimal128.java.internal.core.D128ArithCompare.cmpMagFnzFnz;
+import static com.decimal128.java.Decimal128.d128_u128;
 import static com.decimal128.java.internal.core.D128ArithDiv.d128_divide_rnd_ctxnull;
 import static com.decimal128.java.internal.core.D128ArithMul.d128_square_rnd_ctxnull;
-import static com.decimal128.java.internal.core.Finalize.finalizeOverflow_ctxnull;
-import static com.decimal128.java.internal.core.Finalize.finalizeUnderflowFullySwamped;
 import static com.decimal128.java.internal.core.Finalize.finalize_128_ctxnull;
 import static com.decimal128.java.internal.core.Round.ROUND_TIES_TO_EVEN;
+import static com.decimal128.java.internal.math.MultiPrecisionElementary.UNPACKED_INFINITY;
+import static com.decimal128.java.internal.math.MultiPrecisionElementary.WORD_STRING_MAX_WORDS;
+import static com.decimal128.java.internal.math.MultiPrecisionElementary.divide128By64;
+import static com.decimal128.java.internal.math.MultiPrecisionElementary.divideWordStrings;
+import static com.decimal128.java.internal.math.MultiPrecisionElementary.multiPrecisionPown128;
+import static com.decimal128.java.internal.math.MultiPrecisionElementary.roundUnroundedResult_ctxnull;
+import static com.decimal128.java.internal.math.MultiPrecisionElementary.unpackedFromD128;
 import static com.decimal128.java.internal.primitive.PrimitiveTables.pow10_128_dw0;
 import static com.decimal128.java.internal.primitive.PrimitiveTables.pow10_128_dw1;
-import static com.decimal128.java.internal.primitive.Residue.RESIDUE_EXACT;
+import static com.decimal128.java.internal.primitive.Residue.RESIDUE_LT_HALF;
 import static com.decimal128.java.internal.primitive.U128Arith.fromLoHi_128_64x64;
-import static com.decimal128.java.internal.core.D48.d48_fromInt32;
-import static com.decimal128.java.internal.core.D48.d48_multiply;
-import static com.decimal128.java.internal.core.D48.d48_qExp;
-import static com.decimal128.java.internal.core.D48.d48_signFlag;
-import static com.decimal128.java.internal.core.D48.d48_square;
-import static com.decimal128.java.internal.core.D48Decide.d48_exactWithPreferred;
-import static com.decimal128.java.internal.core.D48Decide.d48_forceInexact;
-import static com.decimal128.java.internal.core.D48Decide.finalizeD48_ctxnull;
-import static com.decimal128.java.internal.core.D48Div.d48_divide;
-import static com.decimal128.java.internal.math.D128LogD48.d48_fromD128;
-import static com.decimal128.java.internal.primitive.PrimitiveTables.isGe_pow10_34_bool_128;
-import static com.decimal128.java.internal.primitive.U128Arith.mul_128_128x128;
-import static com.decimal128.java.internal.primitive.U128Arith.shl_128_128;
-import static com.decimal128.java.internal.primitive.U128Arith.shr_128_128;
-import static com.decimal128.java.internal.primitive.U128DivRem.divRem_q128r64_128x64;
-import static com.decimal128.java.internal.primitive.U256Mul.mul_256_128x128;
-import static com.decimal128.java.Decimal128.d128_u128;
-import static com.decimal128.java.internal.primitive.Verify.verify;
-import static com.decimal128.java.Decimal128.D128_POS_INFINITY;
-import static com.decimal128.java.Decimal128.decimalFNZ_128;
-import static com.decimal128.java.internal.core.Context.ctxSignalInvalidOperation_ctxnull;
-import static com.decimal128.java.internal.core.D48.d48_fromSignQExp_64x64x64;
-import static com.decimal128.java.internal.core.D48.d48_isZero;
-import static com.decimal128.java.internal.core.D48.d48_sciExp;
-import static com.decimal128.java.internal.core.D48.d48_u320;
-import static com.decimal128.java.internal.core.D48AddSub.d48_add;
-import static com.decimal128.java.internal.core.D48AddSub.d48_subtract;
-import static com.decimal128.java.internal.core.D48Compare.d48_cmpMag;
-import static com.decimal128.java.internal.core.D48Decide.TINY_SCI_EXP;
-import static com.decimal128.java.internal.core.D48Decide.d48_ambiguous48;
-import static com.decimal128.java.internal.core.D48Decide.d48_nudge_320;
-import static com.decimal128.java.internal.core.D48Fma.d48_fma;
-import static com.decimal128.java.internal.core.D48RoundToIntegral.d48_roundToIntegralTiesToAway;
-import static com.decimal128.java.internal.core.D48RoundToIntegral.d48_toLongOrMin;
-import static com.decimal128.java.internal.core.InvalidCause.LOG_OF_NEG_NUMBER;
-import static com.decimal128.java.internal.math.D128ExpD48.E_EXP_D48;
-import static com.decimal128.java.internal.math.D128ExpD48.exp10Scaled_d48;
-import static com.decimal128.java.internal.math.D128ExpD48.expScaled_d48;
-import static com.decimal128.java.internal.math.D128Log.isExactPowerOf10;
-import static com.decimal128.java.internal.math.D128LogD48.d48_logMagnitude;
-import static com.decimal128.java.internal.math.D128Pow.d128_isExactIntegral;
-import static com.decimal128.java.internal.math.D48ExpConstants.D48_EXPM1_WEIGHTS;
-import static com.decimal128.java.internal.math.D48LogConstants.D48_LN10;
-import static com.decimal128.java.internal.math.D48LogConstants.D48_LN_TABLE;
-import static com.decimal128.java.internal.math.D48LogConstants.D48_LOG1P_WEIGHTS;
-import static com.decimal128.java.internal.math.D48LogConstants.D48_ONE;
-import static com.decimal128.java.internal.primitive.DivPow10RecipMul320.divPow10_q320res_320_recipmul_1;
-import static com.decimal128.java.internal.primitive.PrimitiveTables.pow10U128;
-import static com.decimal128.java.internal.primitive.U128Arith.sub_128_128x128;
-import static com.decimal128.java.internal.primitive.U320.add_320_320x320;
-import static com.decimal128.java.internal.primitive.U320.sub_320_320x320;
-import static com.decimal128.java.internal.primitive.U320Mul.mulPow10_320;
-import com.decimal128.java.internal.math.D128ExpD48.Scaled;
-import com.decimal128.java.internal.primitive.Quot320Residue;
-import com.decimal128.java.internal.primitive.U320;
 import static com.decimal128.java.internal.core.Round.ROUND_05_UP;
 import static com.decimal128.java.internal.core.Round.ROUND_TOWARD_ZERO;
 import static com.decimal128.java.internal.core.Round05Up.round05Up_finish_ctxnull;
 
-// IEEE 754-2019 Section 9.2 pown(x, n): x raised to a signed integer power.
-// Left-to-right binary exponentiation in the 48-digit D48 domain with a single final
-// round (n >= 3 and n <= -2; n <= -2 first tries the exact 2^a / 5^b rule), exact fast
-// paths for n in {0, +-1, 2} and |x| in {1, 10}, plus the special classes (zero /
-// infinity / NaN). For |n| > 2^31 the result comes from pown_largeN's log route, whose
-// error does not grow with n (PownLargeNWorkOrder.md). Correctly rounded except in the
-// documented 1-ulp gap for bases very close to 1 in directed modes
-// (CrossPlatformArchitecture.md Section 12, "Transcendental Accuracy").
+// IEEE 754-2019 Section 9.2 pown(x, n) = x^n, Go's math/decimal Pown: the special
+// cases and the exact powers decided from the coefficients, and the rest computed in
+// multiple precision (MultiPrecisionElementary) and rounded once, so that the results
+// are Go's bit for bit under ties to even. Go rounds only to nearest with ties to even;
+// the other rounding directions round the same 37 digits and sticky bit, which serve
+// any direction. The flags are decimal128-c's: zero to a negative power is a division
+// by zero, and the rounding signals inexact, overflow and underflow.
 public final class D128Pown {
-
-    private static final Decimal128 D128_TEN = d128_fromInt64(10);
-
-    private static final Decimal128 D128_ONE = d128_fromInt64(1);
 
     private D128Pown() {
     }
+
+    // MARK: small n: the exact power, rounded once
+
+    /// The exact path keeps c^|n| whole when it fits in this many bits (16 words).
+    private static final int EXACT_POWER_MAX_BITS = 1024;
+    private static final int EXACT_POWER_MAX_WORDS = EXACT_POWER_MAX_BITS / 64;
+
+    /// The digits the exact path hands to the rounding: the format's 34 and 3 more, as
+    /// the multiple-precision path does, so a nonzero remainder below them only needs to
+    /// be marked (RESIDUE_LT_HALF), never compared with a half.
+    private static final int EXACT_POWER_KEPT_DIGITS = 37;
+
+    private static int trimmedWordCount(long[] words, int count) {
+        while (count > 0 && words[count - 1] == 0) {
+            count--;
+        }
+        return count;
+    }
+
+    private static int wordStringBitLength(long[] words, int count) {
+        return (count == 0) ? 0 : 64 * (count - 1) + (64 - Long.numberOfLeadingZeros(words[count - 1]));
+    }
+
+    /// multiplyWordStrings sets product (room for aCount + bCount words) to a * b, for
+    /// aCount >= 1, and returns its word count without leading zero words. The first row
+    /// is stored, not added, so product needs no clearing (Rust 6f86e9c).
+    private static int multiplyWordStrings(long[] product, long[] a, int aCount, long[] b, int bCount) {
+        long a0 = a[0];
+        long firstCarry = 0;
+        for (int j = 0; j < bCount; j++) {
+            long bj = b[j];
+            long high = Math.unsignedMultiplyHigh(a0, bj);
+            long low = a0 * bj;
+            long s = low + firstCarry;
+            long carryLow = (Long.compareUnsigned(s, firstCarry) < 0) ? 1 : 0;
+            product[j] = s;
+            firstCarry = high + carryLow;
+        }
+        product[bCount] = firstCarry;
+        for (int i = 1; i < aCount; i++) {
+            long carry = 0;
+            long ai = a[i];
+            for (int j = 0; j < bCount; j++) {
+                long bj = b[j];
+                long high = Math.unsignedMultiplyHigh(ai, bj);
+                long low = ai * bj;
+                long pij = product[i + j];
+                long s = low + pij;
+                long carryLow = (Long.compareUnsigned(s, pij) < 0) ? 1 : 0;
+                long s2 = s + carry;
+                long carrySum = (Long.compareUnsigned(s2, carry) < 0) ? 1 : 0;
+                product[i + j] = s2;
+                carry = high + carryLow + carrySum;
+            }
+            product[i + bCount] = carry;
+        }
+        return trimmedWordCount(product, aCount + bCount);
+    }
+
+    /// multiplyWordStringBySmall multiplies words (count words, room for one more) by
+    /// factor in place and returns the new count.
+    private static int multiplyWordStringBySmall(long[] words, int count, long factor) {
+        long carry = 0;
+        for (int i = 0; i < count; i++) {
+            long wi = words[i];
+            long high = Math.unsignedMultiplyHigh(wi, factor);
+            long low = wi * factor;
+            long s = low + carry;
+            long carryLow = (Long.compareUnsigned(s, carry) < 0) ? 1 : 0;
+            words[i] = s;
+            carry = high + carryLow;
+        }
+        words[count] = carry;
+        return trimmedWordCount(words, count + 1);
+    }
+
+    /// powerOfTenWords sets words (room for WORD_STRING_MAX_WORDS) to 10^digits and returns
+    /// its word count.
+    private static int powerOfTenWords(long[] words, int digits) {
+        words[0] = 1;
+        int count = 1;
+        for (; digits >= 19; digits -= 19) {
+            count = multiplyWordStringBySmall(words, count, pow10_128_dw0(19));
+        }
+        if (digits > 0) {
+            count = multiplyWordStringBySmall(words, count, pow10_128_dw0(digits));
+        }
+        return count;
+    }
+
+    /// exactCoefficientPower sets power (room for 2 * EXACT_POWER_MAX_WORDS words) to
+    /// coefficient^count, by squaring and multiplying, and returns its word count. The
+    /// caller has checked that the power fits in EXACT_POWER_MAX_BITS.
+    private static int exactCoefficientPower(long[] power, long[] coefficient, int coefficientWords, long count) {
+        long[] current = new long[2 * EXACT_POWER_MAX_WORDS];
+        long[] next = new long[2 * EXACT_POWER_MAX_WORDS];
+        System.arraycopy(coefficient, 0, current, 0, coefficientWords);
+        int currentWords = coefficientWords;
+        for (int bit = (64 - Long.numberOfLeadingZeros(count)) - 2; bit >= 0; bit--) {
+            currentWords = multiplyWordStrings(next, current, currentWords, current, currentWords);
+            long[] swap = current;
+            current = next;
+            next = swap;
+            if (((count >>> bit) & 1) != 0) {
+                currentWords = multiplyWordStrings(next, current, currentWords, coefficient, coefficientWords);
+                swap = current;
+                current = next;
+                next = swap;
+            }
+        }
+        System.arraycopy(current, 0, power, 0, currentWords);
+        return currentWords;
+    }
+
+    /// decimalDigitsAtMost returns a lower bound on the number of decimal digits of a
+    /// positive integer of bitLength bits: the true count or one less.
+    private static int decimalDigitsAtMost(int bitLength) {
+        return (int) (((long) (bitLength - 1) * 1233) >> 12) + 1;
+    }
+
+    /// pownByExactPower computes x^n, for a finite nonzero x and |n| >= 2, from the exact
+    /// integer power of x's coefficient, rounded once: correctly rounded, so the result is
+    /// the one Go gives. It returns null, and leaves the work to the multiple-precision
+    /// path, when the power would not fit in EXACT_POWER_MAX_BITS or when the result is
+    /// exact (whose exponent then follows the preferred one).
+    private static Decimal128 pownByExactPower(Decimal128 x, int n, int rounding, Context ctxnull) {
+        U128 c128 = d128_u128(x);
+        long[] coefficient = {c128.dw0, c128.dw1};
+        int exponent = d128_qExp(x);
+        // Without trailing zeros, the power has none either, so a power longer than the
+        // kept digits is never exact.
+        for (;;) {
+            long high = Long.divideUnsigned(coefficient[1], 10);
+            long low = divide128By64(Long.remainderUnsigned(coefficient[1], 10), coefficient[0], 10);
+            if (coefficient[0] - low * 10 != 0) {
+                break;
+            }
+            coefficient[0] = low;
+            coefficient[1] = high;
+            exponent++;
+        }
+        int coefficientWords = (coefficient[1] != 0) ? 2 : 1;
+        long count = (n < 0) ? -(long) n : (long) n;
+        int coefficientBits = wordStringBitLength(coefficient, coefficientWords);
+        if ((long) coefficientBits * count > EXACT_POWER_MAX_BITS) {
+            return null;
+        }
+        if (n > 0 && (long) coefficientBits * count <= 126) {
+            return null; // the power has at most 126 bits: the check on powerBits below, before any array is allocated
+        }
+        boolean negative = d128_signFlag(x) && (n & 1) != 0;
+        long[] power = new long[2 * EXACT_POWER_MAX_WORDS + 1];
+        int powerWords = exactCoefficientPower(power, coefficient, coefficientWords, count);
+        int powerBits = wordStringBitLength(power, powerWords);
+        long powerExponent = (long) exponent * count;
+        boolean remainderNonzero;
+        long[] kept = new long[WORD_STRING_MAX_WORDS];
+        long keptExponent;
+        if (n > 0) {
+            if (powerBits <= 126) {
+                return null; // at most 38 digits: exact, or the multiple-precision path is as quick
+            }
+            // Drop all but the first 37 or 38 digits: power / 10^dropped.
+            int dropped = decimalDigitsAtMost(powerBits) - EXACT_POWER_KEPT_DIGITS;
+            long[] tenToDropped = new long[WORD_STRING_MAX_WORDS];
+            int tenWords = powerOfTenWords(tenToDropped, dropped);
+            remainderNonzero = divideWordStrings(kept, power, powerWords, tenToDropped, tenWords);
+            keptExponent = powerExponent + dropped;
+        } else {
+            // 1 / (power * 10^powerExponent) = (10^scale / power) * 10^(-scale - powerExponent),
+            // with scale such that the quotient has 36 or 37 digits.
+            int scale = decimalDigitsAtMost(powerBits) + EXACT_POWER_KEPT_DIGITS - 1;
+            long[] tenToScale = new long[WORD_STRING_MAX_WORDS];
+            int tenWords = powerOfTenWords(tenToScale, scale);
+            remainderNonzero = divideWordStrings(kept, tenToScale, tenWords, power, powerWords);
+            keptExponent = -(long) scale - powerExponent;
+        }
+        if (!remainderNonzero) {
+            return null; // exact: the multiple-precision path gives the preferred exponent
+        }
+        // keptExponent is within a few million of zero: |exponent| <= 6177 + 33 and
+        // count <= EXACT_POWER_MAX_BITS; finalize overflows or underflows it as needed.
+        U128 keptCoefficient = fromLoHi_128_64x64(kept[0], kept[1]);
+        return finalize_128_ctxnull(negative, (int) keptExponent, keptCoefficient, RESIDUE_LT_HALF, rounding,
+                                    ctxnull);
+    }
+
+    // MARK: entries
 
     public static Decimal128 d128_pown_tte(Decimal128 x, int n) {
         return d128_pown_rnd_ctxnull(x, n, ROUND_TIES_TO_EVEN, null);
@@ -123,20 +252,13 @@ public final class D128Pown {
     }
 
     // IEEE 754-2019 Section 9.2 pown(x, n): x raised to a signed integer power.
-    // Correctly rounded, except within the documented 1-ulp gap
-    // (CrossPlatformArchitecture.md, "Transcendental accuracy").
+    // Correctly rounded: Go's math/decimal Pown (MultiPrecisionElementary).
     public static Decimal128 d128_pown_rnd_ctxnull(Decimal128 x, int n, int rounding, Context ctxnull) {
         if (rounding == ROUND_05_UP) {
             // Cold route: toward zero, then fix the last digit (Round05Up.java).
             Context tz = new Context(ROUND_TOWARD_ZERO);
             Decimal128 t = d128_pown_rnd_ctxnull(x, n, ROUND_TOWARD_ZERO, tz);
             return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
-        }
-        if (d128_isFIN(x)) {
-            if (d128_isZER(x)) {
-                return pownZER(x, n, ctxnull);
-            }
-            return pownFNZ(x, n, rounding, ctxnull);
         }
         if (d128_isNAN(x)) {
             // pown(x, 0) is 1 unless x is a signaling NaN (IEEE 754-2019 §9.2).
@@ -145,294 +267,38 @@ public final class D128Pown {
             }
             return ctxNanOperand1_ctxnull(ctxnull, x);
         }
-        verify("", () -> d128_isINF(x));
-        return pownINF(x, n);
-    }
-
-    // MARK: special classes
-
-    private static Decimal128 pownINF(Decimal128 x, int n) {
-        boolean resultSign = d128_signFlag(x) && (n & 1) != 0;
-        if (n > 0) {
-            return d128_infinity(resultSign);
-        }
-        if (n < 0) {
-            return d128_zero(resultSign, 0);
-        }
-        return d128_fromInt64(1);
-    }
-
-    private static Decimal128 pownZER(Decimal128 x, int n, Context ctxnull) {
-        boolean resultSign = d128_signFlag(x) && (n & 1) != 0;
-        if (n > 0) {
-            // +-0, exponent scaled by n; clamp the multiplier so the product
-            // stays well inside int (d128_zero clamps the exponent into range).
-            int pClamp = Math.min(n, 9999);
-            return d128_zero(resultSign, d128_qExp(x) * pClamp);
-        }
-        if (n < 0) {
-            return ctxSignalDivByZero_ctxnull(ctxnull, resultSign);
-        }
-        return d128_fromInt64(1);
-    }
-
-    // MARK: finite non-zero magnitude
-    //
-    // n stays int (D48JavaWorkOrder.md J-9); |n| is a long (-(long) n), never -n on
-    // an int, and every product with n or |n| is long.
-
-    private static Decimal128 pownFNZ(Decimal128 x, int n, int rounding, Context ctxnull) {
-        if (n == 0) {
-            return d128_fromInt64(1);
-        }
-        if (n == 1) {
-            return x;
-        }
-        if (n == 2) {
-            return d128_square_rnd_ctxnull(x, rounding, ctxnull);
-        }
-
-        boolean negative = d128_signFlag(x) && (n & 1) != 0;
-
-        // |x| == 1: result is ±1 carrying the preferred exponent n·Q(x), clamped to [-33, 0].
-        if (cmpMagFnzFnz(x, D128_ONE) == 0) {
-            int resultQExp = (int) Math.max(Math.min((long) n * (long) d128_qExp(x), 0L), -33L);
-            return d128_oneWithQExp(negative, resultQExp);
-        }
-
-        // |x| == 10: an exact power of ten, carrying the preferred cohort exponent.
-        if (cmpMagFnzFnz(x, D128_TEN) == 0) {
-            if (n > 6144) {
-                return finalizeOverflow_ctxnull(negative, rounding, ctxnull);
+        if (d128_isFIN(x) && !d128_isZER(x)) {
+            // One correctly rounded operation, whose preferred exponent is pown's
+            // n * Q(x): the same result as the evaluation below, without it.
+            switch (n) {
+                case 1:
+                    return x;
+                case 2:
+                    return d128_square_rnd_ctxnull(x, rounding, ctxnull);
+                case -1:
+                    return d128_divide_rnd_ctxnull(d128_fromInt64(1), x, rounding, ctxnull);
+                case 0:
+                    return d128_fromInt64(1);
+                default: {
+                    Decimal128 result = pownByExactPower(x, n, rounding, ctxnull);
+                    if (result != null) {
+                        return result;
+                    }
+                    break;
+                }
             }
-            if (n < -6176) {
-                return finalizeUnderflowFullySwamped(negative, rounding, ctxnull);
+        }
+        UnpackedDecimal dx = unpackedFromD128(x);
+        UnroundedResult r = multiPrecisionPown128(dx, n);
+        if (r.value.kind == UNPACKED_INFINITY) {
+            if (!d128_isINF(x)) {
+                return ctxSignalDivByZero_ctxnull(ctxnull, r.value.negative); // 0^(n<0)
             }
-            long preferredQExpLong = (long) n * (long) d128_qExp(x);
-            long minPreferredQExp = Math.min(Math.max((long) n - 33L, -32L), 0L);
-            int preferredQExp = (int) Math.max(preferredQExpLong, minPreferredQExp);
-            return tenPowN(negative, n, preferredQExp, rounding, ctxnull);
+            return d128_infinity(r.value.negative); // inf^(n>0)
         }
-
-        // n <= −2: |x|^|n| and the reciprocal in D48, rounded once
-        // (pownFNZ_negative_d48). n = −1 is a single correctly rounded divide, so
-        // it keeps the Decimal128 path below.
-        if (n < -1) {
-            return pownFNZ_negative_d48(x, n, rounding, ctxnull);
-        }
-        // n = −1: raise to |n| then reciprocate. Choosing raise-first vs
-        // reciprocate-first by the estimated result exponent avoids a spurious
-        // subnormal underflow on the intermediate.
-        if (n < 0) {
-            int absPow = -n;   // n == -1 here
-            long estimatedResultExp = (long) d128_sciExp(x) * (long) absPow;
-            if (estimatedResultExp < 6100L) {
-                Decimal128 raised = pownFNZ(x, absPow, rounding, ctxnull);
-                return d128_divide_rnd_ctxnull(D128_ONE, raised, rounding, ctxnull);
-            }
-            Decimal128 reciprocal = d128_divide_rnd_ctxnull(D128_ONE, x, rounding, ctxnull);
-            return pownFNZ(reciprocal, absPow, rounding, ctxnull);
-        }
-
-        return pownFNZ_powGE3(x, n, rounding, ctxnull);
-    }
-
-    // Quantum-exponent guard band on the running D48 ladder value. D48 is a bare
-    // finite carrier -- it has no infinity -- so the ladder guards qExp instead of
-    // relying on saturation. A D48 coefficient is at most 48 digits, so a value
-    // with qExp > OVER has magnitude ≥ 10^6200 and one with qExp < UNDER has
-    // magnitude < 10^-6203 -- both unrepresentable in every decimal128 cohort --
-    // hence clamping here never drops a representable result. The ladder magnitude
-    // is monotonic, so the first band crossing is terminal → the correctly-signed
-    // overflow / underflow.
-    private static final int POWN_QEXP_OVER = 6200;
-    private static final int POWN_QEXP_UNDER = -6250;
-
-    private static Decimal128 pownFNZ_powGE3(Decimal128 x, int n, int rounding, Context ctxnull) {
-        verify("", () -> n >= 3);
-        return pown_d48Positive(d48_fromD128(x, d128_signFlag(x)), n, pownPositiveExact(x, n), rounding, ctxnull);
-    }
-
-    // MARK: D48-base bodies (shared with compound, CompoundD48OnePlusXWorkOrder.md CX-2)
-
-    /// Left-to-right binary exponentiation m^n (n >= 1) in the 48-digit D48 domain.
-    /// Stops at the first guard-band crossing and returns that value: the caller
-    /// tests d48_qExp against POWN_QEXP_OVER / POWN_QEXP_UNDER.
-    static D48 pown_d48Ladder(D48 m, long n) {
-        if (n == 1L) {
-            return m;   // the top-bit shift needs n >= 2
-        }
-        D48 z = m;
-        long bit = 1L << (62 - Long.numberOfLeadingZeros(n));
-        while (bit != 0L) {
-            z = d48_square(z);
-            if ((n & bit) != 0L) {
-                z = d48_multiply(z, m);
-            }
-            if ((d48_qExp(z) > POWN_QEXP_OVER) || (d48_qExp(z) < POWN_QEXP_UNDER)) {
-                return z;
-            }
-            bit = bit >> 1;
-        }
-        return z;
-    }
-
-    /// m^n for n >= 2 over D48, rounded once into decimal128. `exact` says the true
-    /// power is exact in decimal128 (pownPositiveExact): no exact rule gates the
-    /// ladder (an exact power never leaves 48 digits, so the ladder never rounded
-    /// it), so z is rounded as is -- the documented 1-ulp gap near 1. Its tail can
-    /// still fall below 48 digits and land z on a decimal128 point: Inexact comes
-    /// from the operands, not z.
-    static Decimal128 pown_d48Positive(D48 m, long n, boolean exact, int rounding, Context ctxnull) {
-        verify("", () -> n >= 2L);
-        boolean resultSign = d48_signFlag(m) && (n & 1L) != 0L;
-        D48 z = pown_d48Ladder(m, n);
-        if (d48_qExp(z) > POWN_QEXP_OVER) {
-            return finalizeOverflow_ctxnull(resultSign, rounding, ctxnull);
-        }
-        if (d48_qExp(z) < POWN_QEXP_UNDER) {
-            return finalizeUnderflowFullySwamped(resultSign, rounding, ctxnull);
-        }
-        Decimal128 r = finalizeD48_ctxnull(z, rounding, ctxnull);
-        return (exact) ? r : d48_forceInexact(r, ctxnull);
-    }
-
-    /// 1/m^absPow (absPow >= 1) over D48: ladder on absPow, one D48 divide 1/z, one
-    /// final rounding. The caller has already run the exact rule, so the result is
-    /// inexact. The guard bands are inverted: a huge z means 1/z fully underflows,
-    /// a tiny z means 1/z overflows.
-    static Decimal128 pown_d48Negative(D48 m, long absPow, int rounding, Context ctxnull) {
-        verify("", () -> absPow >= 1L);
-        boolean resultSign = d48_signFlag(m) && (absPow & 1L) != 0L;
-        D48 z = pown_d48Ladder(m, absPow);
-        if (d48_qExp(z) > POWN_QEXP_OVER) {
-            return finalizeUnderflowFullySwamped(resultSign, rounding, ctxnull);
-        }
-        if (d48_qExp(z) < POWN_QEXP_UNDER) {
-            return finalizeOverflow_ctxnull(resultSign, rounding, ctxnull);
-        }
-        Decimal128 r = finalizeD48_ctxnull(d48_divide(d48_fromInt32(1), z), rounding, ctxnull);
-        return d48_forceInexact(r, ctxnull);
-    }
-
-    /**
-     * log1p(eps) for |eps| < 10^-5: eps*sum (-1)^(k+1)*eps^(k-1)/k, Horner in D48. Ten terms
-     * reach 48 digits relative to eps however small eps is; the general
-     * d48_logMagnitude is only absolutely accurate near 1.
-     */
-    static D48 d48_log1pSeries(D48 eps) {
-        D48 acc = D48_LOG1P_WEIGHTS[D48_LOG1P_WEIGHTS.length - 1];
-        int k = D48_LOG1P_WEIGHTS.length - 2;
-        while (k >= 0) {
-            acc = d48_fma(acc, eps, D48_LOG1P_WEIGHTS[k]);
-            k -= 1;
-        }
-        return d48_multiply(acc, eps);
-    }
-
-    /// True if x^n (n >= 2) has at most 34 significant digits, i.e. is exact in
-    /// decimal128 before range limits: c'^n < 10^34 with c' the coefficient of x
-    /// stripped of trailing zeros (c' not a multiple of 10, so neither is c'^n).
-    private static boolean pownPositiveExact(Decimal128 x, int n) {
-        return pown_positiveExactCoeff(d128_u128(x), n);
-    }
-
-    /// pownPositiveExact on a coefficient: c^n has at most 34 significant digits.
-    static boolean pown_positiveExactCoeff(U128 cIn, long n) {
-        U128 c = cIn;
-        while (true) {
-            Quot128Rem64 qr = divRem_q128r64_128x64(c.dw0, c.dw1, 10L);
-            if (qr.remDw0 != 0L) {
-                break;
-            }
-            c = new U128(qr.quotDw0, qr.quotDw1);
-        }
-        if ((c.dw0 == 1L) && (c.dw1 == 0L)) {
-            return true;
-        }
-        U128 p = new U128(1L, 0L);
-        long i = 0L;
-        while (i < n) {   // c >= 2: at most 113 rounds before p >= 10^34
-            U256 t = mul_256_128x128(p.dw0, p.dw1, c.dw0, c.dw1);
-            if (((t.dw2 | t.dw3) != 0L) || isGe_pow10_34_bool_128(t.dw0, t.dw1)) {
-                return false;
-            }
-            p = new U128(t.dw0, t.dw1);
-            i += 1;
-        }
-        return true;
-    }
-
-    // Clamps an exponent to +/-10^9; finalize turns it into the overflow or
-    // underflow it stands for.
-    private static int saturate(long v) {
-        return (int) Math.max(-1_000_000_000L, Math.min(1_000_000_000L, v));
-    }
-
-    /// Exact 1/x^m (m >= 1) when it exists in decimal128, else nil. Strip x's
-    /// trailing zeros: x = c'*10^e. 1/x^m is a terminating decimal iff c' = 2^a or
-    /// 5^b (or 1), and fits 34 digits iff a*m <= 48 (5^48 < 10^34) or b*m <= 112
-    /// (2^112 < 10^34). The result takes the exponent closest to the preferred n*Q(x).
-    private static Decimal128 pownNegativeExact(Decimal128 x, long m, int rounding, Context ctxnull) {
-        return pown_negativeExactCoeff(d128_signFlag(x), d128_u128(x), d128_qExp(x), d128_qExp(x), m, rounding, ctxnull);
-    }
-
-    /// pownNegativeExact on a value c*10^qExp with sign `xSign` (m >= 1); an exact
-    /// result takes the exponent nearest -m*`preferredBaseQExp` (the base's quantum
-    /// exponent before any trailing zeros were stripped).
-    static Decimal128 pown_negativeExactCoeff(boolean xSign, U128 c, int qExp, int preferredBaseQExp, long m,
-            int rounding, Context ctxnull) {
-        int p2 = ctz128(c);
-        U128 odd = shr_128_128(c.dw0, c.dw1, p2);
-        int q5 = 0;
-        while (true) {
-            Quot128Rem64 qr = divRem_q128r64_128x64(odd.dw0, odd.dw1, 5L);
-            if (qr.remDw0 != 0L) {
-                break;
-            }
-            odd = new U128(qr.quotDw0, qr.quotDw1);
-            q5 += 1;
-        }
-        if ((odd.dw0 != 1L) || (odd.dw1 != 0L)) {
-            return null;                         // c' has a prime factor other than 2 and 5
-        }
-        int t = Math.min(p2, q5);
-        long a = p2 - t;                         // power of two left after stripping tens
-        long b = q5 - t;                         // power of five left (a and b are not both > 0)
-        long e = (long) qExp + t;
-        U128 coeff = new U128(1L, 0L);
-        long k = 0L;                             // 1/x^m = coeff · 10^(−k − e·m)
-        if (a > 0L) {
-            if (a * m > 48L) {
-                return null;
-            }
-            long i = 0L;
-            while (i < a * m) {
-                coeff = mul_128_128x128(coeff.dw0, coeff.dw1, 5L, 0L);
-                i += 1;
-            }
-            k = a * m;
-        } else if (b > 0L) {
-            if (b * m > 112L) {
-                return null;
-            }
-            coeff = shl_128_128(1L, 0L, (int) (b * m));
-            k = b * m;
-        }
-        boolean sign = xSign && ((m & 1L) != 0L);
-        return d48_exactWithPreferred(sign, coeff, saturate(-k - e * m), saturate(-m * (long) preferredBaseQExp),
-            rounding, ctxnull);
-    }
-
-    /// pown for n <= -2: the exact rule, else pown_d48Negative.
-    private static Decimal128 pownFNZ_negative_d48(Decimal128 x, int n, int rounding, Context ctxnull) {
-        verify("", () -> n <= -2);
-        long absPow = -(long) n;   // Integer.MIN_VALUE safe (J-9)
-        Decimal128 exact = pownNegativeExact(x, absPow, rounding, ctxnull);
-        if (exact != null) {
-            return exact;
-        }
-        return pown_d48Negative(d48_fromD128(x, d128_signFlag(x)), absPow, rounding, ctxnull);
+        // r has 37 digits when sticky is set, so the rounding drops at least three and the
+        // fraction below its last digit only breaks a tie among them.
+        return roundUnroundedResult_ctxnull(r, rounding, ctxnull);
     }
 
     // MARK: exact builders
@@ -441,18 +307,5 @@ public final class D128Pown {
     static Decimal128 d128_oneWithQExp(boolean sign, int qExp) {
         int p = -qExp;
         return new Decimal128(sign, qExp, fromLoHi_128_64x64(pow10_128_dw0(p), pow10_128_dw1(p)));
-    }
-
-    // +/-10^n with the preferred cohort exponent `preferredQExp`; `finalize` clamps
-    // the exponent into range / overflows in the large-n branch.
-    private static Decimal128 tenPowN(boolean sign, int n, int preferredQExp, int rounding, Context ctxnull) {
-        int coeffExp = n - preferredQExp;
-        if (coeffExp <= 0 || coeffExp > 33) {
-            return finalize_128_ctxnull(sign, n, fromLoHi_128_64x64(1L, 0L), RESIDUE_EXACT, rounding, ctxnull);
-        }
-        return finalize_128_ctxnull(
-            sign, preferredQExp,
-            fromLoHi_128_64x64(pow10_128_dw0(coeffExp), pow10_128_dw1(coeffExp)),
-            RESIDUE_EXACT, rounding, ctxnull);
     }
 }

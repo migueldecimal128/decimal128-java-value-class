@@ -25,15 +25,16 @@ import java.util.TreeMap;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-// D48 gap-line identity (D48JavaWorkOrder.md J-11; Swift TestD48GapLines.swift).
+// D48 gap lines (D48JavaWorkOrder.md J-11; Swift TestD48GapLines.swift).
 // The sweep files in resources/rosetta/native comment out each line the D48
 // configuration doesn't get right, recording the Zig prototype's D48 answer:
 //   // gap: <line with the correct result> | d48: <D48 result>
 //   // pow-cohort: …   // compound-1+x: …   (punchlist bugs, same note shape)
-// Java must give exactly the recorded D48 answer on every such line (bitwise:
-// value and cohort), and the per-file tag counts must be the other ports'. A
-// difference -- including a line Java now gets right -- is a bug in one of the
-// ports.
+// Java has no D48: every transcendental function is computed in multiple
+// precision as Go's math/decimal computes them (MultiPrecisionElementary.java),
+// correctly rounded. So on every such line Java must give the line's own result,
+// the correct one (bitwise: value and cohort), and never the D48 answer; the
+// per-file tag counts must be the other ports'.
 class TestD48GapLines {
 
     private static final Map<String, Integer> MODES = Map.of(
@@ -78,7 +79,7 @@ class TestD48GapLines {
     @CsvSource({"transcendental_sweep.txt, 49, 0, 0", "transcendental_stress.txt, 350, 0, 0", "transcendental_pown_rootn.txt, 5, 0, 0",
         "transcendental_rootn_sweep.txt, 54, 0, 0", "transcendental_expm1.txt, 3, 0, 0",
         "transcendental_pow.txt, 16, 0, 0"})
-    void everyRecordedD48AnswerMatches(String file, int gap, int powCohort, int compound) throws IOException {
+    void everyRecordedD48GapIsCorrect(String file, int gap, int powCohort, int compound) throws IOException {
         Map<String, Integer> counts = new TreeMap<>();
         List<String> diffs = new ArrayList<>();
         for (String line : load(file).split("\n")) {
@@ -92,19 +93,22 @@ class TestD48GapLines {
                 continue;
             }
             List<String> body = Arrays.asList(line.substring(colon + 1, bar).trim().split("\\s+"));
-            String d48Text = line.substring(bar + " | d48: ".length()).trim();
             int arrow = body.indexOf("->");
+            if ((arrow < 0) || (arrow + 1 >= body.size())) {
+                throw new AssertionError("bad note line: " + line);
+            }
+            String want = body.get(arrow + 1);
             Decimal128 got = evaluate(body.get(0), MODES.get(body.get(1)), body.subList(2, arrow));
             counts.merge(tag, 1, Integer::sum);
-            if (!d128_bitwiseEQ(got, d128_parse(d48Text))) {
-                diffs.add(tag + ": " + String.join(" ", body) + " | d48: " + d48Text + " | java: " + got);
+            if (!d128_bitwiseEQ(got, d128_parse(want))) {
+                diffs.add(tag + ": " + String.join(" ", body) + " | java: " + got);
             }
         }
-        System.out.println("=== " + file + " recorded D48 answers: " + counts + ", " + diffs.size() + " differ ===");
+        System.out.println("=== " + file + " recorded D48 gaps: " + counts + ", " + diffs.size() + " not correct ===");
         for (int i = 0; i < Math.min(20, diffs.size()); i++) {
             System.out.println("    " + diffs.get(i));
         }
-        assertEquals(0, diffs.size(), diffs.size() + " lines where Java differs from the recorded D48 answer");
+        assertEquals(0, diffs.size(), diffs.size() + " lines where Java does not give the correct result");
         assertEquals(gap, counts.getOrDefault("gap", 0), "gap lines");
         assertEquals(powCohort, counts.getOrDefault("pow-cohort", 0), "pow-cohort lines");
         assertEquals(compound, counts.getOrDefault("compound-1+x", 0), "compound-1+x lines");
