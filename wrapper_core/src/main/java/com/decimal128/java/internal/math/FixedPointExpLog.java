@@ -19,9 +19,6 @@ import static com.decimal128.java.internal.math.ElementaryTables.LOG_T3;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.unsignedToDouble;
 import static com.decimal128.java.internal.primitive.PrimitiveTables.pow10_128_dw0;
 import static com.decimal128.java.internal.primitive.PrimitiveTables.pow10_128_dw1;
-import static com.decimal128.java.internal.primitive.U128DivRem.divRem_q128r128_128x128;
-
-import com.decimal128.java.internal.primitive.Quot128Rem128;
 
 // Fixed-point exp and ln, for pow (D128PowFixedPoint). Words are least significant
 // first. Products keep the high words and drop the rest, so each is low by less than one
@@ -327,11 +324,11 @@ final class FixedPointExpLog {
     value record ExpFixedResult(long zLo, long zHi, boolean aboveHalf, int e10) {
     }
 
-    /// The same times 10^n or, when less1, minus 1, as its 34 digits z * 10^e10 and whether
-    /// the fraction after z is above a half; the error is below 2^-window of a unit, and with
-    /// less1 the result is above 10^33. null when that does not decide the rounding, or near
-    /// the ends of the range.
-    static ExpFixedResult expFixed(long[] o, boolean neg, int n, boolean less1, int window) {
+    /// The same times 10^n, as its 34 digits z * 10^e10 and whether the fraction after z
+    /// is above a half; the error is below 2^-window of a unit. null when that does not
+    /// decide the rounding, or near the ends of the range. (decimal128-c-libbid's expm1
+    /// also subtracts 1 here; nothing in this library does.)
+    static ExpFixedResult expFixed(long[] o, boolean neg, int n, int window) {
         long[] y = new long[3];
         long kk = expCore(o, neg, y);
         if (kk == NO_EXPONENT) {
@@ -344,27 +341,6 @@ final class FixedPointExpLog {
         long zLo = (w[2] >>> 60) | (w[3] << 4);
         long frHi = (w[2] << 4) | (w[1] >>> 60);
         long frLo = (w[1] << 4) | (w[0] >>> 60);
-        if (less1) {
-            long oneLo = 0; // in the last of 128 fraction bits
-            long oneHi = 0;
-            if (k == 33) {
-                zHi -= (zLo == 0) ? 1 : 0;
-                zLo -= 1;
-            } else if (k - 33 <= 38) {
-                Quot128Rem128 qr = divRem_q128r128_128x128(~0L, ~0L, p10lo(k - 33), p10hi(k - 33));
-                oneLo = qr.quotDw0;
-                oneHi = qr.quotDw1;
-            }
-            boolean frBelowOne = Long.compareUnsigned(frHi, oneHi) < 0
-                                 || (frHi == oneHi && Long.compareUnsigned(frLo, oneLo) < 0);
-            if (frBelowOne) {
-                zHi -= (zLo == 0) ? 1 : 0;
-                zLo -= 1;
-            }
-            long d = frLo - oneLo;
-            frHi = frHi - oneHi - ((Long.compareUnsigned(frLo, oneLo) < 0) ? 1 : 0);
-            frLo = d;
-        }
         // gap = 2^(128 - window), half = 2^127; window is from 1 to 127 (42 here).
         int gapBit = 128 - window;
         long gapLo = (gapBit < 64) ? 1L << gapBit : 0;

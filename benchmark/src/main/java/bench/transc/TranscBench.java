@@ -1,9 +1,10 @@
 // Transcendental microbenchmark for the Java port (D48JavaWorkOrder.md J-12): exp,
 // exp10, ln, log10, pow, pown n > 0, pown n < 0, compound (CompoundD48OnePlusXWorkOrder.md) and
 // lnp1 / log2p1 / log10p1 / expm1 / exp10m1 (LogP1ExpM1WorkOrder.md),
-// each over its 64-input pool from
-// decimal128-resources/d48/bench_pool.txt (the same pools every port's D48 bench
-// runs, ties-to-even), cycled one input per call. Ops call the public flag-free
+// each over its 64-input pool from the transcendental benchmark pools
+// (decimal128-resources/d48/bench_pool.txt, named for the D48 work that created them;
+// the same pools every port's transcendental bench runs, ties-to-even), cycled one
+// input per call. Ops call the public flag-free
 // methods (`exp()`, `pow(Decimal128)`, `pow(int)`, ...).
 //
 // BenchMain's harness: inputs are read from a `volatile` array each iteration (no

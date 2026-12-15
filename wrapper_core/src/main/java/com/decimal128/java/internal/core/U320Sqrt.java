@@ -15,8 +15,8 @@ import static com.decimal128.java.internal.primitive.Verify.verify;
 import com.decimal128.java.internal.primitive.U192;
 import com.decimal128.java.internal.primitive.U320;
 
-// Exact integer floor square root for the D48 sqrt, separate from U256Sqrt's
-// sqrtFloorScaled, which d128_sqrt keeps using. Scales the coefficient into a 95-96
+// Exact integer floor square root with a 48-digit root; nothing in the library uses it
+// now (d128_sqrt uses U256Sqrt's sqrtFloorScaled). Scales the coefficient into a 95-96
 // digit integer R whose exact floor root is 48 digits, then classifies the exact
 // remainder. The root is the Newton isqrt_320 kernel (U320Isqrt).
 public final class U320Sqrt {

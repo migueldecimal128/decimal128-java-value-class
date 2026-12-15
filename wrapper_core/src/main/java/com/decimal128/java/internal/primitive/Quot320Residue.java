@@ -2,7 +2,7 @@
 
 package com.decimal128.java.internal.primitive;
 
-// Division result aggregate for the D48 domain: a 320-bit quotient with the
+// Division result aggregate for the 320-bit divPow10 kernel: a 320-bit quotient with the
 // residue of the discarded digits (divPow10_q320res_*; D48JavaWorkOrder.md J-1,
 // Swift Quot320.swift). Stored as dword limbs (D23); immutable final class,
 // value-returned (P5). The int `residue` is declared FIRST (JVM header-gap

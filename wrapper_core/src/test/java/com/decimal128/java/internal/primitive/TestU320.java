@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 
-// D48 primitives (D48JavaWorkOrder.md Phase 1, J-11; Swift TestU320.swift)
+// U320 primitives (D48JavaWorkOrder.md Phase 1, J-11; Swift TestU320.swift)
 // against java.math.BigInteger: U192/U320 arithmetic, the width-aware
 // power-of-ten helpers for every k = 0..96 (including each width-class boundary
 // 19/20, 38/39, 57/58, 77/78), the recipmul divPow10-320 kernel and its fixed-k

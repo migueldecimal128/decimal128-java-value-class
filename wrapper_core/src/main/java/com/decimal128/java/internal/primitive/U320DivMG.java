@@ -13,12 +13,13 @@ import static com.decimal128.java.internal.primitive.Unsigned.unsignedLT;
 import static com.decimal128.java.internal.primitive.Verify.demand;
 import static com.decimal128.java.internal.primitive.Verify.verify;
 
-// 320/160 division for the D48 divide and isqrt. Schoolbook over 64-bit limbs in the
-// shape of GMP's mpn_sbpi1_div_qr: normalize, then per quotient limb one
-// Moller-Granlund DIV3BY2 estimate on the top three remainder limbs (ReciprocalDivMG),
-// a multiply-subtract of the divisor's remaining low limb, and at most one add-back. A
-// one-limb divisor takes the DIV2BY1 loop instead. When the top two remainder limbs
-// equal the divisor's, DIV3BY2's precondition fails and the quotient limb is 2^64 - 1.
+// 320/160 division, for U320Isqrt (nothing in the library uses either now). Schoolbook
+// over 64-bit limbs in the shape of GMP's mpn_sbpi1_div_qr: normalize, then per
+// quotient limb one Moller-Granlund DIV3BY2 estimate on the top three remainder limbs
+// (ReciprocalDivMG), a multiply-subtract of the divisor's remaining low limb, and at
+// most one add-back. A one-limb divisor takes the DIV2BY1 loop instead. When the top
+// two remainder limbs equal the divisor's, DIV3BY2's precondition fails and the
+// quotient limb is 2^64 - 1.
 //
 // In Java: the limb arrays and the two MG step buffers (the steps fill a caller-reused
 // buffer, PrimitiveLayer.md Section 6.4) are allocated once per call, not per step.

@@ -23,10 +23,10 @@ import static com.decimal128.java.internal.primitive.U320.bitLen_int_320;
 import static com.decimal128.java.internal.primitive.U320.cmp_int_320x320;
 import static com.decimal128.java.internal.primitive.Verify.verify;
 
-// Comparisons against 10^p for the D48 domain: the digit count, and the residue of a
-// remainder against a power of ten or a general divisor. Every power of ten is read at
-// its own width from regions A/B (10^0..10^77) or region C (10^78..10^96); none is
-// built as a five-limb value.
+// Comparisons against 10^p for U320 values (nothing in the library uses them now): the
+// digit count, and the residue of a remainder against a power of ten or a general
+// divisor. Every power of ten is read at its own width from regions A/B (10^0..10^77)
+// or region C (10^78..10^96); none is built as a five-limb value.
 public final class U320Pow10 {
 
     private U320Pow10() {
@@ -87,7 +87,7 @@ public final class U320Pow10 {
     }
 
     /// Residue of `rem` against a general divisor, 0 <= rem < divisor <= 10^96 (so
-    /// 2*rem < 2^320): the D48 divide's remainder.
+    /// 2*rem < 2^320), such as a divide's remainder.
     public static int residueFromRemainderDivisor_320(long r0, long r1, long r2, long r3, long r4,
             long d0, long d1, long d2, long d3, long d4) {
         verify("rem >= divisor", () -> cmp_int_320x320(r0, r1, r2, r3, r4, d0, d1, d2, d3, d4) < 0);

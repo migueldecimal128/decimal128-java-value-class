@@ -23,9 +23,9 @@ import com.decimal128.java.internal.primitive.Quot256Rem128;
 import com.decimal128.java.internal.primitive.U128;
 import com.decimal128.java.internal.primitive.U256;
 
-// Exact integer floor square root over U256, for the D128 squareRoot (the D48 sqrt has
-// its own, U320Sqrt). It scales the coefficient into a 75-76 digit integer R whose
-// exact floor root is 38 digits, then rounds from the exact remainder.
+// Exact integer floor square root over U256, for the D128 squareRoot. It scales the
+// coefficient into a 75-76 digit integer R whose exact floor root is 38 digits, then
+// rounds from the exact remainder.
 public final class U256Sqrt {
 
     private U256Sqrt() {

@@ -49,7 +49,7 @@ class TestPrimitiveTables {
 
     @Test
     void pow10_320_entriesMatch() {
-        // Region C (D48): 10^78..10^96, indexed by i = p - 78.
+        // Region C: 10^78..10^96, indexed by i = p - 78.
         for (int p = 78; p <= 96; p++) {
             int i = p - 78;
             BigInteger v = u(pow10_320_dw4(i)).shiftLeft(256).or(u(pow10_320_dw3(i)).shiftLeft(192))
