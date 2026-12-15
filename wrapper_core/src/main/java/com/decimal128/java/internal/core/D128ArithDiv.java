@@ -445,7 +445,12 @@ public final class D128ArithDiv {
         return c;
     }
 
+    // A caller whose rounding direction is a variable: ties to even takes
+    // d128_divide_tte's word paths, every other direction the general body.
     public static Decimal128 d128_divide_rnd(Decimal128 x, Decimal128 y, int rnd) {
+        if (rnd == ROUND_TIES_TO_EVEN) {
+            return d128_divide_tte(x, y);
+        }
         return d128_divide_rnd_ctxnull(x, y, rnd, null);
     }
 

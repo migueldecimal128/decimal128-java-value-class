@@ -409,6 +409,11 @@ public final class D128ArithAdd {
             long carry = (Long.compareUnsigned(lo, xLo) < 0) ? 1L : 0L;
             return new Decimal128(lo, xHi + carry);
         }
+        if (rounding == ROUND_TIES_TO_EVEN && ctxnull == null) {
+            // A caller whose rounding direction is a variable: ties to even without a
+            // context takes d128_add_tte's word paths (its inline test is the one above).
+            return d128_add_slow_tte(x, y);
+        }
         if (rounding == ROUND_05_UP) {
             // Checked here, not in the slow entry, so that entry stays as it was.
             return d128_add05Up_ctxnull(x, y, ctxnull);
