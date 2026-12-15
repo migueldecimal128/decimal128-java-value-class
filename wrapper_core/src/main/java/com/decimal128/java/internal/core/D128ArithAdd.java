@@ -137,6 +137,14 @@ public final class D128ArithAdd {
             boolean swap = xh < yh;
             long al = swap ? yl : xl, bl = swap ? xl : yl;
             long ah = swap ? yh : xh, bh = swap ? xh : yh;
+            // A zero a with b not zero: the exact sum is b as it is, whose exponent is the
+            // smaller, the preferred one (a zero line plus an amount, as in the tax
+            // application). Tested here, where only the gap path pays for it, and not on
+            // entry, where every slow add and subtract would. Two zeros go on below: the
+            // difference gives +0 for opposite signs, and the sum keeps a shared sign.
+            if (al == 0 && bl != 0) {
+                return new Decimal128(bl, bh);
+            }
             long gap = (ah >> 50) - (bh >> 50);
             if (gap <= 19) {
                 long p10 = pow10_128_dw0((int) gap);
