@@ -52,6 +52,7 @@ import static com.decimal128.java.internal.core.D128LogBScaleB.d128_isSameQuantu
 import static com.decimal128.java.internal.core.D128LogBScaleB.d128_logB_ctxnull;
 import static com.decimal128.java.internal.core.D128LogBScaleB.d128_quantize_tte;
 import static com.decimal128.java.internal.core.D128LogBScaleB.d128_quantumInt_ctxnull;
+import static com.decimal128.java.internal.core.D128LogBScaleB.d128_fromInt64QExp_ctxnull;
 import static com.decimal128.java.internal.core.D128LogBScaleB.d128_scaleB_ctxnull;
 import static com.decimal128.java.internal.core.D128MinMax.d128_maximum;
 import static com.decimal128.java.internal.core.D128MinMax.d128_maximumMagnitude;
@@ -218,6 +219,18 @@ public value class Decimal128 {
     /** Creates a value exactly equal to the given 32-bit integer. */
     public Decimal128(int value) {
         this((long) value);
+    }
+
+    /**
+     * Returns {@code n * 10^qExp}, with {@code n} the signed coefficient and {@code qExp} the
+     * quantum exponent: {@code fromInt64QExp(1234, -2)} is 12.34 with quantum 0.01. A {@code
+     * DECIMAL(p, s)} column gives {@code qExp = -s}. For a {@code qExp} in -6176..6111 the result is
+     * exact and keeps {@code qExp} as its quantum; outside that range it is {@link #scaleB} of
+     * {@code n}, ties to even, with no flag tracking. A zero {@code n} gives +0. For flag tracking
+     * and other rounding directions use {@link DecimalContext#fromInt64QExp}.
+     */
+    public static Decimal128 fromInt64QExp(long n, int qExp) {
+        return d128_fromInt64QExp_ctxnull(n, qExp, null);
     }
 
     // ----- Field accessors -----

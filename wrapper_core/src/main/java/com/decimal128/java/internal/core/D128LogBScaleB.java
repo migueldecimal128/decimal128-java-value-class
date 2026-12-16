@@ -73,6 +73,26 @@ public final class D128LogBScaleB {
         return ctxNanOperand1_ctxnull(ctxnull, x);
     }
 
+    // Returns `n * 10^qExp`: n is the signed coefficient and qExp the quantum
+    // exponent, as a Parquet or SQL DECIMAL(p, s) value gives them with qExp = -s.
+    // Every long fits in the 34-digit coefficient, so a qExp in -6176..6111 packs
+    // the two fields exactly, keeping qExp as the quantum, and signals nothing. A
+    // qExp outside that range gives `scaleB(n, qExp)`: the value rounded in ctx's
+    // rounding direction (ties to even when ctxnull is null), with overflow,
+    // underflow and inexact signaled as scaleB signals them. A zero n gives +0,
+    // never -0.
+    public static Decimal128 d128_fromInt64QExp_ctxnull(long n, int qExp, Context ctxnull) {
+        // Two's-complement arithmetic read as unsigned, so Long.MIN_VALUE gives the
+        // magnitude 2^63.
+        long mask = n >> 63;
+        long magnitude = (n ^ mask) - mask;
+        long signBit = mask & (1L << 49);
+        if (qExp >= -6176 && qExp <= 6111) {
+            return new Decimal128(magnitude, ((long) qExp << 50) | signBit);
+        }
+        return d128_scaleB_ctxnull(new Decimal128(magnitude, signBit), qExp, ctxnull);
+    }
+
     // Returns `x * 10^pow10Delta`, rounded as needed within `ctx`.
     //
     // Equivalent to IEEE 754-2019 Section 5.3.3 `scaleB`.

@@ -37,6 +37,7 @@ import static com.decimal128.java.internal.core.D128CtxMinMax.d128_minimum_ctx;
 import static com.decimal128.java.internal.core.D128LogBScaleB.d128_logB_ctxnull;
 import static com.decimal128.java.internal.core.D128LogBScaleB.d128_quantize_ctx;
 import static com.decimal128.java.internal.core.D128LogBScaleB.d128_quantumInt_ctxnull;
+import static com.decimal128.java.internal.core.D128LogBScaleB.d128_fromInt64QExp_ctxnull;
 import static com.decimal128.java.internal.core.D128LogBScaleB.d128_scaleB_ctxnull;
 import static com.decimal128.java.internal.core.D128Parse.d128_parse_ctx;
 import static com.decimal128.java.internal.core.D128Sqrt.d128_sqrt_ctx;
@@ -347,6 +348,17 @@ public final class DecimalContext {
      */
     public Decimal128 scaleB(Decimal128 x, int n) {
         return d128_scaleB_ctxnull(x, n, core);
+    }
+
+    /**
+     * Returns {@code n * 10^qExp}, with {@code n} the signed coefficient and {@code qExp} the
+     * quantum exponent, as {@link Decimal128#fromInt64QExp} does. A {@code qExp} outside
+     * -6176..6111 is {@code scaleB} of {@code n}: rounded by this context's direction, with {@code
+     * OVERFLOW}, {@code UNDERFLOW} and {@code INEXACT} recorded into this context as {@code scaleB}
+     * records them. In range nothing is recorded.
+     */
+    public Decimal128 fromInt64QExp(long n, int qExp) {
+        return d128_fromInt64QExp_ctxnull(n, qExp, core);
     }
 
     /**
