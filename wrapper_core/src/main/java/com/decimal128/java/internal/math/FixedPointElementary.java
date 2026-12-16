@@ -5,6 +5,7 @@ package com.decimal128.java.internal.math;
 import static com.decimal128.java.Decimal128.d128_qExp;
 import static com.decimal128.java.Decimal128.d128_signFlag;
 import static com.decimal128.java.Decimal128.d128_u128;
+import static com.decimal128.java.Decimal128.decimalFNZ_64x64;
 import static com.decimal128.java.internal.core.Finalize.finalize_128_ctxnull;
 import static com.decimal128.java.internal.math.ElementaryTables.FIXED_FACT;
 import static com.decimal128.java.internal.math.ElementaryTables.FIXED_INVLN10_512;
@@ -198,15 +199,25 @@ final class FixedPointElementary {
         return roundFixed(false, r.zLo(), r.zHi(), r.aboveHalf(), r.e10(), rounding, ctxnull);
     }
 
-    /// 10^x for a finite nonzero x.
+    /// 10^x for a finite nonzero x. A whole x gives its exact power of ten, with the
+    /// preferred exponent 0 (IEEE 754-2019 9.2.2) or as near to it as 34 digits allow.
     static Decimal128 fixedPointExp10(Decimal128 x, int rounding, Context ctxnull) {
         FixedOperand a = fixedOperand(x);
         if ((a.sci() > 3) || (a.sci() < -35)) {
             return null;
         }
-        // A whole x is the only exact one, and there is no half way: the caller's.
-        if ((a.sci() >= 0) && (wholeNumber(a.cLo(), a.cHi(), a.q()) >= 0)) {
-            return null;
+        // A whole x is the only exact one, and there is no half way.
+        if (a.sci() >= 0) {
+            long w = wholeNumber(a.cLo(), a.cHi(), a.q());
+            if (w >= 0) {
+                int n = a.neg() ? -(int) w : (int) w;
+                if ((n < -6176) || (n > 6144)) {
+                    return null;
+                }
+                // The preferred exponent is 0 (IEEE 754-2019 9.2.2); this is as near as 34 digits allow.
+                int zeros = (n <= 0) ? 0 : ((n < 33) ? n : 33);
+                return decimalFNZ_64x64(false, n - zeros, p10lo(zeros), p10hi(zeros));
+            }
         }
         long[] o = new long[5];
         toFixed(o, a.cLo(), a.cHi(), a.q());
