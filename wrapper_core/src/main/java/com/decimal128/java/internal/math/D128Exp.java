@@ -15,6 +15,8 @@ import static com.decimal128.java.internal.core.Round.ROUND_TIES_TO_EVEN;
 import static com.decimal128.java.Decimal128.d128_sciExp;
 import static com.decimal128.java.internal.core.Finalize.finalizeOverflow_ctxnull;
 import static com.decimal128.java.internal.core.Finalize.finalizeUnderflowFullySwamped;
+import static com.decimal128.java.internal.math.FixedPointElementary.fixedPointExp;
+import static com.decimal128.java.internal.math.FixedPointElementary.fixedPointExp10;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.multiPrecisionExp10_128;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.multiPrecisionExp128;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.roundUnroundedResult_ctxnull;
@@ -29,10 +31,11 @@ import static com.decimal128.java.internal.core.Round.ROUND_05_UP;
 import static com.decimal128.java.internal.core.Round.ROUND_TOWARD_ZERO;
 import static com.decimal128.java.internal.core.Round05Up.round05Up_finish_ctxnull;
 
-// exp(x) = e^x and exp10(x) = 10^x. A finite non-zero x is computed in multiple
-// precision to as many digits as the rounding needs (MultiPrecisionElementary, Go's
-// math/decimal method), then rounded once: correctly rounded in every rounding
-// direction.
+// exp(x) = e^x and exp10(x) = 10^x. A finite non-zero x is computed in fixed point
+// first (FixedPointElementary, decimal128-c-libbid's method), which decides nearly every
+// result; the rest are computed in multiple precision to as many digits as the rounding
+// needs (MultiPrecisionElementary, Go's math/decimal method). Either way the result is
+// rounded once: correctly rounded in every rounding direction.
 public final class D128Exp {
 
     private D128Exp() {
@@ -92,6 +95,10 @@ public final class D128Exp {
             if (d128_sciExp(x) >= 6) {
                 return (d128_signFlag(x)) ? finalizeUnderflowFullySwamped(false, rounding, ctxnull)
                                           : finalizeOverflow_ctxnull(false, rounding, ctxnull);
+            }
+            Decimal128 fixed = isExp10 ? fixedPointExp10(x, rounding, ctxnull) : fixedPointExp(x, rounding, ctxnull);
+            if (fixed != null) {
+                return fixed;
             }
             UnpackedDecimal d = unpackedFromD128(x);
             UnroundedResult r = (isExp10) ? multiPrecisionExp10_128(d) : multiPrecisionExp128(d);

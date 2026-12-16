@@ -17,6 +17,9 @@ import static com.decimal128.java.internal.core.Context.ctxSignalDivByZero_ctxnu
 import static com.decimal128.java.internal.core.Context.ctxSignalInvalidOperation_ctxnull;
 import static com.decimal128.java.internal.core.InvalidCause.LOG_OF_NEG_NUMBER;
 import static com.decimal128.java.internal.core.Round.ROUND_TIES_TO_EVEN;
+import static com.decimal128.java.internal.math.FixedPointElementary.FIXED_POINT_BASE_10;
+import static com.decimal128.java.internal.math.FixedPointElementary.FIXED_POINT_BASE_E;
+import static com.decimal128.java.internal.math.FixedPointElementary.fixedPointLog;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.multiPrecisionLog128;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.roundUnroundedResult_ctxnull;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.unpackedFromD128;
@@ -30,10 +33,11 @@ import static com.decimal128.java.internal.core.Round.ROUND_05_UP;
 import static com.decimal128.java.internal.core.Round.ROUND_TOWARD_ZERO;
 import static com.decimal128.java.internal.core.Round05Up.round05Up_finish_ctxnull;
 
-// Natural log and base-10 log. A finite x above zero is computed in multiple
-// precision to as many digits as the rounding needs (MultiPrecisionElementary, Go's
-// math/decimal method), then rounded once: correctly rounded in every rounding
-// direction.
+// Natural log and base-10 log. A finite x above zero is computed in fixed point first
+// (FixedPointElementary, decimal128-c-libbid's method), which decides nearly every
+// result; the rest are computed in multiple precision to as many digits as the rounding
+// needs (MultiPrecisionElementary, Go's math/decimal method). Either way the result is
+// rounded once: correctly rounded in every rounding direction.
 public final class D128Log {
 
     private D128Log() {
@@ -113,6 +117,10 @@ public final class D128Log {
     // ln(x) or log10(x) for a finite x above zero, rounded once into Decimal128. ln(1) = 0
     // is the one exact natural log; log10's exact results take the fast path above.
     private static Decimal128 logImplFNZ(Decimal128 x, boolean isLog10, int rounding, Context ctxnull) {
+        Decimal128 r = fixedPointLog(x, isLog10 ? FIXED_POINT_BASE_10 : FIXED_POINT_BASE_E, rounding, ctxnull);
+        if (r != null) {
+            return r;
+        }
         return roundUnroundedResult_ctxnull(multiPrecisionLog128(unpackedFromD128(x), isLog10), rounding, ctxnull);
     }
 

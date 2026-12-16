@@ -16,16 +16,23 @@ import static com.decimal128.java.internal.math.ElementaryTables.LOG_A3;
 import static com.decimal128.java.internal.math.ElementaryTables.LOG_T1;
 import static com.decimal128.java.internal.math.ElementaryTables.LOG_T2;
 import static com.decimal128.java.internal.math.ElementaryTables.LOG_T3;
+import static com.decimal128.java.internal.math.MultiPrecisionElementary.divide128By64;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.unsignedToDouble;
 import static com.decimal128.java.internal.primitive.PrimitiveTables.pow10_128_dw0;
 import static com.decimal128.java.internal.primitive.PrimitiveTables.pow10_128_dw1;
+import static com.decimal128.java.internal.primitive.PrimitiveTables.pow10_256_dw0;
+import static com.decimal128.java.internal.primitive.PrimitiveTables.pow10_256_dw1;
+import static com.decimal128.java.internal.primitive.PrimitiveTables.pow10_256_dw2;
+import static com.decimal128.java.internal.primitive.PrimitiveTables.pow10_256_dw3;
 
-// Fixed-point exp and ln, for pow (D128PowFixedPoint). Words are least significant
-// first. Products keep the high words and drop the rest, so each is low by less than one
-// last bit. A port of decimal128-c's FixedPointExpLog.h, copied there from
-// decimal128-c-libbid 7180e91 (src/bid_fixed.h and src/bid_explog.h); only expFixed
-// differs from libbid: it returns the digits, the exponent and whether the fraction is
-// above a half, which the caller rounds, instead of a BID value.
+// Fixed-point exp and ln, for pow (D128PowFixedPoint) and the elementary functions
+// (FixedPointElementary). Words are least significant first. Products keep the high
+// words and drop the rest, so each is low by less than one last bit. A port of
+// decimal128-c's FixedPointExpLog.h, copied there from decimal128-c-libbid 7180e91
+// (src/bid_fixed.h and src/bid_explog.h); only expFixed differs from libbid: it returns
+// the digits, the exponent and whether the fraction is above a half, which the caller
+// rounds, instead of a BID value. dividedBy64 and unitOverTen (the C's u128_div64 and
+// fixed_unitOverTen) are decimal128-c's.
 //
 // In Java: a three-word fraction (the C's F3) is a long[3]; the functions that make one
 // write it into an array the caller passes (which may be one of the operands: each reads
@@ -44,6 +51,21 @@ final class FixedPointExpLog {
 
     static long p10hi(int k) {
         return pow10_128_dw1(k);
+    }
+
+    /// t[0 ..< 4] = 10^k, for k from 0 to 77 (the C's pow10_4).
+    static void pow10Words(int k, long[] t) {
+        if (k <= 38) {
+            t[0] = p10lo(k);
+            t[1] = p10hi(k);
+            t[2] = 0;
+            t[3] = 0;
+            return;
+        }
+        t[0] = pow10_256_dw0(k - 39);
+        t[1] = pow10_256_dw1(k - 39);
+        t[2] = pow10_256_dw2(k - 39);
+        t[3] = pow10_256_dw3(k - 39);
     }
 
     /// The carry out of a 64-bit sum s = a + b (no carry in).
@@ -77,7 +99,7 @@ final class FixedPointExpLog {
     // MARK: - Three-word fractions (the C's F3)
 
     /// r = a + b; returns the carry out (the C's f3_add).
-    private static long f3Add(long[] r, long[] a, long[] b) {
+    static long f3Add(long[] r, long[] a, long[] b) {
         long a0 = a[0], a1 = a[1], a2 = a[2], b0 = b[0], b1 = b[1], b2 = b[2];
         long r0 = a0 + b0;
         long c = carryOfSum(a0, b0, r0);
@@ -92,7 +114,7 @@ final class FixedPointExpLog {
     }
 
     /// r = a - b, modulo 2^192 (the C's f3_sub).
-    private static void f3Sub(long[] r, long[] a, long[] b) {
+    static void f3Sub(long[] r, long[] a, long[] b) {
         long a0 = a[0], a1 = a[1], a2 = a[2], b0 = b[0], b1 = b[1], b2 = b[2];
         long r0 = a0 - b0;
         long c = borrowOfDifference(a0, b0, r0);
@@ -105,7 +127,7 @@ final class FixedPointExpLog {
     }
 
     /// r = the high 192 bits of a * b (the C's f3_mul).
-    private static void f3Multiply(long[] r, long[] a, long[] b) {
+    static void f3Multiply(long[] r, long[] a, long[] b) {
         long a0 = a[0], a1 = a[1], a2 = a[2], b0 = b[0], b1 = b[1], b2 = b[2];
         long h = Math.unsignedMultiplyHigh(a0, b0);
         long r1 = a0 * b1 + h;
@@ -202,7 +224,7 @@ final class FixedPointExpLog {
 
     /// c * 10^q for c < 10^34 and -80 <= q < 0, as p / 2^(the return value) (the C's
     /// words_decimal); p has seven words.
-    private static int wordsDecimal(long[] p, long cLo, long cHi, int q) {
+    static int wordsDecimal(long[] p, long cLo, long cHi, int q) {
         int j = (15 - q) >> 4;
         long m = p10lo(16 * j + q);
         long[] cw = new long[3];
@@ -214,6 +236,41 @@ final class FixedPointExpLog {
         return FIXED_P10_SHIFT[j];
     }
 
+    /// |c * 10^q|, below 10^18 and at least 10^-35, as 256 fraction bits and an integer
+    /// word, into o[0 ..< 5] (the C's toFixed).
+    static void toFixed(long[] o, long cLo, long cHi, int q) {
+        if (q >= 0) {
+            o[0] = 0;
+            o[1] = 0;
+            o[2] = 0;
+            o[3] = 0;
+            o[4] = cLo * p10lo(q);
+        } else {
+            long[] p = new long[7];
+            int sh = wordsDecimal(p, cLo, cHi, q);
+            wordsShiftRight(o, 5, p, 7, sh - 256);
+        }
+    }
+
+    /// floor((aHi:aLo) / d), d nonzero, into out {low, high} (the C's u128_div64).
+    private static void dividedBy64(long[] out, long aLo, long aHi, long d) {
+        long hi = Long.divideUnsigned(aHi, d);
+        out[0] = divide128By64(Long.remainderUnsigned(aHi, d), aLo, d);
+        out[1] = hi;
+    }
+
+    /// floor((2^128 - 1) / 10^m), m from 1 to 38: 10^-m in 128 fraction bits, low by less
+    /// than a bit, into out {low, high} (the C's fixed_unitOverTen).
+    static void unitOverTen(long[] out, int m) {
+        out[0] = -1L;
+        out[1] = -1L;
+        if (m > 19) {
+            dividedBy64(out, out[0], out[1], p10lo(19));
+            m -= 19;
+        }
+        dividedBy64(out, out[0], out[1], p10lo(m));
+    }
+
     // MARK: - exp
 
     /// The k of expCore when it gives no result.
@@ -223,7 +280,7 @@ final class FixedPointExpLog {
     /// bits, its error is below 6 of the last, and it is 1 or a last bit less, to 10. It
     /// returns k, or NO_EXPONENT (never in practice) when r is not below ln 10 as computed.
     /// o has 256 fraction bits and an integer word; expCore overwrites it.
-    private static long expCore(long[] o, boolean neg, long[] y) {
+    static long expCore(long[] o, boolean neg, long[] y) {
         long whole = o[4];
         if (neg) { // x, rounded down
             whole = -whole - (((o[0] | o[1] | o[2] | o[3]) != 0) ? 1 : 0);
@@ -324,11 +381,11 @@ final class FixedPointExpLog {
     value record ExpFixedResult(long zLo, long zHi, boolean aboveHalf, int e10) {
     }
 
-    /// The same times 10^n, as its 34 digits z * 10^e10 and whether the fraction after z
-    /// is above a half; the error is below 2^-window of a unit. null when that does not
-    /// decide the rounding, or near the ends of the range. (decimal128-c-libbid's expm1
-    /// also subtracts 1 here; nothing in this library does.)
-    static ExpFixedResult expFixed(long[] o, boolean neg, int n, int window) {
+    /// The same times 10^n or, when less1, minus 1, as its 34 digits z * 10^e10 and whether
+    /// the fraction after z is above a half; the error is below 2^-window of a unit. With
+    /// less1 the result must be at least 10^33 (x at least 77). null when that does not
+    /// decide the rounding, or near the ends of the range.
+    static ExpFixedResult expFixed(long[] o, boolean neg, int n, boolean less1, int window) {
         long[] y = new long[3];
         long kk = expCore(o, neg, y);
         if (kk == NO_EXPONENT) {
@@ -341,7 +398,30 @@ final class FixedPointExpLog {
         long zLo = (w[2] >>> 60) | (w[3] << 4);
         long frHi = (w[2] << 4) | (w[1] >>> 60);
         long frLo = (w[1] << 4) | (w[0] >>> 60);
-        // gap = 2^(128 - window), half = 2^127; window is from 1 to 127 (42 here).
+        if (less1) {
+            if (k < 33) {
+                return null;
+            }
+            // 1 is 10^(33 - k) of a unit: the whole unit at k = 33, a fraction of 128 bits up
+            // to k = 71, and beyond that below the error.
+            long oneLo = 0, oneHi = 0;
+            if (k == 33) {
+                zHi -= (zLo == 0) ? 1 : 0;
+                zLo -= 1;
+            } else if (k - 33 <= 38) {
+                long[] one = new long[2];
+                unitOverTen(one, k - 33);
+                oneLo = one[0];
+                oneHi = one[1];
+            }
+            if (isBelow128(frLo, frHi, oneLo, oneHi)) {
+                zHi -= (zLo == 0) ? 1 : 0;
+                zLo -= 1;
+            }
+            frHi = frHi - oneHi - ((Long.compareUnsigned(frLo, oneLo) < 0) ? 1 : 0);
+            frLo -= oneLo;
+        }
+        // gap = 2^(128 - window), half = 2^127; window is from 1 to 127 (42 or 74 here).
         int gapBit = 128 - window;
         long gapLo = (gapBit < 64) ? 1L << gapBit : 0;
         long gapHi = (gapBit < 64) ? 0 : 1L << (gapBit - 64);
@@ -367,7 +447,7 @@ final class FixedPointExpLog {
     }
 
     /// The unsigned 128-bit (aHi:aLo) < (bHi:bLo).
-    private static boolean isBelow128(long aLo, long aHi, long bLo, long bHi) {
+    static boolean isBelow128(long aLo, long aHi, long bLo, long bHi) {
         return (aHi != bHi) ? Long.compareUnsigned(aHi, bHi) < 0 : Long.compareUnsigned(aLo, bLo) < 0;
     }
 

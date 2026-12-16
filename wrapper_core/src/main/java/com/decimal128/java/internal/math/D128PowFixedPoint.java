@@ -182,7 +182,7 @@ final class D128PowFixedPoint {
         }
         wordsShiftRight(o, 5, w, 11, shift - 256);
 
-        ExpFixedResult r = expFixed(o, neg, 0, 42);
+        ExpFixedResult r = expFixed(o, neg, 0, false, 42);
         if (r == null) {
             return null;
         }

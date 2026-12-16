@@ -3,7 +3,7 @@
 package com.decimal128.java.internal.math;
 
 // The constants of the elementary functions, least significant word first, generated
-// from decimal128-c 08ba2cd by a script: core/include/FixedPointTables.h (which
+// from decimal128-c 670cf10 by a script: core/include/FixedPointTables.h (which
 // decimal128-c-libbid 7180e91's make_fixed_tables.py wrote), and the tables of
 // core/src/MultiPrecisionElementary.c with PowerOfTenReciprocals192.inc. Do not edit by
 // hand. The 16-bit tables are ints here. No caller writes an element.
@@ -16,6 +16,10 @@ final class ElementaryTables {
     static final long[] FIXED_LN10 = {0x0f187a0807c0b5caL, 0x8a3fb3e76977e43aL, 0xa95b58ae0b4c28a3L, 0x4d763776aaa2b05bL};
 
     static final long[] FIXED_LN2 = {0x8a0d175b8baafa2cL, 0x40f343267298b62dL, 0xc9e3b39803f2f6afL, 0xb17217f7d1cf79abL};
+
+    static final long[] FIXED_INVLN2_511 = {0xc4bfaf0353df39b3L, 0xea90b9e60c4a909fL, 0x24d92f75c16be0b3L, 0xde1c43f755176cd6L, 0x8b25166cd1a13247L, 0xeb577aa8dd695a58L, 0xbe87fed0691d3e88L, 0xb8aa3b295c17f0bbL};
+
+    static final long[] FIXED_INVLN10_512 = {0x37d15c696466d3daL, 0x8c671decfe9c6e5eL, 0x4911aac96323250aL, 0x3aa1277d0a0179f9L, 0x1d1f96a27bc7529eL, 0x1f71a30122e4d101L, 0x9aadd557d699ee19L, 0x6f2dec549b9438caL};
 
     // 10^-(16 j) is the row / 2^the shift, rounded down
     static final long[][] FIXED_P10 = {
