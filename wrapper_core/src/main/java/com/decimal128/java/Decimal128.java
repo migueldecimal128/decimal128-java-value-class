@@ -71,6 +71,12 @@ import static com.decimal128.java.internal.core.D128Parse.d128_parse;
 import static com.decimal128.java.internal.core.D128Parse.d128_parseOrNaN;
 import static com.decimal128.java.internal.math.D128Compound.d128_compound_tte;
 import static com.decimal128.java.internal.math.D128Pow.d128_pow_tte;
+import static com.decimal128.java.internal.math.D128Exp.d128_exp2_tte;
+import static com.decimal128.java.internal.math.D128Log.d128_log2_tte;
+import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_exp2m1_tte;
+import static com.decimal128.java.internal.math.D128RSqrt.d128_rsqrt_tte;
+import static com.decimal128.java.internal.math.D128Hypot.d128_hypot_tte;
+import static com.decimal128.java.internal.math.D128Powr.d128_powr_tte;
 import static com.decimal128.java.internal.math.D128Rootn.d128_rootn_tte;
 import static com.decimal128.java.internal.math.D128Pown.d128_pown_tte;
 import static com.decimal128.java.internal.print.D128Print.FORMAT_AUTO;
@@ -694,6 +700,23 @@ public value class Decimal128 {
         return d128_sqrt_tte(this);
     }
 
+    /**
+     * The reciprocal square root ({@code 1/sqrt(x)}), rounded ties-to-even (IEEE 754 {@code rSqrt}).
+     * Correctly rounded in every rounding direction.
+     */
+    public Decimal128 rSqrt() {
+        return d128_rsqrt_tte(this);
+    }
+
+    /**
+     * {@code sqrt(x^2 + y^2)} without undue overflow or underflow, rounded ties-to-even (IEEE 754
+     * {@code hypot}). Correctly rounded in every rounding direction.
+     */
+    public static Decimal128 hypot(Decimal128 x, Decimal128 y) {
+        // Static -- matching Math.hypot(x, y).
+        return d128_hypot_tte(x, y);
+    }
+
     // ----- Square -----
 
     /** This value squared ({@code this * this}), rounded ties-to-even. */
@@ -728,6 +751,14 @@ public value class Decimal128 {
     }
 
     /**
+     * 2 raised to this value ({@code 2^x}), rounded ties-to-even (IEEE 754 {@code exp2}). Correctly
+     * rounded in every rounding direction.
+     */
+    public Decimal128 exp2() {
+        return d128_exp2_tte(this);
+    }
+
+    /**
      * The natural logarithm ({@code ln x}), rounded ties-to-even. Correctly rounded in every
      * rounding direction.
      */
@@ -741,6 +772,14 @@ public value class Decimal128 {
      */
     public Decimal128 log10() {
         return d128_log10_tte(this);
+    }
+
+    /**
+     * The base-2 logarithm ({@code log2 x}), rounded ties-to-even (IEEE 754 {@code log2}).
+     * Correctly rounded in every rounding direction.
+     */
+    public Decimal128 log2() {
+        return d128_log2_tte(this);
     }
 
     /**
@@ -785,6 +824,14 @@ public value class Decimal128 {
         return d128_exp10m1_tte(this);
     }
 
+    /**
+     * 2 raised to this value, minus one ({@code 2^x - 1}), rounded ties-to-even (IEEE 754 {@code
+     * exp2m1}). Correctly rounded in every rounding direction.
+     */
+    public Decimal128 exp2m1() {
+        return d128_exp2m1_tte(this);
+    }
+
     // ----- Power (integer exponent) -----
 
     /**
@@ -802,6 +849,16 @@ public value class Decimal128 {
      */
     public Decimal128 pow(Decimal128 exponent) {
         return d128_pow_tte(this, exponent);
+    }
+
+    /**
+     * This value raised to the decimal power {@code exponent}, as {@code exp(exponent * ln(this))}
+     * (IEEE 754 {@code powr}), rounded ties-to-even. A negative base yields NaN ({@code
+     * INVALID_OPERATION}), as do {@code powr(0, 0)}, {@code powr(inf, 0)} and {@code powr(1, inf)}.
+     * Correctly rounded in every rounding direction.
+     */
+    public Decimal128 powr(Decimal128 exponent) {
+        return d128_powr_tte(this, exponent);
     }
 
     // ----- Root (integer degree) -----

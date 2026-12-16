@@ -336,6 +336,18 @@ final class WrapperRosetta {
         if (op == CanonicalOp.d128_exp10m1_ctx) {
             return unRnd(tc, ctx, x -> ctx.exp10m1(x), x -> rnd.exp10m1(x));
         }
+        if (op == CanonicalOp.d128_exp2_ctx) {
+            return unRnd(tc, ctx, x -> ctx.exp2(x), x -> rnd.exp2(x));
+        }
+        if (op == CanonicalOp.d128_exp2m1_ctx) {
+            return unRnd(tc, ctx, x -> ctx.exp2m1(x), x -> rnd.exp2m1(x));
+        }
+        if (op == CanonicalOp.d128_log2_ctx) {
+            return unRnd(tc, ctx, x -> ctx.log2(x), x -> rnd.log2(x));
+        }
+        if (op == CanonicalOp.d128_rsqrt_ctx) {
+            return unRnd(tc, ctx, x -> ctx.rSqrt(x), x -> rnd.rSqrt(x));
+        }
 
         // Round-to-integral (flag-tracked on the context, then the quiet directed
         // forms on the Rounding direction).
@@ -508,6 +520,22 @@ final class WrapperRosetta {
                 return new Plan.Skip("operand-form");
             }
             return new Plan.DecRnd(ctx.pow(x, y), rnd.pow(x, y), true);
+        }
+        if (op == CanonicalOp.d128_hypot_ctx) {
+            Decimal128 x = decode(opAt(tc, 0), pctx(tc, ctx));
+            Decimal128 y = decode(opAt(tc, 1), pctx(tc, ctx));
+            if (x == null || y == null) {
+                return new Plan.Skip("operand-form");
+            }
+            return new Plan.DecRnd(ctx.hypot(x, y), rnd.hypot(x, y), true);
+        }
+        if (op == CanonicalOp.d128_powr_ctx) {
+            Decimal128 x = decode(opAt(tc, 0), pctx(tc, ctx));
+            Decimal128 y = decode(opAt(tc, 1), pctx(tc, ctx));
+            if (x == null || y == null) {
+                return new Plan.Skip("operand-form");
+            }
+            return new Plan.DecRnd(ctx.powr(x, y), rnd.powr(x, y), true);
         }
         if (op == CanonicalOp.d128_rootn_ctx) {
             Decimal128 x = decode(opAt(tc, 0), pctx(tc, ctx));

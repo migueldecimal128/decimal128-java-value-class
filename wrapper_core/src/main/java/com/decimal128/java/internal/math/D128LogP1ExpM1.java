@@ -15,6 +15,9 @@ import static com.decimal128.java.internal.core.D128ArithCompare.cmpMagFnzFnz;
 import static com.decimal128.java.internal.core.Finalize.finalizeOverflow_ctxnull;
 import static com.decimal128.java.internal.core.InvalidCause.LOG_OF_NEG_NUMBER;
 import static com.decimal128.java.internal.core.Round.ROUND_TIES_TO_EVEN;
+import static com.decimal128.java.internal.math.FixedPointElementary.FIXED_POINT_BASE_10;
+import static com.decimal128.java.internal.math.FixedPointElementary.FIXED_POINT_BASE_2;
+import static com.decimal128.java.internal.math.FixedPointElementary.FIXED_POINT_BASE_E;
 import static com.decimal128.java.internal.math.FixedPointElementary.fixedPointExpMinusOne;
 import static com.decimal128.java.internal.math.FixedPointElementary.fixedPointLogOnePlus;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.multiPrecisionExpMinusOne128;
@@ -30,20 +33,22 @@ import static com.decimal128.java.internal.core.Round.ROUND_TOWARD_ZERO;
 import static com.decimal128.java.internal.core.Round05Up.round05Up_finish_ctxnull;
 
 /**
- * IEEE 754-2019 Section 9.2 lnp1, log2p1, log10p1, expm1, exp10m1: ln(1 + x),
- * log2(1 + x), log10(1 + x), e^x - 1 and 10^x - 1. A finite non-zero x is computed in
+ * IEEE 754-2019 Section 9.2 lnp1, log2p1, log10p1, expm1, exp2m1, exp10m1: ln(1 + x),
+ * log2(1 + x), log10(1 + x), e^x - 1, 2^x - 1 and 10^x - 1. A finite non-zero x is computed in
  * fixed point first (FixedPointElementary, decimal128-c-libbid's method), which decides
  * nearly every result; the rest are computed in multiple precision to as many digits as
  * the rounding needs (MultiPrecisionElementary, Go's math/decimal method). Either way the
  * result is rounded once: correctly rounded in every rounding direction. The exact
  * results are log2(1 + x) = k for 1 + x = 2^k, log10(1 + x) = k for 1 + x = 10^k, and
- * 10^k - 1 for an integer k.
+ * 2^k - 1 and 10^k - 1 for an integer k when 34 digits hold them.
  */
 public final class D128LogP1ExpM1 {
 
     private static final Decimal128 D128_LOGP1_ONE = d128_fromInt64(1);
 
     private static final Decimal128 D128_EXP10M1_OVERFLOW = d128_fromInt64(6200);
+
+    private static final Decimal128 D128_EXP2M1_OVERFLOW = d128_fromInt64(21000);
 
     private D128LogP1ExpM1() {
     }
@@ -122,7 +127,7 @@ public final class D128LogP1ExpM1 {
         return logP1Dispatch(x, LOGP1_BASE_10, rounding, ctxnull);
     }
 
-    // MARK: - expm1 / exp10m1 ladders
+    // MARK: - expm1 / exp2m1 / exp10m1 ladders
 
     public static Decimal128 d128_expm1_tte(Decimal128 x) {
         return d128_expm1_rnd_ctxnull(x, ROUND_TIES_TO_EVEN, null);
@@ -148,6 +153,34 @@ public final class D128LogP1ExpM1 {
                 return x;                                    // expm1(±0) = ±0
             }
             return expM1FNZ(x, rounding, ctxnull);
+        }
+        return expM1NonFinite(x, ctxnull);
+    }
+
+    public static Decimal128 d128_exp2m1_tte(Decimal128 x) {
+        return d128_exp2m1_rnd_ctxnull(x, ROUND_TIES_TO_EVEN, null);
+    }
+
+    public static Decimal128 d128_exp2m1_rnd(Decimal128 x, int rnd) {
+        return d128_exp2m1_rnd_ctxnull(x, rnd, null);
+    }
+
+    public static Decimal128 d128_exp2m1_ctx(Decimal128 x, Context ctx) {
+        return d128_exp2m1_rnd_ctxnull(x, ctx.round, ctx);
+    }
+
+    public static Decimal128 d128_exp2m1_rnd_ctxnull(Decimal128 x, int rounding, Context ctxnull) {
+        if (rounding == ROUND_05_UP) {
+            // Cold route: toward zero, then fix the last digit (Round05Up.java).
+            Context tz = new Context(ROUND_TOWARD_ZERO);
+            Decimal128 t = d128_exp2m1_rnd_ctxnull(x, ROUND_TOWARD_ZERO, tz);
+            return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
+        }
+        if (d128_isFIN(x)) {
+            if (d128_isZER(x)) {
+                return x;                                    // exp2m1(±0) = ±0
+            }
+            return exp2M1FNZ(x, rounding, ctxnull);
         }
         return expM1NonFinite(x, ctxnull);
     }
@@ -244,13 +277,13 @@ public final class D128LogP1ExpM1 {
         if (!d128_signFlag(x) && (d128_sciExp(x) >= 6)) {
             return finalizeOverflow_ctxnull(false, rounding, ctxnull);
         }
-        Decimal128 r = fixedPointExpMinusOne(x, false, rounding, ctxnull);
+        Decimal128 r = fixedPointExpMinusOne(x, FIXED_POINT_BASE_E, rounding, ctxnull);
         if (r != null) {
             return r;
         }
         // x <= -10^6 is -1 and a little: the multiple-precision path says so without the exponential.
         Decimal128 t = (d128_sciExp(x) >= 6) ? d128_fromInt64(-1000000) : x;
-        return roundUnroundedResult_ctxnull(multiPrecisionExpMinusOne128(unpackedFromD128(t), false), rounding,
+        return roundUnroundedResult_ctxnull(multiPrecisionExpMinusOne128(unpackedFromD128(t), LOGP1_BASE_E), rounding,
                                             ctxnull);
     }
 
@@ -261,13 +294,30 @@ public final class D128LogP1ExpM1 {
         if (!d128_signFlag(x) && (cmpMagFnzFnz(x, D128_EXP10M1_OVERFLOW) > 0)) {
             return finalizeOverflow_ctxnull(false, rounding, ctxnull); // x > 6200
         }
-        Decimal128 r = fixedPointExpMinusOne(x, true, rounding, ctxnull);
+        Decimal128 r = fixedPointExpMinusOne(x, FIXED_POINT_BASE_10, rounding, ctxnull);
         if (r != null) {
             return r;
         }
         // x <= -10^6 is -1 and a little, as for x = -10^6.
         Decimal128 t = (d128_sciExp(x) >= 6) ? d128_fromInt64(-1000000) : x;
-        return roundUnroundedResult_ctxnull(multiPrecisionExpMinusOne128(unpackedFromD128(t), true), rounding,
+        return roundUnroundedResult_ctxnull(multiPrecisionExpMinusOne128(unpackedFromD128(t), LOGP1_BASE_10), rounding,
+                                            ctxnull);
+    }
+
+    /**
+     * 2^x - 1 for a finite non-zero x.
+     */
+    private static Decimal128 exp2M1FNZ(Decimal128 x, int rounding, Context ctxnull) {
+        if (!d128_signFlag(x) && (cmpMagFnzFnz(x, D128_EXP2M1_OVERFLOW) > 0)) {
+            return finalizeOverflow_ctxnull(false, rounding, ctxnull); // x > 21000: 2^x > 10^6321
+        }
+        Decimal128 r = fixedPointExpMinusOne(x, FIXED_POINT_BASE_2, rounding, ctxnull);
+        if (r != null) {
+            return r;
+        }
+        // x <= -10^6 is -1 and a little, as for x = -10^6.
+        Decimal128 t = (d128_sciExp(x) >= 6) ? d128_fromInt64(-1000000) : x;
+        return roundUnroundedResult_ctxnull(multiPrecisionExpMinusOne128(unpackedFromD128(t), LOGP1_BASE_2), rounding,
                                             ctxnull);
     }
 }

@@ -22,6 +22,12 @@ import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_log10p1_rnd;
 import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_expm1_rnd;
 import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_exp10m1_rnd;
 import static com.decimal128.java.internal.math.D128Pow.d128_pow_rnd;
+import static com.decimal128.java.internal.math.D128Exp.d128_exp2_rnd;
+import static com.decimal128.java.internal.math.D128Log.d128_log2_rnd;
+import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_exp2m1_rnd;
+import static com.decimal128.java.internal.math.D128RSqrt.d128_rsqrt_rnd;
+import static com.decimal128.java.internal.math.D128Hypot.d128_hypot_rnd;
+import static com.decimal128.java.internal.math.D128Powr.d128_powr_rnd;
 import static com.decimal128.java.internal.math.D128Pown.d128_pown_rnd;
 import static com.decimal128.java.internal.math.D128Rootn.d128_rootn_rnd;
 import static com.decimal128.java.internal.core.D128ToIntegral.d128_toInt64TiesToAway_ctxnull;
@@ -85,8 +91,8 @@ public enum Rounding {
     // DecimalContext arithmetic). See WrapperLayer.md §11. The cores expose a
     // rounding-direction (non-flag) _rnd wrapper form for the whole rounding-bearing
     // family — add/subtract/multiply/divide, quantize, roundToIntegral,
-    // convertToInteger, and the §9 math family (sqrt/fma/square/exp/exp10/ln/log10/
-    // pow/pown/rootn/compound) — so all of those appear here. The flag-tracking forms
+    // convertToInteger, and the §9 math family (sqrt/rSqrt/hypot/fma/square/exp/exp2/
+    // exp10/ln/log2/log10/pow/powr/pown/rootn/compound) — so all of those appear here. The flag-tracking forms
     // live on DecimalContext; the bare ties-to-even forms and operators stay on
     // Decimal128. The ops that do not round (remainder, integerDivide, logB, scaleB,
     // stripTrailingZeros, min/max, comparePartial) are bare + context only.
@@ -134,6 +140,22 @@ public enum Rounding {
         return d128_sqrt_rnd(x, code);
     }
 
+    /**
+     * {@code 1/sqrt(x)} (IEEE 754 {@code rSqrt}), rounded in this direction. Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 rSqrt(Decimal128 x) {
+        return d128_rsqrt_rnd(x, code);
+    }
+
+    /**
+     * {@code sqrt(x^2 + y^2)} (IEEE 754 {@code hypot}), rounded in this direction. Correctly rounded in every
+     * rounding direction.
+     */
+    public Decimal128 hypot(Decimal128 x, Decimal128 y) {
+        return d128_hypot_rnd(x, y, code);
+    }
+
     /** {@code a * b + c} (fused multiply-add) with a single rounding in this direction. */
     public Decimal128 fma(Decimal128 a, Decimal128 b, Decimal128 c) {
         return d128_fma_rnd(a, b, c, code);
@@ -159,6 +181,13 @@ public enum Rounding {
     }
 
     /**
+     * {@code 2^x} (IEEE 754 {@code exp2}), rounded in this direction. Correctly rounded in every rounding direction.
+     */
+    public Decimal128 exp2(Decimal128 x) {
+        return d128_exp2_rnd(x, code);
+    }
+
+    /**
      * {@code ln x}, rounded in this direction. Correctly rounded in every rounding direction.
      */
     public Decimal128 ln(Decimal128 x) {
@@ -170,6 +199,13 @@ public enum Rounding {
      */
     public Decimal128 log10(Decimal128 x) {
         return d128_log10_rnd(x, code);
+    }
+
+    /**
+     * {@code log2 x} (IEEE 754 {@code log2}), rounded in this direction. Correctly rounded in every rounding direction.
+     */
+    public Decimal128 log2(Decimal128 x) {
+        return d128_log2_rnd(x, code);
     }
 
     /**
@@ -210,6 +246,14 @@ public enum Rounding {
     }
 
     /**
+     * {@code 2^x - 1} (IEEE 754 {@code exp2m1}), rounded in this direction. Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 exp2m1(Decimal128 x) {
+        return d128_exp2m1_rnd(x, code);
+    }
+
+    /**
      * {@code x^n} for an integer power {@code n} (IEEE 754 {@code pown}), rounded in this
      * direction. Correctly rounded in every rounding direction.
      */
@@ -223,6 +267,14 @@ public enum Rounding {
      */
     public Decimal128 pow(Decimal128 x, Decimal128 exponent) {
         return d128_pow_rnd(x, exponent, code);
+    }
+
+    /**
+     * {@code x^exponent} as {@code exp(exponent * ln(x))} (IEEE 754 {@code powr}), rounded in this direction. A
+     * negative {@code x} is invalid. Correctly rounded in every rounding direction.
+     */
+    public Decimal128 powr(Decimal128 x, Decimal128 exponent) {
+        return d128_powr_rnd(x, exponent, code);
     }
 
     /**

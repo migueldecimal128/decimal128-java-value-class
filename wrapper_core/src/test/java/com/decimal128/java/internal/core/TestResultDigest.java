@@ -30,6 +30,12 @@ import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_lnp1_rnd_ctx
 import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_log10p1_rnd_ctxnull;
 import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_log2p1_rnd_ctxnull;
 import static com.decimal128.java.internal.math.D128Pow.d128_pow_rnd_ctxnull;
+import static com.decimal128.java.internal.math.D128Exp.d128_exp2_rnd_ctxnull;
+import static com.decimal128.java.internal.math.D128Log.d128_log2_rnd_ctxnull;
+import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_exp2m1_rnd_ctxnull;
+import static com.decimal128.java.internal.math.D128RSqrt.d128_rsqrt_rnd_ctxnull;
+import static com.decimal128.java.internal.math.D128Hypot.d128_hypot_rnd_ctxnull;
+import static com.decimal128.java.internal.math.D128Powr.d128_powr_rnd_ctxnull;
 import static com.decimal128.java.internal.math.D128Pown.d128_pown_rnd_ctxnull;
 import static com.decimal128.java.internal.math.D128Rootn.d128_rootn_rnd_ctxnull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -146,6 +152,18 @@ class TestResultDigest {
         if (op.equals("exp10m1")) {
             return d128_exp10m1_rnd_ctxnull(digestDecimal(rng), mode, ctx);
         }
+        if (op.equals("exp2")) {
+            return d128_exp2_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op.equals("exp2m1")) {
+            return d128_exp2m1_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op.equals("log2")) {
+            return d128_log2_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op.equals("rsqrt")) {
+            return d128_rsqrt_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
         if (op.equals("ln")) {
             return d128_ln_rnd_ctxnull(digestDecimal(rng), mode, ctx);
         }
@@ -188,6 +206,12 @@ class TestResultDigest {
         }
         if (op.equals("pow")) {
             return d128_pow_rnd_ctxnull(x, y, mode, ctx);
+        }
+        if (op.equals("powr")) {
+            return d128_powr_rnd_ctxnull(x, y, mode, ctx);
+        }
+        if (op.equals("hypot")) {
+            return d128_hypot_rnd_ctxnull(x, y, mode, ctx);
         }
         if (op.equals("quantize")) {
             return d128_quantize_rnd_ctxnull(x, y, mode, ctx);

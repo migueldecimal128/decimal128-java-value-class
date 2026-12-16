@@ -72,6 +72,12 @@ import static com.decimal128.java.internal.core.D128LogBScaleB.d128_scaleB_ctxnu
 import static com.decimal128.java.internal.core.D128NextUpDown.d128_nextDown_ctxnull;
 import static com.decimal128.java.internal.math.D128Compound.d128_compound_ctx;
 import static com.decimal128.java.internal.math.D128Pow.d128_pow_ctx;
+import static com.decimal128.java.internal.math.D128Exp.d128_exp2_ctx;
+import static com.decimal128.java.internal.math.D128Log.d128_log2_ctx;
+import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_exp2m1_ctx;
+import static com.decimal128.java.internal.math.D128RSqrt.d128_rsqrt_ctx;
+import static com.decimal128.java.internal.math.D128Hypot.d128_hypot_ctx;
+import static com.decimal128.java.internal.math.D128Powr.d128_powr_ctx;
 import static com.decimal128.java.internal.math.D128Rootn.d128_rootn_ctx;
 import static com.decimal128.java.internal.math.D128Pown.d128_pown_ctx;
 import static com.decimal128.java.internal.core.D128NextUpDown.d128_nextUp_ctxnull;
@@ -430,6 +436,20 @@ final class RosettaDispatch {
             case d128_log10p1_ctx -> decUnary(tc, d128_log10p1_ctx(op(tc, ctx, 0), ctx));
             case d128_expm1_ctx -> decUnary(tc, d128_expm1_ctx(op(tc, ctx, 0), ctx));
             case d128_exp10m1_ctx -> decUnary(tc, d128_exp10m1_ctx(op(tc, ctx, 0), ctx));
+            case d128_exp2_ctx -> decUnary(tc, d128_exp2_ctx(op(tc, ctx, 0), ctx));
+            case d128_exp2m1_ctx -> decUnary(tc, d128_exp2m1_ctx(op(tc, ctx, 0), ctx));
+            case d128_log2_ctx -> decUnary(tc, d128_log2_ctx(op(tc, ctx, 0), ctx));
+            case d128_rsqrt_ctx -> decUnary(tc, d128_rsqrt_ctx(op(tc, ctx, 0), ctx));
+            case d128_hypot_ctx -> {
+                Decimal128 x = op(tc, ctx, 0);
+                Decimal128 y = op(tc, ctx, 1);
+                yield decBinary(tc, d128_hypot_ctx(x, y, ctx), x, y);
+            }
+            case d128_powr_ctx -> {
+                Decimal128 x = op(tc, ctx, 0);
+                Decimal128 y = op(tc, ctx, 1);
+                yield decBinary(tc, d128_powr_ctx(x, y, ctx), x, y);
+            }
             case d128_logB_ctxnull -> decUnary(tc, d128_logB_ctxnull(op(tc, ctx, 0), ctx));
             case d128_nextUp_ctxnull -> decUnary(tc, d128_nextUp_ctxnull(op(tc, ctx, 0), ctx));
             case d128_nextDown_ctxnull -> decUnary(tc, d128_nextDown_ctxnull(op(tc, ctx, 0), ctx));
