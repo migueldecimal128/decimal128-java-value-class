@@ -212,4 +212,58 @@ class TestQuantizeCoarser {
             }
         }
     }
+
+    // One-word coefficients of the full unsigned range, most of them at or above
+    // 2^63 (19- and 20-digit values up to 2^64 - 1), at d = 1..19 places coarser,
+    // through the slow function's one-word division (called directly) and through
+    // the entry, against the general body. About half have y's quantum below
+    // -6143, where the entry declines and, through the public entry too, the slow
+    // function's one-word branch takes the case.
+    @Test
+    void quantizeCoarserOneWordUnsigned() {
+        SplittableRandom rng = new SplittableRandom(63);
+        int topBelowEntry = 0; // c >= 2^63, d = 19, y's quantum below -6143
+        long[] edges = {-1L, Long.MIN_VALUE, Long.MIN_VALUE + 1, Long.MAX_VALUE,
+            -8446744073709551616L /* 10^19 */, -8446744073709551615L, -8446744073709551617L};
+        for (int i = 0; i < 200000; i++) {
+            long c;
+            switch (rng.nextInt(4)) {
+                case 0 -> c = edges[rng.nextInt(edges.length)];
+                case 1 -> c = rng.nextLong() | Long.MIN_VALUE;
+                case 2 -> {
+                    // a multiple of 10^d near the top, +-1 or + half
+                    long p = (long) Math.pow(10, 1 + rng.nextInt(18));
+                    long m = Long.divideUnsigned(rng.nextLong() | Long.MIN_VALUE, p) * p;
+                    c = m + (rng.nextInt(3) - 1) + (rng.nextBoolean() ? p / 2 : 0);
+                }
+                default -> c = rng.nextLong();
+            }
+            int d = 1 + rng.nextInt(19);
+            int qx = rng.nextBoolean() ? -6176 + rng.nextInt(20) : rng.nextInt(80) - 40;
+            Decimal128 x = pack(rng.nextBoolean(), qx, c, 0);
+            Decimal128 y = pack(rng.nextBoolean(), qx + d, rng.nextInt(1000), 0);
+            if (c < 0 && d == 19 && qx + d < -6143) {
+                topBelowEntry++;
+            }
+            for (int rnd = 0; rnd < ROUND_05_UP; rnd++) {
+                Decimal128 want = d128_quantize_general_rnd_ctxnull(x, y, rnd, null);
+                Decimal128 slow = d128_quantize_slow_rnd_ctxnull(x, y, rnd, null);
+                Decimal128 entry = d128_quantize_rnd_ctxnull(x, y, rnd, null);
+                if (!sameBits(slow, want) || !sameBits(entry, want)) {
+                    fail("one-word quantize(" + x + ", " + y + ", rnd " + rnd + ") = slow " + slow + " entry " + entry
+                            + ", general " + want);
+                }
+                Context cs = new Context(rnd), cw = new Context(rnd);
+                slow = d128_quantize_slow_rnd_ctxnull(x, y, rnd, cs);
+                want = d128_quantize_general_rnd_ctxnull(x, y, rnd, cw);
+                if (!sameBits(slow, want) || cs.flags.raw() != cw.flags.raw()) {
+                    fail("one-word ctx quantize(" + x + ", " + y + ", rnd " + rnd + ") = " + slow + " flags "
+                            + cs.flags.raw() + ", general " + want + " flags " + cw.flags.raw());
+                }
+            }
+        }
+        if (topBelowEntry < 1000) {
+            fail("only " + topBelowEntry + " cases at or above 2^63 with d = 19 below the entry's quantum");
+        }
+    }
 }

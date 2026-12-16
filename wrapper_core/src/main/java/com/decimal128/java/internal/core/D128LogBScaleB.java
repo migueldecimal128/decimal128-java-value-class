@@ -337,11 +337,12 @@ public final class D128LogBScaleB {
         boolean sign = d128_signFlag(x);
         long c0 = d128_ubdLo64(x), c1 = d128_hi49(x);
         long q0, q1, r0, r1, h0, h1;
-        if (c1 == 0 && c0 >= 0 && d <= 18) {
-            // One word: the hardware divide. Java's divide is signed, so the
-            // coefficient must be below 2^63 and 10^d below 2^63 (d <= 18).
+        if (c1 == 0 && d <= 19) {
+            // One word: the one-word entry's division, c >> d times the
+            // reciprocal of 5^d (RECIP5_64_M / RECIP5_64_S), for any coefficient
+            // below 2^64.
             long p = pow10_128_dw0(d);
-            q0 = c0 / p;
+            q0 = Math.unsignedMultiplyHigh(c0 >>> d, recip5_64_m(d)) >>> recip5_64_s(d);
             q1 = 0;
             r0 = c0 - q0 * p;
             r1 = 0;
