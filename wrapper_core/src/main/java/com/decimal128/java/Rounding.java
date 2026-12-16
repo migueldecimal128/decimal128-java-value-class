@@ -14,9 +14,9 @@ import static com.decimal128.java.internal.core.D128ToIntegral.d128_roundToInteg
 import static com.decimal128.java.internal.math.D128Compound.d128_compound_rnd;
 import static com.decimal128.java.internal.math.D128Exp.d128_exp10_rnd;
 import static com.decimal128.java.internal.math.D128Exp.d128_exp_rnd;
-import static com.decimal128.java.internal.math.D128Log.d128_ln_rnd;
+import static com.decimal128.java.internal.math.D128Log.d128_log_rnd;
 import static com.decimal128.java.internal.math.D128Log.d128_log10_rnd;
-import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_lnp1_rnd;
+import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_logp1_rnd;
 import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_log2p1_rnd;
 import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_log10p1_rnd;
 import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_expm1_rnd;
@@ -25,7 +25,7 @@ import static com.decimal128.java.internal.math.D128Pow.d128_pow_rnd;
 import static com.decimal128.java.internal.math.D128Exp.d128_exp2_rnd;
 import static com.decimal128.java.internal.math.D128Log.d128_log2_rnd;
 import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_exp2m1_rnd;
-import static com.decimal128.java.internal.math.D128RSqrt.d128_rsqrt_rnd;
+import static com.decimal128.java.internal.math.D128RSqrt.d128_rSqrt_rnd;
 import static com.decimal128.java.internal.math.D128Hypot.d128_hypot_rnd;
 import static com.decimal128.java.internal.math.D128Powr.d128_powr_rnd;
 import static com.decimal128.java.internal.math.D128Pown.d128_pown_rnd;
@@ -92,7 +92,7 @@ public enum Rounding {
     // rounding-direction (non-flag) _rnd wrapper form for the whole rounding-bearing
     // family — add/subtract/multiply/divide, quantize, roundToIntegral,
     // convertToInteger, and the §9 math family (sqrt/rSqrt/hypot/fma/square/exp/exp2/
-    // exp10/ln/log2/log10/pow/powr/pown/rootn/compound) — so all of those appear here. The flag-tracking forms
+    // exp10/log/log2/log10/pow/powr/pown/rootn/compound) — so all of those appear here. The flag-tracking forms
     // live on DecimalContext; the bare ties-to-even forms and operators stay on
     // Decimal128. The ops that do not round (remainder, integerDivide, logB, scaleB,
     // stripTrailingZeros, min/max, comparePartial) are bare + context only.
@@ -145,7 +145,7 @@ public enum Rounding {
      * direction.
      */
     public Decimal128 rSqrt(Decimal128 x) {
-        return d128_rsqrt_rnd(x, code);
+        return d128_rSqrt_rnd(x, code);
     }
 
     /**
@@ -190,8 +190,8 @@ public enum Rounding {
     /**
      * {@code ln x}, rounded in this direction. Correctly rounded in every rounding direction.
      */
-    public Decimal128 ln(Decimal128 x) {
-        return d128_ln_rnd(x, code);
+    public Decimal128 log(Decimal128 x) {
+        return d128_log_rnd(x, code);
     }
 
     /**
@@ -211,8 +211,8 @@ public enum Rounding {
     /**
      * {@code ln(1 + x)}, rounded in this direction. Correctly rounded in every rounding direction.
      */
-    public Decimal128 lnp1(Decimal128 x) {
-        return d128_lnp1_rnd(x, code);
+    public Decimal128 logp1(Decimal128 x) {
+        return d128_logp1_rnd(x, code);
     }
 
     /**
@@ -257,7 +257,7 @@ public enum Rounding {
      * {@code x^n} for an integer power {@code n} (IEEE 754 {@code pown}), rounded in this
      * direction. Correctly rounded in every rounding direction.
      */
-    public Decimal128 pow(Decimal128 x, int n) {
+    public Decimal128 pown(Decimal128 x, int n) {
         return d128_pown_rnd(x, n, code);
     }
 
@@ -281,12 +281,12 @@ public enum Rounding {
      * The {@code n}th root of {@code x} (IEEE 754 {@code rootn}), rounded in this direction.
      * Correctly rounded in every rounding direction.
      */
-    public Decimal128 root(Decimal128 x, int n) {
+    public Decimal128 rootn(Decimal128 x, int n) {
         return d128_rootn_rnd(x, n, code);
     }
 
     /** {@code (1 + x)^n} (IEEE 754 {@code compound}), rounded in this direction. */
-    public Decimal128 compounded(Decimal128 x, int times) {
+    public Decimal128 compound(Decimal128 x, int times) {
         return d128_compound_rnd(x, times, code);
     }
 

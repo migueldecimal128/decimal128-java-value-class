@@ -41,9 +41,9 @@ import static com.decimal128.java.internal.core.D128ArithMul.d128_multiply_tte;
 import static com.decimal128.java.internal.core.D128ArithMul.d128_square_tte;
 import static com.decimal128.java.internal.math.D128Exp.d128_exp10_tte;
 import static com.decimal128.java.internal.math.D128Exp.d128_exp_tte;
-import static com.decimal128.java.internal.math.D128Log.d128_ln_tte;
+import static com.decimal128.java.internal.math.D128Log.d128_log_tte;
 import static com.decimal128.java.internal.math.D128Log.d128_log10_tte;
-import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_lnp1_tte;
+import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_logp1_tte;
 import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_log2p1_tte;
 import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_log10p1_tte;
 import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_expm1_tte;
@@ -74,7 +74,7 @@ import static com.decimal128.java.internal.math.D128Pow.d128_pow_tte;
 import static com.decimal128.java.internal.math.D128Exp.d128_exp2_tte;
 import static com.decimal128.java.internal.math.D128Log.d128_log2_tte;
 import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_exp2m1_tte;
-import static com.decimal128.java.internal.math.D128RSqrt.d128_rsqrt_tte;
+import static com.decimal128.java.internal.math.D128RSqrt.d128_rSqrt_tte;
 import static com.decimal128.java.internal.math.D128Hypot.d128_hypot_tte;
 import static com.decimal128.java.internal.math.D128Powr.d128_powr_tte;
 import static com.decimal128.java.internal.math.D128Rootn.d128_rootn_tte;
@@ -705,7 +705,7 @@ public value class Decimal128 {
      * Correctly rounded in every rounding direction.
      */
     public Decimal128 rSqrt() {
-        return d128_rsqrt_tte(this);
+        return d128_rSqrt_tte(this);
     }
 
     /**
@@ -762,8 +762,8 @@ public value class Decimal128 {
      * The natural logarithm ({@code ln x}), rounded ties-to-even. Correctly rounded in every
      * rounding direction.
      */
-    public Decimal128 ln() {
-        return d128_ln_tte(this);
+    public Decimal128 log() {
+        return d128_log_tte(this);
     }
 
     /**
@@ -787,8 +787,8 @@ public value class Decimal128 {
      * computing {@code ln} of {@code 1 + x} would lose digits, rounded ties-to-even (IEEE 754
      * {@code logp1}). Correctly rounded in every rounding direction.
      */
-    public Decimal128 lnp1() {
-        return d128_lnp1_tte(this);
+    public Decimal128 logp1() {
+        return d128_logp1_tte(this);
     }
 
     /**
@@ -838,7 +838,7 @@ public value class Decimal128 {
      * This value raised to the integer power {@code n} ({@code this^n}), rounded ties-to-even (IEEE
      * 754 {@code pown}). Correctly rounded in every rounding direction.
      */
-    public Decimal128 pow(int n) {
+    public Decimal128 pown(int n) {
         return d128_pown_tte(this, n);
     }
 
@@ -869,7 +869,7 @@ public value class Decimal128 {
      * INVALID_OPERATION}); {@code n} must be non-zero. Correctly rounded in every rounding
      * direction.
      */
-    public Decimal128 root(int n) {
+    public Decimal128 rootn(int n) {
         return d128_rootn_tte(this, n);
     }
 
@@ -880,7 +880,7 @@ public value class Decimal128 {
      * ties-to-even -- the compound growth of a rate {@code this} over {@code n} periods. {@code
      * this} must be &gt;= -1 (else NaN, {@code INVALID_OPERATION}).
      */
-    public Decimal128 compounded(int times) {
+    public Decimal128 compound(int times) {
         return d128_compound_tte(this, times);
     }
 

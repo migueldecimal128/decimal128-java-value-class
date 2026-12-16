@@ -150,8 +150,8 @@ class TestGoldenLogExp {
     }
 
     @Test
-    void ln() {
-        run("bid128_log", D128Log::d128_ln_ctx);
+    void log() {
+        run("bid128_log", D128Log::d128_log_ctx);
     }
 
     @Test

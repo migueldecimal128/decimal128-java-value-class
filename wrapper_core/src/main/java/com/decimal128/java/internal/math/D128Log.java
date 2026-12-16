@@ -47,24 +47,24 @@ public final class D128Log {
     private D128Log() {
     }
 
-    public static Decimal128 d128_ln_tte(Decimal128 x) {
-        return d128_ln_rnd_ctxnull(x, ROUND_TIES_TO_EVEN, null);
+    public static Decimal128 d128_log_tte(Decimal128 x) {
+        return d128_log_rnd_ctxnull(x, ROUND_TIES_TO_EVEN, null);
     }
 
-    public static Decimal128 d128_ln_rnd(Decimal128 x, int rnd) {
-        return d128_ln_rnd_ctxnull(x, rnd, null);
+    public static Decimal128 d128_log_rnd(Decimal128 x, int rnd) {
+        return d128_log_rnd_ctxnull(x, rnd, null);
     }
 
-    public static Decimal128 d128_ln_ctx(Decimal128 x, Context ctx) {
-        return d128_ln_rnd_ctxnull(x, ctx.round, ctx);
+    public static Decimal128 d128_log_ctx(Decimal128 x, Context ctx) {
+        return d128_log_rnd_ctxnull(x, ctx.round, ctx);
     }
 
     // IEEE 754-2019 Section 9.2 log(x), the natural logarithm, correctly rounded.
-    public static Decimal128 d128_ln_rnd_ctxnull(Decimal128 x, int rounding, Context ctxnull) {
+    public static Decimal128 d128_log_rnd_ctxnull(Decimal128 x, int rounding, Context ctxnull) {
         if (rounding == ROUND_05_UP) {
             // Cold route: toward zero, then fix the last digit (Round05Up.java).
             Context tz = new Context(ROUND_TOWARD_ZERO);
-            Decimal128 t = d128_ln_rnd_ctxnull(x, ROUND_TOWARD_ZERO, tz);
+            Decimal128 t = d128_log_rnd_ctxnull(x, ROUND_TOWARD_ZERO, tz);
             return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
         }
         return logDispatch(x, FIXED_POINT_BASE_E, rounding, ctxnull);

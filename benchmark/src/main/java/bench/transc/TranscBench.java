@@ -1,11 +1,11 @@
 // Transcendental microbenchmark for the Java port (D48JavaWorkOrder.md J-12): exp,
-// exp10, ln, log10, pow, pown n > 0, pown n < 0, compound (CompoundD48OnePlusXWorkOrder.md) and
-// lnp1 / log2p1 / log10p1 / expm1 / exp10m1 (LogP1ExpM1WorkOrder.md),
+// exp10, log, log10, pow, pown n > 0, pown n < 0, compound (CompoundD48OnePlusXWorkOrder.md) and
+// logp1 / log2p1 / log10p1 / expm1 / exp10m1 (LogP1ExpM1WorkOrder.md),
 // each over its 64-input pool from the transcendental benchmark pools
 // (decimal128-resources/d48/bench_pool.txt, named for the D48 work that created them;
 // the same pools every port's transcendental bench runs, ties-to-even), cycled one
 // input per call. Ops call the public flag-free
-// methods (`exp()`, `pow(Decimal128)`, `pow(int)`, ...).
+// methods (`exp()`, `pow(Decimal128)`, `pown(int)`, ...).
 //
 // BenchMain's harness: inputs are read from a `volatile` array each iteration (no
 // hoisting), each result is stored into a heap array slot (Escape Analysis cannot
@@ -117,10 +117,10 @@ public final class TranscBench {
                     }
                     sink();
                 };
-            case "ln":
+            case "log":
                 return n -> {
                     for (long i = 0; i < n; i++) {
-                        DESC[(int) i & ESC_MASK] = XS[(int) i & POOL_MASK].ln();
+                        DESC[(int) i & ESC_MASK] = XS[(int) i & POOL_MASK].log();
                     }
                     sink();
                 };
@@ -131,10 +131,10 @@ public final class TranscBench {
                     }
                     sink();
                 };
-            case "lnp1":
+            case "logp1":
                 return n -> {
                     for (long i = 0; i < n; i++) {
-                        DESC[(int) i & ESC_MASK] = XS[(int) i & POOL_MASK].lnp1();
+                        DESC[(int) i & ESC_MASK] = XS[(int) i & POOL_MASK].logp1();
                     }
                     sink();
                 };
@@ -178,7 +178,7 @@ public final class TranscBench {
                 return n -> {
                     for (long i = 0; i < n; i++) {
                         int j = (int) i & POOL_MASK;
-                        DESC[(int) i & ESC_MASK] = XS[j].compounded(NS[j]);
+                        DESC[(int) i & ESC_MASK] = XS[j].compound(NS[j]);
                     }
                     sink();
                 };
@@ -186,7 +186,7 @@ public final class TranscBench {
                 return n -> {
                     for (long i = 0; i < n; i++) {
                         int j = (int) i & POOL_MASK;
-                        DESC[(int) i & ESC_MASK] = XS[j].pow(NS[j]);
+                        DESC[(int) i & ESC_MASK] = XS[j].pown(NS[j]);
                     }
                     sink();
                 };
@@ -226,8 +226,8 @@ public final class TranscBench {
     public static void main(String[] args) throws IOException {
         String resourcesDir = System.getProperty("resources.dir", "resources");
         List<String> lines = Files.readAllLines(Path.of(resourcesDir, "d48", "bench_pool.txt"));
-        String[] ops = {"exp", "exp10", "ln", "log10", "pow", "pown_pos", "pown_neg", "compound",
-            "lnp1", "log2p1", "log10p1", "expm1", "exp10m1"};
+        String[] ops = {"exp", "exp10", "log", "log10", "pow", "pown_pos", "pown_neg", "compound",
+            "logp1", "log2p1", "log10p1", "expm1", "exp10m1"};
         System.out.println("== Java transcendentals (bench_pool.txt, 64 inputs/op, ties-to-even) ==");
         System.out.println("op            ns/op   bytes/op");
         for (String op : ops) {

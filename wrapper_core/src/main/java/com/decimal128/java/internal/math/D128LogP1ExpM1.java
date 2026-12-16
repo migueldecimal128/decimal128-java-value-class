@@ -33,7 +33,7 @@ import static com.decimal128.java.internal.core.Round.ROUND_TOWARD_ZERO;
 import static com.decimal128.java.internal.core.Round05Up.round05Up_finish_ctxnull;
 
 /**
- * IEEE 754-2019 Section 9.2 lnp1, log2p1, log10p1, expm1, exp2m1, exp10m1: ln(1 + x),
+ * IEEE 754-2019 Section 9.2 logp1, log2p1, log10p1, expm1, exp2m1, exp10m1: ln(1 + x),
  * log2(1 + x), log10(1 + x), e^x - 1, 2^x - 1 and 10^x - 1. A finite non-zero x is computed in
  * fixed point first (FixedPointElementary, decimal128-c-libbid's method), which decides
  * nearly every result; the rest are computed in multiple precision to as many digits as
@@ -59,25 +59,25 @@ public final class D128LogP1ExpM1 {
 
     // MARK: - lnp1 / log2p1 / log10p1 ladders
 
-    public static Decimal128 d128_lnp1_tte(Decimal128 x) {
-        return d128_lnp1_rnd_ctxnull(x, ROUND_TIES_TO_EVEN, null);
+    public static Decimal128 d128_logp1_tte(Decimal128 x) {
+        return d128_logp1_rnd_ctxnull(x, ROUND_TIES_TO_EVEN, null);
     }
 
-    public static Decimal128 d128_lnp1_rnd(Decimal128 x, int rnd) {
-        return d128_lnp1_rnd_ctxnull(x, rnd, null);
+    public static Decimal128 d128_logp1_rnd(Decimal128 x, int rnd) {
+        return d128_logp1_rnd_ctxnull(x, rnd, null);
     }
 
-    public static Decimal128 d128_lnp1_ctx(Decimal128 x, Context ctx) {
-        return d128_lnp1_rnd_ctxnull(x, ctx.round, ctx);
+    public static Decimal128 d128_logp1_ctx(Decimal128 x, Context ctx) {
+        return d128_logp1_rnd_ctxnull(x, ctx.round, ctx);
     }
 
-    // IEEE 754-2019 Section 9.2 lnp1(x) = ln(1 + x), correctly rounded: accurate for x
+    // IEEE 754-2019 Section 9.2 logp1(x) = ln(1 + x), correctly rounded: accurate for x
     // near 0, where ln(1 + x) composed in decimal128 loses digits.
-    public static Decimal128 d128_lnp1_rnd_ctxnull(Decimal128 x, int rounding, Context ctxnull) {
+    public static Decimal128 d128_logp1_rnd_ctxnull(Decimal128 x, int rounding, Context ctxnull) {
         if (rounding == ROUND_05_UP) {
             // Cold route: toward zero, then fix the last digit (Round05Up.java).
             Context tz = new Context(ROUND_TOWARD_ZERO);
-            Decimal128 t = d128_lnp1_rnd_ctxnull(x, ROUND_TOWARD_ZERO, tz);
+            Decimal128 t = d128_logp1_rnd_ctxnull(x, ROUND_TOWARD_ZERO, tz);
             return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
         }
         return logP1Dispatch(x, LOGP1_BASE_E, rounding, ctxnull);

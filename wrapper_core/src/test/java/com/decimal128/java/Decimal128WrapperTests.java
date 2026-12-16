@@ -231,7 +231,7 @@ class Decimal128WrapperTests {
     void transcendentals() {
         assertTrue(new Decimal128(0).exp().isEqual(new Decimal128(1)));      // e^0 = 1
         assertTrue(new Decimal128(2).exp10().isEqual(new Decimal128(100)));  // 10^2 = 100
-        assertTrue(new Decimal128(1).ln().isEqual(new Decimal128(0)));       // ln 1 = 0
+        assertTrue(new Decimal128(1).log().isEqual(new Decimal128(0)));       // ln 1 = 0
         assertTrue(d("1000").log10().isEqual(new Decimal128(3)));            // log10 1000 = 3
     }
 

@@ -49,9 +49,9 @@ class TestD48GapLines {
         switch (op) {
             case "d128_exp_ctx": return D128Exp.d128_exp_rnd(x, mode);
             case "d128_exp10_ctx": return D128Exp.d128_exp10_rnd(x, mode);
-            case "d128_ln_ctx": return D128Log.d128_ln_rnd(x, mode);
+            case "d128_log_ctx": return D128Log.d128_log_rnd(x, mode);
             case "d128_log10_ctx": return D128Log.d128_log10_rnd(x, mode);
-            case "d128_lnp1_ctx": return D128LogP1ExpM1.d128_lnp1_rnd(x, mode);
+            case "d128_logp1_ctx": return D128LogP1ExpM1.d128_logp1_rnd(x, mode);
             case "d128_log2p1_ctx": return D128LogP1ExpM1.d128_log2p1_rnd(x, mode);
             case "d128_log10p1_ctx": return D128LogP1ExpM1.d128_log10p1_rnd(x, mode);
             case "d128_expm1_ctx": return D128LogP1ExpM1.d128_expm1_rnd(x, mode);

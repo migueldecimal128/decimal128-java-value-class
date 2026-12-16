@@ -57,9 +57,9 @@ import static com.decimal128.java.internal.core.D128CtxMinMax.d128_minimumNumber
 import static com.decimal128.java.internal.core.D128CtxMinMax.d128_minimum_ctx;
 import static com.decimal128.java.internal.math.D128Exp.d128_exp10_ctx;
 import static com.decimal128.java.internal.math.D128Exp.d128_exp_ctx;
-import static com.decimal128.java.internal.math.D128Log.d128_ln_ctx;
+import static com.decimal128.java.internal.math.D128Log.d128_log_ctx;
 import static com.decimal128.java.internal.math.D128Log.d128_log10_ctx;
-import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_lnp1_ctx;
+import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_logp1_ctx;
 import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_log2p1_ctx;
 import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_log10p1_ctx;
 import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_expm1_ctx;
@@ -75,7 +75,7 @@ import static com.decimal128.java.internal.math.D128Pow.d128_pow_ctx;
 import static com.decimal128.java.internal.math.D128Exp.d128_exp2_ctx;
 import static com.decimal128.java.internal.math.D128Log.d128_log2_ctx;
 import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_exp2m1_ctx;
-import static com.decimal128.java.internal.math.D128RSqrt.d128_rsqrt_ctx;
+import static com.decimal128.java.internal.math.D128RSqrt.d128_rSqrt_ctx;
 import static com.decimal128.java.internal.math.D128Hypot.d128_hypot_ctx;
 import static com.decimal128.java.internal.math.D128Powr.d128_powr_ctx;
 import static com.decimal128.java.internal.math.D128Rootn.d128_rootn_ctx;
@@ -429,9 +429,9 @@ final class RosettaDispatch {
             // Decimal128-returning unary (ctx / ctxnull)
             case d128_exp_ctx -> decUnary(tc, d128_exp_ctx(op(tc, ctx, 0), ctx));
             case d128_exp10_ctx -> decUnary(tc, d128_exp10_ctx(op(tc, ctx, 0), ctx));
-            case d128_ln_ctx -> decUnary(tc, d128_ln_ctx(op(tc, ctx, 0), ctx));
+            case d128_log_ctx -> decUnary(tc, d128_log_ctx(op(tc, ctx, 0), ctx));
             case d128_log10_ctx -> decUnary(tc, d128_log10_ctx(op(tc, ctx, 0), ctx));
-            case d128_lnp1_ctx -> decUnary(tc, d128_lnp1_ctx(op(tc, ctx, 0), ctx));
+            case d128_logp1_ctx -> decUnary(tc, d128_logp1_ctx(op(tc, ctx, 0), ctx));
             case d128_log2p1_ctx -> decUnary(tc, d128_log2p1_ctx(op(tc, ctx, 0), ctx));
             case d128_log10p1_ctx -> decUnary(tc, d128_log10p1_ctx(op(tc, ctx, 0), ctx));
             case d128_expm1_ctx -> decUnary(tc, d128_expm1_ctx(op(tc, ctx, 0), ctx));
@@ -439,7 +439,7 @@ final class RosettaDispatch {
             case d128_exp2_ctx -> decUnary(tc, d128_exp2_ctx(op(tc, ctx, 0), ctx));
             case d128_exp2m1_ctx -> decUnary(tc, d128_exp2m1_ctx(op(tc, ctx, 0), ctx));
             case d128_log2_ctx -> decUnary(tc, d128_log2_ctx(op(tc, ctx, 0), ctx));
-            case d128_rsqrt_ctx -> decUnary(tc, d128_rsqrt_ctx(op(tc, ctx, 0), ctx));
+            case d128_rSqrt_ctx -> decUnary(tc, d128_rSqrt_ctx(op(tc, ctx, 0), ctx));
             case d128_hypot_ctx -> {
                 Decimal128 x = op(tc, ctx, 0);
                 Decimal128 y = op(tc, ctx, 1);

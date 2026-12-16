@@ -56,9 +56,9 @@ import static com.decimal128.java.internal.core.D128ToIntegral.d128_toInt64Towar
 import static com.decimal128.java.internal.math.D128Compound.d128_compound_ctx;
 import static com.decimal128.java.internal.math.D128Exp.d128_exp10_ctx;
 import static com.decimal128.java.internal.math.D128Exp.d128_exp_ctx;
-import static com.decimal128.java.internal.math.D128Log.d128_ln_ctx;
+import static com.decimal128.java.internal.math.D128Log.d128_log_ctx;
 import static com.decimal128.java.internal.math.D128Log.d128_log10_ctx;
-import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_lnp1_ctx;
+import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_logp1_ctx;
 import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_log2p1_ctx;
 import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_log10p1_ctx;
 import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_expm1_ctx;
@@ -67,7 +67,7 @@ import static com.decimal128.java.internal.math.D128Pow.d128_pow_ctx;
 import static com.decimal128.java.internal.math.D128Exp.d128_exp2_ctx;
 import static com.decimal128.java.internal.math.D128Log.d128_log2_ctx;
 import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_exp2m1_ctx;
-import static com.decimal128.java.internal.math.D128RSqrt.d128_rsqrt_ctx;
+import static com.decimal128.java.internal.math.D128RSqrt.d128_rSqrt_ctx;
 import static com.decimal128.java.internal.math.D128Hypot.d128_hypot_ctx;
 import static com.decimal128.java.internal.math.D128Powr.d128_powr_ctx;
 import static com.decimal128.java.internal.math.D128Pown.d128_pown_ctx;
@@ -206,7 +206,7 @@ public final class DecimalContext {
      * direction.
      */
     public Decimal128 rSqrt(Decimal128 x) {
-        return d128_rsqrt_ctx(x, core);
+        return d128_rSqrt_ctx(x, core);
     }
 
     /**
@@ -249,8 +249,8 @@ public final class DecimalContext {
      * {@code ln x}, flag-tracked through this context. Correctly rounded in every rounding
      * direction.
      */
-    public Decimal128 ln(Decimal128 x) {
-        return d128_ln_ctx(x, core);
+    public Decimal128 log(Decimal128 x) {
+        return d128_log_ctx(x, core);
     }
 
     /**
@@ -272,8 +272,8 @@ public final class DecimalContext {
      * {@code ln(1 + x)}, flag-tracked through this context. Correctly rounded in every rounding
      * direction.
      */
-    public Decimal128 lnp1(Decimal128 x) {
-        return d128_lnp1_ctx(x, core);
+    public Decimal128 logp1(Decimal128 x) {
+        return d128_logp1_ctx(x, core);
     }
 
     /**
@@ -320,7 +320,7 @@ public final class DecimalContext {
      * {@code x^n} for an integer power {@code n} (IEEE 754 {@code pown}), flag-tracked. Correctly
      * rounded in every rounding direction.
      */
-    public Decimal128 pow(Decimal128 x, int n) {
+    public Decimal128 pown(Decimal128 x, int n) {
         return d128_pown_ctx(x, n, core);
     }
 
@@ -344,12 +344,12 @@ public final class DecimalContext {
      * The {@code n}th root of {@code x} (IEEE 754 {@code rootn}), flag-tracked. Correctly rounded
      * in every rounding direction.
      */
-    public Decimal128 root(Decimal128 x, int n) {
+    public Decimal128 rootn(Decimal128 x, int n) {
         return d128_rootn_ctx(x, n, core);
     }
 
     /** {@code (1 + x)^n} (IEEE 754 {@code compound}), flag-tracked. */
-    public Decimal128 compounded(Decimal128 x, int times) {
+    public Decimal128 compound(Decimal128 x, int times) {
         return d128_compound_ctx(x, times, core);
     }
 

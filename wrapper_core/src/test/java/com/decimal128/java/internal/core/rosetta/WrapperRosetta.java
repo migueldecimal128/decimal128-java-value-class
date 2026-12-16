@@ -315,14 +315,14 @@ final class WrapperRosetta {
         if (op == CanonicalOp.d128_exp10_ctx) {
             return unRnd(tc, ctx, x -> ctx.exp10(x), x -> rnd.exp10(x));
         }
-        if (op == CanonicalOp.d128_ln_ctx) {
-            return unRnd(tc, ctx, x -> ctx.ln(x), x -> rnd.ln(x));
+        if (op == CanonicalOp.d128_log_ctx) {
+            return unRnd(tc, ctx, x -> ctx.log(x), x -> rnd.log(x));
         }
         if (op == CanonicalOp.d128_log10_ctx) {
             return unRnd(tc, ctx, x -> ctx.log10(x), x -> rnd.log10(x));
         }
-        if (op == CanonicalOp.d128_lnp1_ctx) {
-            return unRnd(tc, ctx, x -> ctx.lnp1(x), x -> rnd.lnp1(x));
+        if (op == CanonicalOp.d128_logp1_ctx) {
+            return unRnd(tc, ctx, x -> ctx.logp1(x), x -> rnd.logp1(x));
         }
         if (op == CanonicalOp.d128_log2p1_ctx) {
             return unRnd(tc, ctx, x -> ctx.log2p1(x), x -> rnd.log2p1(x));
@@ -345,7 +345,7 @@ final class WrapperRosetta {
         if (op == CanonicalOp.d128_log2_ctx) {
             return unRnd(tc, ctx, x -> ctx.log2(x), x -> rnd.log2(x));
         }
-        if (op == CanonicalOp.d128_rsqrt_ctx) {
+        if (op == CanonicalOp.d128_rSqrt_ctx) {
             return unRnd(tc, ctx, x -> ctx.rSqrt(x), x -> rnd.rSqrt(x));
         }
 
@@ -511,7 +511,7 @@ final class WrapperRosetta {
             if (x == null || n == null) {
                 return new Plan.Skip("operand-form");
             }
-            return new Plan.DecRnd(ctx.pow(x, n), rnd.pow(x, n), true);
+            return new Plan.DecRnd(ctx.pown(x, n), rnd.pown(x, n), true);
         }
         if (op == CanonicalOp.d128_pow_ctx) {
             Decimal128 x = decode(opAt(tc, 0), pctx(tc, ctx));
@@ -543,7 +543,7 @@ final class WrapperRosetta {
             if (x == null || n == null) {
                 return new Plan.Skip("operand-form");
             }
-            return new Plan.DecRnd(ctx.root(x, n), rnd.root(x, n), true);
+            return new Plan.DecRnd(ctx.rootn(x, n), rnd.rootn(x, n), true);
         }
         if (op == CanonicalOp.d128_compound_ctx) {
             Decimal128 x = decode(opAt(tc, 0), pctx(tc, ctx));
@@ -551,7 +551,7 @@ final class WrapperRosetta {
             if (x == null || n == null) {
                 return new Plan.Skip("operand-form");
             }
-            return new Plan.DecRnd(ctx.compounded(x, n), rnd.compounded(x, n), true);
+            return new Plan.DecRnd(ctx.compound(x, n), rnd.compound(x, n), true);
         }
 
         // Range predicate (no flags) via the public range guard. Only the signed

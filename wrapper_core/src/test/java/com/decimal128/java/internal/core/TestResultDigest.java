@@ -22,18 +22,18 @@ import static com.decimal128.java.internal.interchange.D128CodecBid.d128_to_bid1
 import static com.decimal128.java.internal.math.D128Compound.d128_compound_rnd_ctxnull;
 import static com.decimal128.java.internal.math.D128Exp.d128_exp10_rnd_ctxnull;
 import static com.decimal128.java.internal.math.D128Exp.d128_exp_rnd_ctxnull;
-import static com.decimal128.java.internal.math.D128Log.d128_ln_rnd_ctxnull;
+import static com.decimal128.java.internal.math.D128Log.d128_log_rnd_ctxnull;
 import static com.decimal128.java.internal.math.D128Log.d128_log10_rnd_ctxnull;
 import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_exp10m1_rnd_ctxnull;
 import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_expm1_rnd_ctxnull;
-import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_lnp1_rnd_ctxnull;
+import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_logp1_rnd_ctxnull;
 import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_log10p1_rnd_ctxnull;
 import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_log2p1_rnd_ctxnull;
 import static com.decimal128.java.internal.math.D128Pow.d128_pow_rnd_ctxnull;
 import static com.decimal128.java.internal.math.D128Exp.d128_exp2_rnd_ctxnull;
 import static com.decimal128.java.internal.math.D128Log.d128_log2_rnd_ctxnull;
 import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_exp2m1_rnd_ctxnull;
-import static com.decimal128.java.internal.math.D128RSqrt.d128_rsqrt_rnd_ctxnull;
+import static com.decimal128.java.internal.math.D128RSqrt.d128_rSqrt_rnd_ctxnull;
 import static com.decimal128.java.internal.math.D128Hypot.d128_hypot_rnd_ctxnull;
 import static com.decimal128.java.internal.math.D128Powr.d128_powr_rnd_ctxnull;
 import static com.decimal128.java.internal.math.D128Pown.d128_pown_rnd_ctxnull;
@@ -161,14 +161,14 @@ class TestResultDigest {
         if (op.equals("log2")) {
             return d128_log2_rnd_ctxnull(digestDecimal(rng), mode, ctx);
         }
-        if (op.equals("rsqrt")) {
-            return d128_rsqrt_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        if (op.equals("rSqrt")) {
+            return d128_rSqrt_rnd_ctxnull(digestDecimal(rng), mode, ctx);
         }
-        if (op.equals("ln")) {
-            return d128_ln_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        if (op.equals("log")) {
+            return d128_log_rnd_ctxnull(digestDecimal(rng), mode, ctx);
         }
-        if (op.equals("lnp1")) {
-            return d128_lnp1_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        if (op.equals("logp1")) {
+            return d128_logp1_rnd_ctxnull(digestDecimal(rng), mode, ctx);
         }
         if (op.equals("log10")) {
             return d128_log10_rnd_ctxnull(digestDecimal(rng), mode, ctx);
