@@ -29,13 +29,18 @@ import static com.decimal128.java.internal.core.InvalidCause.QUANTUM_OF_NON_FINI
 import static com.decimal128.java.internal.core.Context.ctxSignalInexact_ctxnull;
 import static com.decimal128.java.Decimal128.d128_hi49;
 import static com.decimal128.java.Decimal128.d128_isFinite;
+import static com.decimal128.java.Decimal128.d128_ubdHi64;
 import static com.decimal128.java.Decimal128.d128_ubdLo64;
+import static com.decimal128.java.internal.core.Exception754.EXC754_INEXACT;
+import static com.decimal128.java.internal.core.Round.ROUND_AWAY_FROM_ZERO;
 import static com.decimal128.java.internal.core.Round.ROUND_TIES_TO_AWAY;
 import static com.decimal128.java.internal.core.Round.ROUND_TIES_TO_EVEN;
 import static com.decimal128.java.internal.core.Round.ROUND_TOWARD_NEGATIVE;
 import static com.decimal128.java.internal.core.Round.ROUND_TOWARD_POSITIVE;
 import static com.decimal128.java.internal.primitive.PrimitiveTables.pow10_128_dw0;
 import static com.decimal128.java.internal.primitive.PrimitiveTables.pow10_128_dw1;
+import static com.decimal128.java.internal.primitive.PrimitiveTables.recip5_64_m;
+import static com.decimal128.java.internal.primitive.PrimitiveTables.recip5_64_s;
 import static com.decimal128.java.internal.primitive.CalcBitLenDigitLen.digitLen_int_128;
 import static com.decimal128.java.internal.primitive.MulPow10.mulPow10_128_128;
 import static com.decimal128.java.internal.primitive.Residue.RESIDUE_EXACT;
@@ -176,10 +181,12 @@ public final class D128LogBScaleB {
     // comes from a valid operand, and the coefficient either shrinks (coarser)
     // or is checked against precision up front (finer).
     //
-    // `_rnd_ctxnull` is the canonical body (rounding as a value, sink optional);
-    // the `_tte` / `_rnd` / `_ctx` rungs below forward into it -- the same factoring
-    // as `d128_divide_*` (D128ArithDiv). `quantize` is the sole rounding op with a
-    // `_rnd` form; the non-rounding neighbours (scaleB/logB/...) keep bare `_ctxnull`.
+    // `_rnd_ctxnull` is the one-word entry (rounding as a value, sink optional),
+    // small enough for the JIT to inline as the add and multiply entries are; the
+    // `_tte` / `_rnd` / `_ctx` rungs below forward into it, and every case it does
+    // not take goes to the out-of-line `d128_quantize_slow_rnd_ctxnull`. `quantize`
+    // is the sole rounding op with a `_rnd` form; the non-rounding neighbours
+    // (scaleB/logB/...) keep bare `_ctxnull`.
     public static Decimal128 d128_quantize_tte(Decimal128 x, Decimal128 y) {
         return d128_quantize_rnd_ctxnull(x, y, ROUND_TIES_TO_EVEN, null);
     }
@@ -192,11 +199,71 @@ public final class D128LogBScaleB {
         return d128_quantize_rnd_ctxnull(x, y, ctx.round, ctx);
     }
 
-    // quantize(x, y): x rescaled to the quantum (encoded exponent) of y, keeping
-    // x's sign (IEEE 754-2019 Section 5.3.2). Both operands finite and y's
-    // exponent 1 to 34 places above x's -- rounding a computed value to its unit --
-    // is quantizeCoarser_ctxnull's; everything else is the general body's.
+    // quantize(x, y), its one-word entry. It takes x finite with a coefficient
+    // below 2^64 (which excludes the non-finite values, whose coefficient bits are
+    // set), y finite at a quantum of -6143 or more (so the result cannot be
+    // subnormal), and a change of quantum of at most 19 digits. To a coarser
+    // quantum the coefficient is divided by 10^k with one reciprocal multiply
+    // (c >> k times the reciprocal of 5^k, RECIP5_64_M / RECIP5_64_S) and rounded
+    // in the direction given, inexact signaled when digits are dropped; to a finer
+    // one it is multiplied by 10^k when the product stays below 2^112, so below
+    // 10^34. Round05Up and every other case go to d128_quantize_slow_rnd_ctxnull.
+    // Ported from decimal128-c a227576.
     public static Decimal128 d128_quantize_rnd_ctxnull(Decimal128 x, Decimal128 y, int rounding, Context ctxnull) {
+        int qTarget = d128_qExp(y);
+        int delta = d128_qExp(x) - qTarget;
+        if (d128_hi49(x) == 0 && qTarget >= -6143 && Integer.compareUnsigned(delta + 19, 38) <= 0) {
+            long c = d128_ubdLo64(x);
+            long hi = ((long) qTarget << 50) | (d128_ubdHi64(x) & (1L << 49));
+            if (delta < 0) {
+                return quantizeWordCoarser_ctxnull(x, y, c, hi, -delta, rounding, ctxnull);
+            }
+            long d = pow10_128_dw0(delta);
+            long ph = Math.unsignedMultiplyHigh(c, d);
+            if ((ph >>> 48) == 0) {
+                return new Decimal128(c * d, hi | ph);
+            }
+        }
+        return d128_quantize_slow_rnd_ctxnull(x, y, rounding, ctxnull);
+    }
+
+    // The one-word entry's coarser quantum, out of the entry's body so that both
+    // stay under C2's inlining limit (325 bytecode bytes): c divided by 10^k,
+    // 1 <= k <= 19, with c >> k times the reciprocal of 5^k, rounded in the
+    // direction, packed over hi (y's exponent and x's sign), inexact set when digits
+    // are dropped. Round05Up goes to the slow function.
+    private static Decimal128 quantizeWordCoarser_ctxnull(Decimal128 x, Decimal128 y, long c, long hi, int k,
+            int rounding, Context ctxnull) {
+        long d = pow10_128_dw0(k);
+        long q = Math.unsignedMultiplyHigh(c >>> k, recip5_64_m(k)) >>> recip5_64_s(k);
+        long r = c - q * d;
+        int vsHalf = Long.compareUnsigned(r, d >>> 1);
+        boolean up;
+        switch (rounding) {
+            case ROUND_TIES_TO_EVEN -> up = vsHalf > 0 || (vsHalf == 0 && (q & 1) != 0);
+            case ROUND_TIES_TO_AWAY -> up = vsHalf >= 0;
+            case ROUND_TOWARD_ZERO -> up = false;
+            case ROUND_TOWARD_POSITIVE -> up = r != 0 && (hi & (1L << 49)) == 0;
+            case ROUND_TOWARD_NEGATIVE -> up = r != 0 && (hi & (1L << 49)) != 0;
+            case ROUND_AWAY_FROM_ZERO -> up = r != 0;
+            default -> {
+                return d128_quantize_slow_rnd_ctxnull(x, y, rounding, ctxnull);
+            }
+        }
+        if (up) {
+            q++; // q <= (2^64 - 1) / 10 + 1: no carry out of the word
+        }
+        if (r != 0 && ctxnull != null) {
+            ctxnull.flags.set(EXC754_INEXACT);
+        }
+        return new Decimal128(q, hi);
+    }
+
+    // quantize(x, y), out of line: every case the one-word entry above does not
+    // take. Both operands finite and y's exponent 1 to 34 places above x's -- a
+    // computed value rounded to its unit -- is quantizeCoarser_ctxnull's; the rest
+    // is the general body's.
+    public static Decimal128 d128_quantize_slow_rnd_ctxnull(Decimal128 x, Decimal128 y, int rounding, Context ctxnull) {
         if (rounding != ROUND_05_UP && d128_isFinite(x) && d128_isFinite(y)) {
             int qTarget = d128_qExp(y);
             int d = qTarget - d128_qExp(x);
@@ -208,7 +275,7 @@ public final class D128LogBScaleB {
     }
 
     // The general body of quantize, with no coarser-quantum path: what
-    // d128_quantize_rnd_ctxnull falls back on, and what tests compare it with.
+    // d128_quantize_slow_rnd_ctxnull falls back on, and what tests compare it with.
     public static Decimal128 d128_quantize_general_rnd_ctxnull(Decimal128 x, Decimal128 y, int rounding, Context ctxnull) {
         if (rounding == ROUND_05_UP) {
             // Cold route: toward zero, then fix the last digit (Round05Up.java).

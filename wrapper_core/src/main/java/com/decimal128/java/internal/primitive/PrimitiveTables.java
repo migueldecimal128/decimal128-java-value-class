@@ -319,6 +319,37 @@ public final class PrimitiveTables {
         return RECIP10_128_S[j & 127];
     }
 
+    // The one-word reciprocals of 5^k (D128LogBScaleB's quantize entry): for c < 2^64
+    // and k in [1, 19], c / 10^k = ((c >> k) * m) >> 64 >> s, with m = RECIP5_64_M[k]
+    // = ceil(2^(64+s) / 5^k) and s = RECIP5_64_S[k] = floor(log2(5^k)). Index 0 and
+    // the padding (zero) are unused. The values are decimal128-c's; TestRecip5_64
+    // recomputes them.
+    private static final long[] RECIP5_64_M = {
+        0x0000000000000000L, 0xCCCCCCCCCCCCCCCDL, 0xA3D70A3D70A3D70BL, 0x83126E978D4FDF3CL,
+        0xD1B71758E219652CL, 0xA7C5AC471B478424L, 0x8637BD05AF6C69B6L, 0xD6BF94D5E57A42BDL,
+        0xABCC77118461CEFDL, 0x89705F4136B4A598L, 0xDBE6FECEBDEDD5BFL, 0xAFEBFF0BCB24AAFFL,
+        0x8CBCCC096F5088CCL, 0xE12E13424BB40E14L, 0xB424DC35095CD810L, 0x901D7CF73AB0ACDAL,
+        0xE69594BEC44DE15CL, 0xB877AA3236A4B44AL, 0x9392EE8E921D5D08L, 0xEC1E4A7DB69561A6L,
+        0x0000000000000000L, 0x0000000000000000L, 0x0000000000000000L, 0x0000000000000000L,
+        0x0000000000000000L, 0x0000000000000000L, 0x0000000000000000L, 0x0000000000000000L,
+        0x0000000000000000L, 0x0000000000000000L, 0x0000000000000000L, 0x0000000000000000L,
+    };
+
+    private static final int[] RECIP5_64_S = {
+        0, 2, 4, 6, 9, 11, 13, 16, 18, 20, 23, 25, 27, 30, 32, 34,
+        37, 39, 41, 44, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    };
+
+    /// The reciprocal of 5^k for the one-word quotient by 10^k, k in [1, 19].
+    public static long recip5_64_m(int k) {
+        return RECIP5_64_M[k & 31];
+    }
+
+    /// The shift s of recip5_64_m's entry k.
+    public static int recip5_64_s(int k) {
+        return RECIP5_64_S[k & 31];
+    }
+
     // INV5POW_128[(s<<1)+0..1] is the inverse of 5^s modulo 2^128, lo/hi dwords, for s in
     // [0, 34]; the rest is padding for the index mask. divExactPow10_128 (an exact division
     // by 10^s: a shift and a multiply by this inverse) is written into its two callers.
