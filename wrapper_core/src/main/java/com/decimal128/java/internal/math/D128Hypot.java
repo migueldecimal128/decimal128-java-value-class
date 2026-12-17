@@ -20,6 +20,7 @@ import static com.decimal128.java.internal.core.Round.ROUND_TOWARD_ZERO;
 import static com.decimal128.java.internal.core.Round05Up.round05Up_finish_ctxnull;
 import static com.decimal128.java.internal.math.FixedPointExpLog.f3Add;
 import static com.decimal128.java.internal.math.FixedPointExpLog.f3Multiply;
+import static com.decimal128.java.internal.math.FixedPointExpLog.f3Square;
 import static com.decimal128.java.internal.math.FixedPointExpLog.f3Sub;
 import static com.decimal128.java.internal.math.FixedPointExpLog.p10lo;
 import static com.decimal128.java.internal.math.FixedPointExpLog.pow10Words;
@@ -157,7 +158,7 @@ public final class D128Hypot {
         long[] u = new long[3];
         long[] t = new long[3];
         for (int i = 0; i < 2; i++) {
-            f3Multiply(u, q, q);
+            f3Square(u, q);
             f3Multiply(u, u, a); // near 1/4
             boolean low = Long.compareUnsigned(u[2], quarter[2]) < 0;
             if (low) {

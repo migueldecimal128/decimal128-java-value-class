@@ -90,7 +90,7 @@ final class WidePrecisionKernel {
             s = w.add(w.of(1), w.divw(w.mul(s, r), n));
         }
         for (int i = 0; i < 12; i++) {
-            s = w.mul(s, s);
+            s = w.sqr(s);
         }
         return w.scale(s, k);
     }
@@ -201,7 +201,7 @@ final class WidePrecisionKernel {
             if (fn == WIDE_ATANH) {
                 v = w.scale(ln(w, w.div(w.add(one, x), less)), -1);
             } else {
-                WideFloat sq = (fn == WIDE_ACOSH) ? w.mul(less, w.add(x, one)) : w.add(w.mul(x, x), one);
+                WideFloat sq = (fn == WIDE_ACOSH) ? w.mul(less, w.add(x, one)) : w.add(w.sqr(x), one);
                 v = ln(w, w.add(x, w.sqrt(sq)));
             }
             if (v.e() < 0) { // the logarithm of a value near 1
@@ -214,7 +214,7 @@ final class WidePrecisionKernel {
 
     /// sin a, for 0 <= a <= pi/2
     private static WideFloat sin(WidePrecisionArithmetic w, WideFloat a) {
-        WideFloat q = w.mul(a, a), s = w.of(1);
+        WideFloat q = w.sqr(a), s = w.of(1);
         for (int n = 12 * w.bn + 12; n >= 1; n--) {
             s = w.sub(w.of(1), w.divw(w.mul(q, s), (long) (2 * n * (2 * n + 1))));
         }
@@ -309,7 +309,7 @@ final class WidePrecisionKernel {
         if (w.isZero(t)) {
             return y;
         }
-        WideFloat q = w.mul(t, t), s = w.of(0); // t is below 2^-45
+        WideFloat q = w.sqr(t), s = w.of(0); // t is below 2^-45
         for (int n = 64 * w.bn / (-2 * t.e()) + 2; n >= 0; n--) {
             s = w.sub(w.divw(w.of(1), 2 * n + 1), w.mul(q, s));
         }

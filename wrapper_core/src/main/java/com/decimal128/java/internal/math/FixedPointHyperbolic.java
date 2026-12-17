@@ -185,7 +185,7 @@ final class FixedPointHyperbolic {
     /// that wide for a short x, whose first terms can be exact in 34 digits: cosh 4E-16 = 1 +
     /// 8E-32 + 6.7E-64.
     private static Decimal128 nearZero(int fn, boolean neg, WideFloat x, int rounding, Context ctxnull) {
-        WideFloat x2 = W.mul(x, x), v;
+        WideFloat x2 = W.sqr(x), v;
         switch (fn) {
             case WIDE_SINH: v = W.mul(x, sinhOverX(x2)); break;
             case WIDE_COSH: v = coshSeries(x2); break;
@@ -273,7 +273,7 @@ final class FixedPointHyperbolic {
             return nearZero(fn, neg, x, rounding, ctxnull);
         }
         if (fn == WIDE_ASINH) {
-            lnOfValue(W.add(x, W.sqrt(W.add(W.mul(x, x), one))), s); // ln(|x| + sqrt(x^2 + 1))
+            lnOfValue(W.add(x, W.sqrt(W.add(W.sqr(x), one))), s); // ln(|x| + sqrt(x^2 + 1))
             return roundLog(s, false, neg, rounding, ctxnull);
         }
         // |x - 1|, exactly when q is from -34 to 0

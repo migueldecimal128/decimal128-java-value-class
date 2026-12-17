@@ -227,6 +227,42 @@ final class FixedPointExpLog {
         }
     }
 
+    /// r[ro ..< ro + 2 n] = a * a, as wordsMultiply(r, ro, a, n, a, n) gives it: the products of two
+    /// different words once, doubled, then the squares of the words (the C's words_sqr).
+    static void wordsSquare(long[] r, int ro, long[] a, int n) {
+        for (int i = 0; i < 2 * n; i++) {
+            r[ro + i] = 0;
+        }
+        for (int i = 0; i < n; i++) {
+            long c = 0;
+            long ai = a[i];
+            for (int j = i + 1; j < n; j++) {
+                long aj = a[j];
+                long rij = r[ro + i + j];
+                long hi = multiplyAddHigh(ai, aj, rij, c);
+                r[ro + i + j] = ai * aj + rij + c;
+                c = hi;
+            }
+            r[ro + i + n] = c;
+        }
+        long top = 0, c = 0;
+        for (int i = 0; i < 2 * n; i++) {
+            long w = r[ro + i];
+            r[ro + i] = (w << 1) | top;
+            top = w >>> 63;
+        }
+        for (int i = 0; i < n; i++) {
+            long ai = a[i], sLo = ai * ai, sHi = Math.unsignedMultiplyHigh(ai, ai);
+            long x = r[ro + 2 * i], v = x + sLo + c;
+            c = carryOfSum(x, sLo, v);
+            r[ro + 2 * i] = v;
+            x = r[ro + 2 * i + 1];
+            v = x + sHi + c;
+            c = carryOfSum(x, sHi, v);
+            r[ro + 2 * i + 1] = v;
+        }
+    }
+
     /// r[0 ..< n] = a[0 ..< na] >> s (the C's words_shr).
     static void wordsShiftRight(long[] r, int n, long[] a, int na, int s) {
         int ws = s >> 6;
@@ -386,7 +422,7 @@ final class FixedPointExpLog {
             f3Add(p, FIXED_FACT[n], tmp);
         }
         long[] e = new long[3];
-        f3Multiply(e, s, s);
+        f3Square(e, s);
         f3Multiply(e, e, p);
         f3Add(e, s, e);
         // Last bits of error, all told: e below 2.7, m below 4.5 (2^-192); a below 1.9, and y
@@ -555,7 +591,7 @@ final class FixedPointExpLog {
             f3Sub(p, FIXED_INV[n], tmp);
         }
         long[] l = new long[3];
-        f3Multiply(l, z, z);
+        f3Square(l, z);
         f3Multiply(l, l, p);
         f3Sub(l, z, l);
         addFraction(s, l);

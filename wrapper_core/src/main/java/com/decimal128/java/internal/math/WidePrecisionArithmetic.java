@@ -5,6 +5,7 @@ package com.decimal128.java.internal.math;
 import static com.decimal128.java.internal.math.FixedPointExpLog.p10lo;
 import static com.decimal128.java.internal.math.FixedPointExpLog.wordsMultiply;
 import static com.decimal128.java.internal.math.FixedPointExpLog.wordsNegate;
+import static com.decimal128.java.internal.math.FixedPointExpLog.wordsSquare;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.divide128By64;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.unsignedToDouble;
 
@@ -102,6 +103,13 @@ final class WidePrecisionArithmetic {
         long[] p = new long[2 * bn];
         wordsMultiply(p, 0, a.w(), bn, b.w(), bn);
         return norm(p, 2 * bn, a.e() + b.e(), a.neg() != b.neg());
+    }
+
+    /// a^2, the same as mul(a, a): the exact square, normalized.
+    WideFloat sqr(WideFloat a) {
+        long[] p = new long[2 * bn];
+        wordsSquare(p, 0, a.w(), bn);
+        return norm(p, 2 * bn, 2 * a.e(), false);
     }
 
     WideFloat mulw(WideFloat a, long m) {
@@ -226,7 +234,7 @@ final class WidePrecisionArithmetic {
             if ((n & 1) != 0) {
                 r = mul(r, p);
             }
-            p = mul(p, p);
+            p = sqr(p);
         }
         return (j < 0) ? div(a, r) : mul(a, r);
     }
@@ -239,7 +247,7 @@ final class WidePrecisionArithmetic {
         a = a.withExponent(a.e() & 1);
         WideFloat r = ofDouble(1 / Math.sqrt(toDouble(a)));
         for (int bits = 50; bits < 64 * bn; bits *= 2) {
-            WideFloat t = sub(of(1), mul(a, mul(r, r)));
+            WideFloat t = sub(of(1), mul(a, sqr(r)));
             r = add(r, scale(mul(r, t), -1));
         }
         return scale(mul(a, r), half);
