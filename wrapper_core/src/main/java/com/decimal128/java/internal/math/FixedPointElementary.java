@@ -54,7 +54,8 @@ import com.decimal128.java.internal.primitive.U128;
 // logAny, logNear1, firstDigit, d128bid_log1p, divideByLn2 and divideByLn10
 // (src/bid128_log.c); d128bid_fixed_decimal and d128bid_fixed_round (src/bid_fixed.c).
 // Where c-libbid goes on to its 512-bit series or its wide path, or nudges a short number,
-// these return null and the caller's multiple-precision path decides. 2^x is d128bid_exp2
+// these return null and the caller's multiple-precision path decides, except that the log of
+// 1 + x nudges a tiny x as d128bid_log1p does (d128bid_nudge, src/bid_wide.c). 2^x is d128bid_exp2
 // (src/bid128_exp.c, 7180e91) without its whole numbers, which the caller takes. 2^x - 1,
 // 10^x - 1 and the logs of 1 + x in bases 2 and 10, which c-libbid does not have, are its
 // e^x - 1 on x ln 2 and x ln 10 and its ln(1 + x) divided as its log2 and log10 divide ln x.
@@ -133,6 +134,31 @@ final class FixedPointElementary {
         U128 coeff = fromLoHi_128_64x64(zLo, zHi);
         return finalize_128_ctxnull(neg, e10, coeff, aboveHalf ? RESIDUE_GT_HALF : RESIDUE_LT_HALF, rounding,
                                     ctxnull);
+    }
+
+    /// A result very slightly above (or, when !above, below) c * 10^q in magnitude, by less
+    /// than a tenth of a unit in the 34th digit: d128bid_nudge (decimal128-c-libbid
+    /// src/bid_wide.c).
+    private static Decimal128 fixedNudge(boolean neg, long cLo, long cHi, int q, boolean above, int rounding,
+                                         Context ctxnull) {
+        int pad = 34 - digitLen_int_128(cLo, cHi);
+        for (int k = pad; k > 0; k -= 19) { // c * 10^pad < 10^34, so no step overflows
+            long t = p10lo((k < 19) ? k : 19);
+            long hi = Math.unsignedMultiplyHigh(cLo, t) + cHi * t;
+            cLo *= t;
+            cHi = hi;
+        }
+        q -= pad;
+        if (above) {
+            return roundFixed(neg, cLo, cHi, false, q, rounding, ctxnull);
+        }
+        // 10^33 less a little is 10^34 - 1 tenths and a little
+        if ((cHi == p10hi(33)) && (cLo == p10lo(33))) {
+            cLo = p10lo(34);
+            cHi = p10hi(34);
+            q--;
+        }
+        return roundFixed(neg, cLo - 1, cHi - ((cLo == 0) ? 1 : 0), true, q, rounding, ctxnull);
     }
 
     /// fixedDecimal, then rounded.
@@ -547,8 +573,11 @@ final class FixedPointElementary {
     /// The log of 1 + x in base FIXED_POINT_BASE_*, for a finite nonzero x above -1.
     static Decimal128 fixedPointLogOnePlus(Decimal128 x, int base, int rounding, Context ctxnull) {
         FixedOperand a = fixedOperand(x);
-        if (a.sci() < -35) {
-            return null;
+        if (a.sci() < -35) { // ln(1 + x) is x - x^2 / 2: x nudged; in base 2 or 10 it is not
+            if (base != FIXED_POINT_BASE_E) {
+                return null;
+            }
+            return fixedNudge(a.neg(), a.cLo(), a.cHi(), a.q(), a.neg(), rounding, ctxnull);
         }
         long cLo = a.cLo(), cHi = a.cHi();
         boolean neg = a.neg();
