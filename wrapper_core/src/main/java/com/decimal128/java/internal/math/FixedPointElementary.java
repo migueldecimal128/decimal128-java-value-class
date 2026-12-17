@@ -87,9 +87,10 @@ final class FixedPointElementary {
     /// m / 2^sh (m has n words, at most 9, sh at least 192) as its 34 digits z *
     /// 10^(d - 33), d being the power of ten of the first digit, guessed as guess and
     /// corrected up to three times, and whether the fraction after z is above a half. null
-    /// when the fraction is within 2^-window of 0 or of a half, so that the error might
-    /// change the rounding (the C's fixedDecimal, whose *guess is the returned e10 + 33).
-    private static ExpFixedResult fixedDecimal(long[] m, int n, int sh, int guess, int window) {
+    /// when the fraction is within 2^-window (window at most 256) of 0 or of a half, so that
+    /// an error below that might change the rounding (the C's fixedDecimal, whose *guess is
+    /// the returned e10 + 33).
+    static ExpFixedResult fixedDecimal(long[] m, int n, int sh, int guess, int window) {
         int d = guess;
         long[] p = new long[14];
         long[] o = new long[7]; // 256 fraction bits, then 192 integer bits
@@ -129,17 +130,18 @@ final class FixedPointElementary {
     }
 
     /// z * 10^e10 and a fraction after it that is neither 0 nor a half, rounded.
-    private static Decimal128 roundFixed(boolean neg, long zLo, long zHi, boolean aboveHalf, int e10, int rounding,
+    static Decimal128 roundFixed(boolean neg, long zLo, long zHi, boolean aboveHalf, int e10, int rounding,
                                          Context ctxnull) {
         U128 coeff = fromLoHi_128_64x64(zLo, zHi);
         return finalize_128_ctxnull(neg, e10, coeff, aboveHalf ? RESIDUE_GT_HALF : RESIDUE_LT_HALF, rounding,
                                     ctxnull);
     }
 
-    /// A result very slightly above (or, when !above, below) c * 10^q in magnitude, by less
-    /// than a tenth of a unit in the 34th digit: d128bid_nudge (decimal128-c-libbid
+    /// A result very slightly above (or, when !above, below) c * 10^q in magnitude, c nonzero,
+    /// by less than a tenth of a unit in the 34th digit, rounded (inexact): for an f(x) that
+    /// differs from x, or from 1, by far less than that. d128bid_nudge (decimal128-c-libbid
     /// src/bid_wide.c).
-    private static Decimal128 fixedNudge(boolean neg, long cLo, long cHi, int q, boolean above, int rounding,
+    static Decimal128 fixedNudge(boolean neg, long cLo, long cHi, int q, boolean above, int rounding,
                                          Context ctxnull) {
         int pad = 34 - digitLen_int_128(cLo, cHi);
         for (int k = pad; k > 0; k -= 19) { // c * 10^pad < 10^34, so no step overflows

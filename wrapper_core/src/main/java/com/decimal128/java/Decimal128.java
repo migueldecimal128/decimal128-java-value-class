@@ -77,6 +77,12 @@ import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_exp2m1_tte;
 import static com.decimal128.java.internal.math.D128RSqrt.d128_rSqrt_tte;
 import static com.decimal128.java.internal.math.D128Hypot.d128_hypot_tte;
 import static com.decimal128.java.internal.math.D128Powr.d128_powr_tte;
+import static com.decimal128.java.internal.math.D128Hyperbolic.d128_sinh_tte;
+import static com.decimal128.java.internal.math.D128Hyperbolic.d128_cosh_tte;
+import static com.decimal128.java.internal.math.D128Hyperbolic.d128_tanh_tte;
+import static com.decimal128.java.internal.math.D128Hyperbolic.d128_asinh_tte;
+import static com.decimal128.java.internal.math.D128Hyperbolic.d128_acosh_tte;
+import static com.decimal128.java.internal.math.D128Hyperbolic.d128_atanh_tte;
 import static com.decimal128.java.internal.math.D128Rootn.d128_rootn_tte;
 import static com.decimal128.java.internal.math.D128Pown.d128_pown_tte;
 import static com.decimal128.java.internal.print.D128Print.FORMAT_AUTO;
@@ -830,6 +836,56 @@ public value class Decimal128 {
      */
     public Decimal128 exp2m1() {
         return d128_exp2m1_tte(this);
+    }
+
+    // ----- Hyperbolic -----
+
+    /**
+     * The hyperbolic sine ({@code sinh x}), rounded ties-to-even (IEEE 754 {@code sinh}). Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 sinh() {
+        return d128_sinh_tte(this);
+    }
+
+    /**
+     * The hyperbolic cosine ({@code cosh x}), rounded ties-to-even (IEEE 754 {@code cosh}). Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 cosh() {
+        return d128_cosh_tte(this);
+    }
+
+    /**
+     * The hyperbolic tangent ({@code tanh x}), rounded ties-to-even (IEEE 754 {@code tanh}). Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 tanh() {
+        return d128_tanh_tte(this);
+    }
+
+    /**
+     * The inverse hyperbolic sine ({@code asinh x}), rounded ties-to-even (IEEE 754 {@code asinh}). Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 asinh() {
+        return d128_asinh_tte(this);
+    }
+
+    /**
+     * The inverse hyperbolic cosine ({@code acosh x}); x below 1 yields NaN ({@code INVALID_OPERATION}), rounded ties-to-even (IEEE 754 {@code acosh}). Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 acosh() {
+        return d128_acosh_tte(this);
+    }
+
+    /**
+     * The inverse hyperbolic tangent ({@code atanh x}); |x| above 1 yields NaN ({@code INVALID_OPERATION}) and +-1 an infinity ({@code DIVISION_BY_ZERO}), rounded ties-to-even (IEEE 754 {@code atanh}). Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 atanh() {
+        return d128_atanh_tte(this);
     }
 
     // ----- Power (integer exponent) -----

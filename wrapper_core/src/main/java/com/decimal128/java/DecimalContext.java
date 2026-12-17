@@ -70,6 +70,12 @@ import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_exp2m1_ctx;
 import static com.decimal128.java.internal.math.D128RSqrt.d128_rSqrt_ctx;
 import static com.decimal128.java.internal.math.D128Hypot.d128_hypot_ctx;
 import static com.decimal128.java.internal.math.D128Powr.d128_powr_ctx;
+import static com.decimal128.java.internal.math.D128Hyperbolic.d128_sinh_ctx;
+import static com.decimal128.java.internal.math.D128Hyperbolic.d128_cosh_ctx;
+import static com.decimal128.java.internal.math.D128Hyperbolic.d128_tanh_ctx;
+import static com.decimal128.java.internal.math.D128Hyperbolic.d128_asinh_ctx;
+import static com.decimal128.java.internal.math.D128Hyperbolic.d128_acosh_ctx;
+import static com.decimal128.java.internal.math.D128Hyperbolic.d128_atanh_ctx;
 import static com.decimal128.java.internal.math.D128Pown.d128_pown_ctx;
 import static com.decimal128.java.internal.math.D128Rootn.d128_rootn_ctx;
 import static com.decimal128.java.internal.core.D128ToIntegral.d128_toInt64_rnd_ctxnull;
@@ -314,6 +320,54 @@ public final class DecimalContext {
      */
     public Decimal128 exp2m1(Decimal128 x) {
         return d128_exp2m1_ctx(x, core);
+    }
+
+    /**
+     * {@code sinh x} (IEEE 754 {@code sinh}), flag-tracked through this context. Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 sinh(Decimal128 x) {
+        return d128_sinh_ctx(x, core);
+    }
+
+    /**
+     * {@code cosh x} (IEEE 754 {@code cosh}), flag-tracked through this context. Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 cosh(Decimal128 x) {
+        return d128_cosh_ctx(x, core);
+    }
+
+    /**
+     * {@code tanh x} (IEEE 754 {@code tanh}), flag-tracked through this context. Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 tanh(Decimal128 x) {
+        return d128_tanh_ctx(x, core);
+    }
+
+    /**
+     * {@code asinh x} (IEEE 754 {@code asinh}), flag-tracked through this context. Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 asinh(Decimal128 x) {
+        return d128_asinh_ctx(x, core);
+    }
+
+    /**
+     * {@code acosh x} (IEEE 754 {@code acosh}), flag-tracked through this context. Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 acosh(Decimal128 x) {
+        return d128_acosh_ctx(x, core);
+    }
+
+    /**
+     * {@code atanh x} (IEEE 754 {@code atanh}), flag-tracked through this context. Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 atanh(Decimal128 x) {
+        return d128_atanh_ctx(x, core);
     }
 
     /**

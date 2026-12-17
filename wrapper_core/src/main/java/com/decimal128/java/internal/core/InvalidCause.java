@@ -50,5 +50,6 @@ public final class InvalidCause {
     public static final int QUANTUM_OF_NON_FINITE = 31;
     public static final int DIV_INT_OVERFLOWS_COEFFICIENT = 32; // e.g. 10^34 / 10^-16
     public static final int CONVERT_NON_FINITE_TO_INTEGER = 33;
-    public static final int OTHER = 34;
+    public static final int OUTSIDE_DOMAIN = 34; // e.g. acosh(0.5), atanh(2)
+    public static final int OTHER = 35;
 }

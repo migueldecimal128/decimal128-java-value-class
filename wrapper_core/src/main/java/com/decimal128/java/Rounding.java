@@ -28,6 +28,12 @@ import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_exp2m1_rnd;
 import static com.decimal128.java.internal.math.D128RSqrt.d128_rSqrt_rnd;
 import static com.decimal128.java.internal.math.D128Hypot.d128_hypot_rnd;
 import static com.decimal128.java.internal.math.D128Powr.d128_powr_rnd;
+import static com.decimal128.java.internal.math.D128Hyperbolic.d128_sinh_rnd;
+import static com.decimal128.java.internal.math.D128Hyperbolic.d128_cosh_rnd;
+import static com.decimal128.java.internal.math.D128Hyperbolic.d128_tanh_rnd;
+import static com.decimal128.java.internal.math.D128Hyperbolic.d128_asinh_rnd;
+import static com.decimal128.java.internal.math.D128Hyperbolic.d128_acosh_rnd;
+import static com.decimal128.java.internal.math.D128Hyperbolic.d128_atanh_rnd;
 import static com.decimal128.java.internal.math.D128Pown.d128_pown_rnd;
 import static com.decimal128.java.internal.math.D128Rootn.d128_rootn_rnd;
 import static com.decimal128.java.internal.core.D128ToIntegral.d128_toInt64TiesToAway_ctxnull;
@@ -92,7 +98,8 @@ public enum Rounding {
     // rounding-direction (non-flag) _rnd wrapper form for the whole rounding-bearing
     // family — add/subtract/multiply/divide, quantize, roundToIntegral,
     // convertToInteger, and the §9 math family (sqrt/rSqrt/hypot/fma/square/exp/exp2/
-    // exp10/log/log2/log10/pow/powr/pown/rootn/compound) — so all of those appear here. The flag-tracking forms
+    // exp10/log/log2/log10/pow/powr/pown/rootn/compound/sinh/cosh/tanh/asinh/acosh/atanh) — so all of those
+    // appear here. The flag-tracking forms
     // live on DecimalContext; the bare ties-to-even forms and operators stay on
     // Decimal128. The ops that do not round (remainder, integerDivide, logB, scaleB,
     // stripTrailingZeros, min/max, comparePartial) are bare + context only.
@@ -251,6 +258,48 @@ public enum Rounding {
      */
     public Decimal128 exp2m1(Decimal128 x) {
         return d128_exp2m1_rnd(x, code);
+    }
+
+    /**
+     * {@code sinh x} (IEEE 754 {@code sinh}), rounded in this direction. Correctly rounded in every rounding direction.
+     */
+    public Decimal128 sinh(Decimal128 x) {
+        return d128_sinh_rnd(x, code);
+    }
+
+    /**
+     * {@code cosh x} (IEEE 754 {@code cosh}), rounded in this direction. Correctly rounded in every rounding direction.
+     */
+    public Decimal128 cosh(Decimal128 x) {
+        return d128_cosh_rnd(x, code);
+    }
+
+    /**
+     * {@code tanh x} (IEEE 754 {@code tanh}), rounded in this direction. Correctly rounded in every rounding direction.
+     */
+    public Decimal128 tanh(Decimal128 x) {
+        return d128_tanh_rnd(x, code);
+    }
+
+    /**
+     * {@code asinh x} (IEEE 754 {@code asinh}), rounded in this direction. Correctly rounded in every rounding direction.
+     */
+    public Decimal128 asinh(Decimal128 x) {
+        return d128_asinh_rnd(x, code);
+    }
+
+    /**
+     * {@code acosh x} (IEEE 754 {@code acosh}), rounded in this direction. Correctly rounded in every rounding direction.
+     */
+    public Decimal128 acosh(Decimal128 x) {
+        return d128_acosh_rnd(x, code);
+    }
+
+    /**
+     * {@code atanh x} (IEEE 754 {@code atanh}), rounded in this direction. Correctly rounded in every rounding direction.
+     */
+    public Decimal128 atanh(Decimal128 x) {
+        return d128_atanh_rnd(x, code);
     }
 
     /**
