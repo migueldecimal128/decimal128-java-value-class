@@ -76,6 +76,20 @@ import static com.decimal128.java.internal.math.D128Hyperbolic.d128_tanh_ctx;
 import static com.decimal128.java.internal.math.D128Hyperbolic.d128_asinh_ctx;
 import static com.decimal128.java.internal.math.D128Hyperbolic.d128_acosh_ctx;
 import static com.decimal128.java.internal.math.D128Hyperbolic.d128_atanh_ctx;
+import static com.decimal128.java.internal.math.D128Trig.d128_sin_ctx;
+import static com.decimal128.java.internal.math.D128Trig.d128_cos_ctx;
+import static com.decimal128.java.internal.math.D128Trig.d128_tan_ctx;
+import static com.decimal128.java.internal.math.D128TrigPi.d128_sinPi_ctx;
+import static com.decimal128.java.internal.math.D128TrigPi.d128_cosPi_ctx;
+import static com.decimal128.java.internal.math.D128TrigPi.d128_tanPi_ctx;
+import static com.decimal128.java.internal.math.D128InverseTrig.d128_asin_ctx;
+import static com.decimal128.java.internal.math.D128InverseTrig.d128_acos_ctx;
+import static com.decimal128.java.internal.math.D128InverseTrig.d128_atan_ctx;
+import static com.decimal128.java.internal.math.D128InverseTrig.d128_atan2_ctx;
+import static com.decimal128.java.internal.math.D128InverseTrig.d128_asinPi_ctx;
+import static com.decimal128.java.internal.math.D128InverseTrig.d128_acosPi_ctx;
+import static com.decimal128.java.internal.math.D128InverseTrig.d128_atanPi_ctx;
+import static com.decimal128.java.internal.math.D128InverseTrig.d128_atan2Pi_ctx;
 import static com.decimal128.java.internal.math.D128Pown.d128_pown_ctx;
 import static com.decimal128.java.internal.math.D128Rootn.d128_rootn_ctx;
 import static com.decimal128.java.internal.core.D128ToIntegral.d128_toInt64_rnd_ctxnull;
@@ -368,6 +382,118 @@ public final class DecimalContext {
      */
     public Decimal128 atanh(Decimal128 x) {
         return d128_atanh_ctx(x, core);
+    }
+
+    /**
+     * {@code sin x} (IEEE 754 {@code sin}), flag-tracked through this context. Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 sin(Decimal128 x) {
+        return d128_sin_ctx(x, core);
+    }
+
+    /**
+     * {@code cos x} (IEEE 754 {@code cos}), flag-tracked through this context. Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 cos(Decimal128 x) {
+        return d128_cos_ctx(x, core);
+    }
+
+    /**
+     * {@code tan x} (IEEE 754 {@code tan}), flag-tracked through this context. Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 tan(Decimal128 x) {
+        return d128_tan_ctx(x, core);
+    }
+
+    /**
+     * {@code sin pi x} (IEEE 754 {@code sinPi}), flag-tracked through this context. Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 sinPi(Decimal128 x) {
+        return d128_sinPi_ctx(x, core);
+    }
+
+    /**
+     * {@code cos pi x} (IEEE 754 {@code cosPi}), flag-tracked through this context. Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 cosPi(Decimal128 x) {
+        return d128_cosPi_ctx(x, core);
+    }
+
+    /**
+     * {@code tan pi x} (IEEE 754 {@code tanPi}), flag-tracked through this context. Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 tanPi(Decimal128 x) {
+        return d128_tanPi_ctx(x, core);
+    }
+
+    /**
+     * {@code asin x} (IEEE 754 {@code asin}), flag-tracked through this context. Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 asin(Decimal128 x) {
+        return d128_asin_ctx(x, core);
+    }
+
+    /**
+     * {@code acos x} (IEEE 754 {@code acos}), flag-tracked through this context. Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 acos(Decimal128 x) {
+        return d128_acos_ctx(x, core);
+    }
+
+    /**
+     * {@code atan x} (IEEE 754 {@code atan}), flag-tracked through this context. Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 atan(Decimal128 x) {
+        return d128_atan_ctx(x, core);
+    }
+
+    /**
+     * {@code atan2(y, x)} (IEEE 754 {@code atan2}), flag-tracked through this context. Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 atan2(Decimal128 y, Decimal128 x) {
+        return d128_atan2_ctx(y, x, core);
+    }
+
+    /**
+     * {@code asin(x) / pi} (IEEE 754 {@code asinPi}), flag-tracked through this context. Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 asinPi(Decimal128 x) {
+        return d128_asinPi_ctx(x, core);
+    }
+
+    /**
+     * {@code acos(x) / pi} (IEEE 754 {@code acosPi}), flag-tracked through this context. Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 acosPi(Decimal128 x) {
+        return d128_acosPi_ctx(x, core);
+    }
+
+    /**
+     * {@code atan(x) / pi} (IEEE 754 {@code atanPi}), flag-tracked through this context. Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 atanPi(Decimal128 x) {
+        return d128_atanPi_ctx(x, core);
+    }
+
+    /**
+     * {@code atan2(y, x) / pi} (IEEE 754 {@code atan2Pi}), flag-tracked through this context. Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 atan2Pi(Decimal128 y, Decimal128 x) {
+        return d128_atan2Pi_ctx(y, x, core);
     }
 
     /**

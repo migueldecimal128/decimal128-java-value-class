@@ -83,6 +83,20 @@ import static com.decimal128.java.internal.math.D128Hyperbolic.d128_tanh_tte;
 import static com.decimal128.java.internal.math.D128Hyperbolic.d128_asinh_tte;
 import static com.decimal128.java.internal.math.D128Hyperbolic.d128_acosh_tte;
 import static com.decimal128.java.internal.math.D128Hyperbolic.d128_atanh_tte;
+import static com.decimal128.java.internal.math.D128Trig.d128_sin_tte;
+import static com.decimal128.java.internal.math.D128Trig.d128_cos_tte;
+import static com.decimal128.java.internal.math.D128Trig.d128_tan_tte;
+import static com.decimal128.java.internal.math.D128TrigPi.d128_sinPi_tte;
+import static com.decimal128.java.internal.math.D128TrigPi.d128_cosPi_tte;
+import static com.decimal128.java.internal.math.D128TrigPi.d128_tanPi_tte;
+import static com.decimal128.java.internal.math.D128InverseTrig.d128_asin_tte;
+import static com.decimal128.java.internal.math.D128InverseTrig.d128_acos_tte;
+import static com.decimal128.java.internal.math.D128InverseTrig.d128_atan_tte;
+import static com.decimal128.java.internal.math.D128InverseTrig.d128_atan2_tte;
+import static com.decimal128.java.internal.math.D128InverseTrig.d128_asinPi_tte;
+import static com.decimal128.java.internal.math.D128InverseTrig.d128_acosPi_tte;
+import static com.decimal128.java.internal.math.D128InverseTrig.d128_atanPi_tte;
+import static com.decimal128.java.internal.math.D128InverseTrig.d128_atan2Pi_tte;
 import static com.decimal128.java.internal.math.D128Rootn.d128_rootn_tte;
 import static com.decimal128.java.internal.math.D128Pown.d128_pown_tte;
 import static com.decimal128.java.internal.print.D128Print.FORMAT_AUTO;
@@ -886,6 +900,122 @@ public value class Decimal128 {
      */
     public Decimal128 atanh() {
         return d128_atanh_tte(this);
+    }
+
+    // ----- Trigonometric -----
+
+    /**
+     * The sine ({@code sin x}, x in radians); an infinity yields NaN ({@code INVALID_OPERATION}), rounded ties-to-even (IEEE 754 {@code sin}). Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 sin() {
+        return d128_sin_tte(this);
+    }
+
+    /**
+     * The cosine ({@code cos x}, x in radians); an infinity yields NaN ({@code INVALID_OPERATION}), rounded ties-to-even (IEEE 754 {@code cos}). Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 cos() {
+        return d128_cos_tte(this);
+    }
+
+    /**
+     * The tangent ({@code tan x}, x in radians); an infinity yields NaN ({@code INVALID_OPERATION}), rounded ties-to-even (IEEE 754 {@code tan}). Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 tan() {
+        return d128_tan_tte(this);
+    }
+
+    /**
+     * The sine of pi times x ({@code sin pi x}, x in half-revolutions); an infinity yields NaN ({@code INVALID_OPERATION}), rounded ties-to-even (IEEE 754 {@code sinPi}). Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 sinPi() {
+        return d128_sinPi_tte(this);
+    }
+
+    /**
+     * The cosine of pi times x ({@code cos pi x}, x in half-revolutions); an infinity yields NaN ({@code INVALID_OPERATION}), rounded ties-to-even (IEEE 754 {@code cosPi}). Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 cosPi() {
+        return d128_cosPi_tte(this);
+    }
+
+    /**
+     * The tangent of pi times x ({@code tan pi x}, x in half-revolutions); an infinity yields NaN ({@code INVALID_OPERATION}) and an odd multiple of 1/2 an infinity ({@code DIVISION_BY_ZERO}), rounded ties-to-even (IEEE 754 {@code tanPi}). Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 tanPi() {
+        return d128_tanPi_tte(this);
+    }
+
+    /**
+     * The arcsine in radians ({@code asin x}); |x| above 1 yields NaN ({@code INVALID_OPERATION}), rounded ties-to-even (IEEE 754 {@code asin}). Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 asin() {
+        return d128_asin_tte(this);
+    }
+
+    /**
+     * The arccosine in radians ({@code acos x}); |x| above 1 yields NaN ({@code INVALID_OPERATION}), rounded ties-to-even (IEEE 754 {@code acos}). Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 acos() {
+        return d128_acos_tte(this);
+    }
+
+    /**
+     * The arctangent in radians ({@code atan x}), rounded ties-to-even (IEEE 754 {@code atan}). Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 atan() {
+        return d128_atan_tte(this);
+    }
+
+    /**
+     * The angle in radians of the point (x, y) ({@code atan2(y, x)}, y first), rounded ties-to-even (IEEE 754 {@code atan2}). Correctly rounded in every rounding
+     * direction.
+     */
+    public static Decimal128 atan2(Decimal128 y, Decimal128 x) {
+        // Static -- matching Math.atan2(y, x).
+        return d128_atan2_tte(y, x);
+    }
+
+    /**
+     * The arcsine in half-revolutions ({@code asin(x) / pi}); |x| above 1 yields NaN ({@code INVALID_OPERATION}), rounded ties-to-even (IEEE 754 {@code asinPi}). Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 asinPi() {
+        return d128_asinPi_tte(this);
+    }
+
+    /**
+     * The arccosine in half-revolutions ({@code acos(x) / pi}); |x| above 1 yields NaN ({@code INVALID_OPERATION}), rounded ties-to-even (IEEE 754 {@code acosPi}). Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 acosPi() {
+        return d128_acosPi_tte(this);
+    }
+
+    /**
+     * The arctangent in half-revolutions ({@code atan(x) / pi}), rounded ties-to-even (IEEE 754 {@code atanPi}). Correctly rounded in every rounding
+     * direction.
+     */
+    public Decimal128 atanPi() {
+        return d128_atanPi_tte(this);
+    }
+
+    /**
+     * The angle in half-revolutions of the point (x, y) ({@code atan2(y, x) / pi}, y first), rounded ties-to-even (IEEE 754 {@code atan2Pi}). Correctly rounded in every rounding
+     * direction.
+     */
+    public static Decimal128 atan2Pi(Decimal128 y, Decimal128 x) {
+        // Static -- matching Math.atan2(y, x).
+        return d128_atan2Pi_tte(y, x);
     }
 
     // ----- Power (integer exponent) -----

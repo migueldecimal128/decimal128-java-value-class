@@ -34,6 +34,20 @@ import static com.decimal128.java.internal.math.D128Hyperbolic.d128_tanh_rnd;
 import static com.decimal128.java.internal.math.D128Hyperbolic.d128_asinh_rnd;
 import static com.decimal128.java.internal.math.D128Hyperbolic.d128_acosh_rnd;
 import static com.decimal128.java.internal.math.D128Hyperbolic.d128_atanh_rnd;
+import static com.decimal128.java.internal.math.D128Trig.d128_sin_rnd;
+import static com.decimal128.java.internal.math.D128Trig.d128_cos_rnd;
+import static com.decimal128.java.internal.math.D128Trig.d128_tan_rnd;
+import static com.decimal128.java.internal.math.D128TrigPi.d128_sinPi_rnd;
+import static com.decimal128.java.internal.math.D128TrigPi.d128_cosPi_rnd;
+import static com.decimal128.java.internal.math.D128TrigPi.d128_tanPi_rnd;
+import static com.decimal128.java.internal.math.D128InverseTrig.d128_asin_rnd;
+import static com.decimal128.java.internal.math.D128InverseTrig.d128_acos_rnd;
+import static com.decimal128.java.internal.math.D128InverseTrig.d128_atan_rnd;
+import static com.decimal128.java.internal.math.D128InverseTrig.d128_atan2_rnd;
+import static com.decimal128.java.internal.math.D128InverseTrig.d128_asinPi_rnd;
+import static com.decimal128.java.internal.math.D128InverseTrig.d128_acosPi_rnd;
+import static com.decimal128.java.internal.math.D128InverseTrig.d128_atanPi_rnd;
+import static com.decimal128.java.internal.math.D128InverseTrig.d128_atan2Pi_rnd;
 import static com.decimal128.java.internal.math.D128Pown.d128_pown_rnd;
 import static com.decimal128.java.internal.math.D128Rootn.d128_rootn_rnd;
 import static com.decimal128.java.internal.core.D128ToIntegral.d128_toInt64TiesToAway_ctxnull;
@@ -98,8 +112,8 @@ public enum Rounding {
     // rounding-direction (non-flag) _rnd wrapper form for the whole rounding-bearing
     // family — add/subtract/multiply/divide, quantize, roundToIntegral,
     // convertToInteger, and the §9 math family (sqrt/rSqrt/hypot/fma/square/exp/exp2/
-    // exp10/log/log2/log10/pow/powr/pown/rootn/compound/sinh/cosh/tanh/asinh/acosh/atanh) — so all of those
-    // appear here. The flag-tracking forms
+    // exp10/log/log2/log10/pow/powr/pown/rootn/compound/sinh/cosh/tanh/asinh/acosh/atanh/sin/cos/tan/
+    // sinPi/cosPi/tanPi/asin/acos/atan/atan2/asinPi/acosPi/atanPi/atan2Pi) — so all of those appear here. The flag-tracking forms
     // live on DecimalContext; the bare ties-to-even forms and operators stay on
     // Decimal128. The ops that do not round (remainder, integerDivide, logB, scaleB,
     // stripTrailingZeros, min/max, comparePartial) are bare + context only.
@@ -300,6 +314,104 @@ public enum Rounding {
      */
     public Decimal128 atanh(Decimal128 x) {
         return d128_atanh_rnd(x, code);
+    }
+
+    /**
+     * {@code sin x} (IEEE 754 {@code sin}), rounded in this direction. Correctly rounded in every rounding direction.
+     */
+    public Decimal128 sin(Decimal128 x) {
+        return d128_sin_rnd(x, code);
+    }
+
+    /**
+     * {@code cos x} (IEEE 754 {@code cos}), rounded in this direction. Correctly rounded in every rounding direction.
+     */
+    public Decimal128 cos(Decimal128 x) {
+        return d128_cos_rnd(x, code);
+    }
+
+    /**
+     * {@code tan x} (IEEE 754 {@code tan}), rounded in this direction. Correctly rounded in every rounding direction.
+     */
+    public Decimal128 tan(Decimal128 x) {
+        return d128_tan_rnd(x, code);
+    }
+
+    /**
+     * {@code sin pi x} (IEEE 754 {@code sinPi}), rounded in this direction. Correctly rounded in every rounding direction.
+     */
+    public Decimal128 sinPi(Decimal128 x) {
+        return d128_sinPi_rnd(x, code);
+    }
+
+    /**
+     * {@code cos pi x} (IEEE 754 {@code cosPi}), rounded in this direction. Correctly rounded in every rounding direction.
+     */
+    public Decimal128 cosPi(Decimal128 x) {
+        return d128_cosPi_rnd(x, code);
+    }
+
+    /**
+     * {@code tan pi x} (IEEE 754 {@code tanPi}), rounded in this direction. Correctly rounded in every rounding direction.
+     */
+    public Decimal128 tanPi(Decimal128 x) {
+        return d128_tanPi_rnd(x, code);
+    }
+
+    /**
+     * {@code asin x} (IEEE 754 {@code asin}), rounded in this direction. Correctly rounded in every rounding direction.
+     */
+    public Decimal128 asin(Decimal128 x) {
+        return d128_asin_rnd(x, code);
+    }
+
+    /**
+     * {@code acos x} (IEEE 754 {@code acos}), rounded in this direction. Correctly rounded in every rounding direction.
+     */
+    public Decimal128 acos(Decimal128 x) {
+        return d128_acos_rnd(x, code);
+    }
+
+    /**
+     * {@code atan x} (IEEE 754 {@code atan}), rounded in this direction. Correctly rounded in every rounding direction.
+     */
+    public Decimal128 atan(Decimal128 x) {
+        return d128_atan_rnd(x, code);
+    }
+
+    /**
+     * {@code atan2(y, x)} (IEEE 754 {@code atan2}), rounded in this direction. Correctly rounded in every rounding direction.
+     */
+    public Decimal128 atan2(Decimal128 y, Decimal128 x) {
+        return d128_atan2_rnd(y, x, code);
+    }
+
+    /**
+     * {@code asin(x) / pi} (IEEE 754 {@code asinPi}), rounded in this direction. Correctly rounded in every rounding direction.
+     */
+    public Decimal128 asinPi(Decimal128 x) {
+        return d128_asinPi_rnd(x, code);
+    }
+
+    /**
+     * {@code acos(x) / pi} (IEEE 754 {@code acosPi}), rounded in this direction. Correctly rounded in every rounding direction.
+     */
+    public Decimal128 acosPi(Decimal128 x) {
+        return d128_acosPi_rnd(x, code);
+    }
+
+    /**
+     * {@code atan(x) / pi} (IEEE 754 {@code atanPi}), rounded in this direction. Correctly rounded in every rounding direction.
+     */
+    public Decimal128 atanPi(Decimal128 x) {
+        return d128_atanPi_rnd(x, code);
+    }
+
+    /**
+     * {@code atan2(y, x) / pi} (IEEE 754 {@code atan2Pi}), rounded in this direction. Correctly rounded in every rounding direction.
+     */
+    public Decimal128 atan2Pi(Decimal128 y, Decimal128 x) {
+        return d128_atan2Pi_rnd(y, x, code);
     }
 
     /**

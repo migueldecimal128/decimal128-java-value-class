@@ -152,6 +152,33 @@ final class FixedPointExpLog {
         r[2] = w2;
     }
 
+    /// r = the high 192 bits of a * a (the C's f3_sqr): the products of two different words,
+    /// doubled, and the squares of the words.
+    static void f3Square(long[] r, long[] a) {
+        long a0 = a[0], a1 = a[1], a2 = a[2];
+        long c1 = a0 * a1, h = Math.unsignedMultiplyHigh(a0, a1);
+        long c2 = a0 * a2 + h;
+        h = multiplyAddHigh(a0, a2, h, 0);
+        long c3 = a1 * a2 + h, c4 = multiplyAddHigh(a1, a2, h, 0);
+        long s0Hi = Math.unsignedMultiplyHigh(a0, a0);
+        long s1Lo = a1 * a1, s1Hi = Math.unsignedMultiplyHigh(a1, a1);
+        long s2Lo = a2 * a2, s2Hi = Math.unsignedMultiplyHigh(a2, a2);
+        long x = c1 << 1, low = x + s0Hi;
+        long c = carryOfSum(x, s0Hi, low);
+        x = (c2 << 1) | (c1 >>> 63);
+        low = x + s1Lo + c;
+        c = carryOfSum(x, s1Lo, low);
+        x = (c3 << 1) | (c2 >>> 63);
+        long r0 = x + s1Hi + c;
+        c = carryOfSum(x, s1Hi, r0);
+        x = (c4 << 1) | (c3 >>> 63);
+        long r1 = x + s2Lo + c;
+        c = carryOfSum(x, s2Lo, r1);
+        r[0] = r0;
+        r[1] = r1;
+        r[2] = s2Hi + (c4 >>> 63) + c;
+    }
+
     /// The high 128 bits of the 128-bit a * b, into out {low, high} (the C's mulhi128).
     private static void multiplyHigh128(long[] out, long aLo, long aHi, long bLo, long bHi) {
         long xLo = aLo * bHi, xHi = Math.unsignedMultiplyHigh(aLo, bHi);
