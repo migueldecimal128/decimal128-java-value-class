@@ -25,6 +25,7 @@ import static com.decimal128.java.internal.core.U256Sqrt.isqrtFloor;
 import static com.decimal128.java.internal.math.FixedPointExpLog.p10lo;
 import static com.decimal128.java.internal.math.FixedPointExpLog.pow10Words;
 import static com.decimal128.java.internal.math.FixedPointExpLog.wordsMultiply;
+import static com.decimal128.java.internal.math.FixedPointExpLog.wordsSquare;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.WORD_STRING_MAX_WORDS;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.divide128By64;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.divideWordStrings;
@@ -150,7 +151,7 @@ public final class D128RSqrt {
         // rem = R - s^2, at most 2s
         long[] sq = new long[8], rem = new long[4];
         long b = 0;
-        wordsMultiply(sq, 0, s, 4, s, 4);
+        wordsSquare(sq, 0, s, 4);
         for (int i = 0; i < 4; i++) {
             long v = r[i] - sq[i] - b;
             b = borrowOut(r[i], sq[i], v);

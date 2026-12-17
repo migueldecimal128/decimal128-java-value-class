@@ -26,6 +26,7 @@ import static com.decimal128.java.internal.math.FixedPointExpLog.p10lo;
 import static com.decimal128.java.internal.math.FixedPointExpLog.pow10Words;
 import static com.decimal128.java.internal.math.FixedPointExpLog.wordsMultiply;
 import static com.decimal128.java.internal.math.FixedPointExpLog.wordsShiftRight;
+import static com.decimal128.java.internal.math.FixedPointExpLog.wordsSquare;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.divide128By64;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.unsignedToDouble;
 import static com.decimal128.java.internal.primitive.CalcBitLenDigitLen.digitLen_int_128;
@@ -180,7 +181,7 @@ public final class D128Hypot {
         long[] p = new long[6];
         long[] e = new long[6];
         for (;;) { // r is right, or off by one
-            wordsMultiply(p, 0, r, 3, r, 3);
+            wordsSquare(p, 0, r, 3);
             long b = 0, any = 0;
             for (int i = 0; i < 6; i++) {
                 b = subtractWithBorrow(b, n[i], p[i], e, i);
@@ -256,8 +257,8 @@ public final class D128Hypot {
         long c = 0;
         timesPow10(u, aLo, aHi, qa - e);
         timesPow10(v, bLo, bHi, qb - e);
-        wordsMultiply(p, 0, u, 3, u, 3);
-        wordsMultiply(s, 0, v, 3, v, 3);
+        wordsSquare(p, 0, u, 3);
+        wordsSquare(s, 0, v, 3);
         for (int i = 0; i < 6; i++) {
             c = addWithCarry(c, p[i], s[i], s, i);
         }
