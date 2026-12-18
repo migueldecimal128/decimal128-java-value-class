@@ -726,11 +726,13 @@ final class WrapperRosetta {
         // Formatting. The operand decode (parseOrNaN) already rounds an over-precision
         // literal and raises its flags into `ctx`, so these check flags too.
         if (op == CanonicalOp.d128_toString || op == CanonicalOp.d128_toEngString
-                || op == CanonicalOp.d128_toExpString || op == CanonicalOp.d128_toRawString) {
+                || op == CanonicalOp.d128_toExpString || op == CanonicalOp.d128_toRawString
+                || op == CanonicalOp.d128_toIntelLibbidString) {
             DecimalStyle style = switch (op) {
                 case d128_toEngString -> DecimalStyle.ENGINEERING;
                 case d128_toExpString -> DecimalStyle.EXPONENTIAL;
                 case d128_toRawString -> DecimalStyle.COEFFICIENT_EXPONENT;
+                case d128_toIntelLibbidString -> DecimalStyle.INTEL_LIBBID;
                 default -> DecimalStyle.AUTOMATIC;
             };
             return un(tc, ctx, true, style, x -> x);
@@ -772,7 +774,8 @@ final class WrapperRosetta {
 
     private static boolean isFormatOp(CanonicalOp op) {
         return op == CanonicalOp.d128_toString || op == CanonicalOp.d128_toEngString
-                || op == CanonicalOp.d128_toExpString || op == CanonicalOp.d128_toRawString;
+                || op == CanonicalOp.d128_toExpString || op == CanonicalOp.d128_toRawString
+                || op == CanonicalOp.d128_toIntelLibbidString;
     }
 
     /// The case's operands decoded as the dispatch decodes Intel operands

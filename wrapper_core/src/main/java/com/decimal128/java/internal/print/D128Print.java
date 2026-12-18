@@ -37,7 +37,8 @@ import com.decimal128.java.internal.primitive.U128;
 // are the canonical package-boundary values, consistent with the Int-only Core
 // boundary: FORMAT_AUTO, the GDAS to-scientific form (plain when the exponent is <= 0
 // and the adjusted exponent is >= -6, scientific otherwise); FORMAT_EXPONENTIAL;
-// FORMAT_ENGINEERING; and FORMAT_COEFFICIENT_QEXP, the raw coefficient and qExp.
+// FORMAT_ENGINEERING; FORMAT_COEFFICIENT_QEXP, the raw coefficient and qExp; and
+// FORMAT_INTEL_LIBBID, the text of Intel libbid's bid128_to_string.
 public final class D128Print {
 
     private D128Print() {
@@ -47,6 +48,8 @@ public final class D128Print {
     public static final int FORMAT_EXPONENTIAL = 1;
     public static final int FORMAT_ENGINEERING = 2;
     public static final int FORMAT_COEFFICIENT_QEXP = 3;
+    // bid128_to_string's text: +123E-2, +Inf, +NaN, +SNaN
+    public static final int FORMAT_INTEL_LIBBID = 4;
 
     // Renders `x` as text in `formatStyle`, one of the `FORMAT_*` styles.
     public static String d128_format(Decimal128 x, int formatStyle) {
@@ -60,12 +63,20 @@ public final class D128Print {
         if (d128_isFIN(x)) {
             return toFiniteString(d128_signFlag(x), d128_qExp(x), d128_u128(x), formatStyle, ascii);
         }
+        if (formatStyle == FORMAT_INTEL_LIBBID) {
+            return toIntelLibbidNonFinite(x);
+        }
         return toNonFiniteString(x, ascii);
     }
 
     // Canonical GDAS specials. Layout: [Inf+, Inf-, NaN+, NaN-, sNaN+, sNaN-]
     private static final String[] SPECIAL_VALUE_STRINGS = {
         "Infinity", "-Infinity", "NaN", "-NaN", "sNaN", "-sNaN",
+    };
+
+    // FORMAT_INTEL_LIBBID's non-finite values: a sign always, and no payload.
+    private static final String[] INTEL_LIBBID_SPECIAL_STRINGS = {
+        "+Inf", "-Inf", "+NaN", "-NaN", "+SNaN", "-SNaN",
     };
 
     private static String toNonFiniteString(Decimal128 x, AsciiBuffer ascii) {
@@ -110,6 +121,9 @@ public final class D128Print {
         int eExp = qExp + ((digitLen == 0) ? 0 : digitLen - 1);
         if (formatStyle == FORMAT_COEFFICIENT_QEXP) {
             return toCoefficientQExpString(sign, qExp, u128, digitLen, ascii);
+        }
+        if (formatStyle == FORMAT_INTEL_LIBBID) {
+            return toIntelLibbidString(sign, qExp, u128, digitLen, ascii);
         }
         if (formatStyle != FORMAT_EXPONENTIAL) {
             if (qExp == 0) {
@@ -314,5 +328,20 @@ public final class D128Print {
         final int totalLenFinal = totalLen;
         verify("", () -> iFinal == totalLenFinal);
         return ascii.str(totalLen);
+    }
+
+    // FORMAT_INTEL_LIBBID, the text of Intel libbid's bid128_to_string: the coefficient and
+    // qExp form with a sign always, + or -.
+    private static String toIntelLibbidString(boolean sign, int qExp, U128 u128, int digitLen, AsciiBuffer ascii) {
+        String signText = (sign) ? "-" : "+";
+        return signText + toCoefficientQExpString(false, qExp, u128, digitLen, ascii);
+    }
+
+    // FORMAT_INTEL_LIBBID's infinities and NaNs: +Inf, -Inf, +NaN, -NaN, +SNaN, -SNaN. A NaN's
+    // payload is not shown, as bid128_to_string does not show it.
+    private static String toIntelLibbidNonFinite(Decimal128 x) {
+        int signBit = d128_signBit(x);
+        int index = (d128_isINF(x)) ? 0 : ((d128_isNotSNAN(x)) ? 2 : 4);
+        return INTEL_LIBBID_SPECIAL_STRINGS[index + signBit];
     }
 }

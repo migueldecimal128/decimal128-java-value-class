@@ -87,6 +87,7 @@ import static com.decimal128.java.internal.core.D128NonComputational.d128_copySi
 import static com.decimal128.java.internal.core.D128NonComputational.d128_negate;
 import static com.decimal128.java.internal.print.D128Print.FORMAT_AUTO;
 import static com.decimal128.java.internal.print.D128Print.FORMAT_COEFFICIENT_QEXP;
+import static com.decimal128.java.internal.print.D128Print.FORMAT_INTEL_LIBBID;
 import static com.decimal128.java.internal.print.D128Print.FORMAT_ENGINEERING;
 import static com.decimal128.java.internal.print.D128Print.FORMAT_EXPONENTIAL;
 import static com.decimal128.java.internal.print.D128Print.d128_format;
@@ -570,6 +571,7 @@ final class RosettaDispatch {
             case d128_toEngString -> strResult(tc, d128_format(op(tc, ctx, 0), FORMAT_ENGINEERING));
             case d128_toExpString -> strResult(tc, d128_format(op(tc, ctx, 0), FORMAT_EXPONENTIAL));
             case d128_toRawString -> strResult(tc, d128_format(op(tc, ctx, 0), FORMAT_COEFFICIENT_QEXP));
+            case d128_toIntelLibbidString -> strResult(tc, d128_format(op(tc, ctx, 0), FORMAT_INTEL_LIBBID));
 
             // sameQuantum → Bool
             case d128_sameQuantum -> boolResult(tc, d128_isSameQuantum(op(tc, ctx, 0), op(tc, ctx, 1)));
