@@ -15,6 +15,8 @@ import static com.decimal128.java.internal.primitive.PrimitiveTables.pow10_128_d
 import static com.decimal128.java.internal.primitive.Residue.RESIDUE_EXACT;
 import static com.decimal128.java.internal.primitive.Residue.RESIDUE_LT_HALF;
 import static com.decimal128.java.internal.primitive.U128Arith.fromLoHi_128_64x64;
+import static com.decimal128.java.internal.primitive.DivPow10WordReciprocal.udiv128Pow10;
+import static com.decimal128.java.internal.primitive.ReciprocalDivMG.vReciprocal_64_64_mgNewton;
 
 import com.decimal128.java.Decimal128;
 import com.decimal128.java.internal.core.Context;
@@ -655,6 +657,37 @@ final class MultiPrecisionElementary {
         return (qh << 32) | Long.divideUnsigned(t, d);
     }
 
+    /// divideFloatByPowerOfTen (the C's divideFloatByPowerOfTen) is divideFloatByWord(a, n,
+    /// x, 10^k), k from 0 to 19, with reciprocal multiplies in place of the divides: the same
+    /// quotient words.
+    private static MultiWordFloat divideFloatByPowerOfTen(WordArena a, int n, MultiWordFloat x, int k) {
+        if (x.wordCount == 0) {
+            return MULTI_WORD_FLOAT_ZERO;
+        }
+        int r = arenaTakeWords(a, n);
+        long[] ra = a.taken;
+        int m = arenaCurrentMark(a);
+        int kw = Math.max(n - x.wordCount, 0) + 1;
+        int lq = x.wordCount + kw;
+        int q = arenaTakeWords(a, lq);
+        long[] qa = a.taken;
+        long w = pow10_64(k), rem = 0;
+        for (int i = x.wordCount - 1; i >= 0; i--) {
+            long xi = x.word(i);
+            long qi = udiv128Pow10(rem, xi, k);
+            rem = remainderOfDivision(xi, qi, w);
+            qa[q + i + kw] = qi;
+        }
+        for (int i = kw - 1; i >= 0; i--) {
+            long qi = udiv128Pow10(rem, 0, k);
+            rem = remainderOfDivision(0, qi, w);
+            qa[q + i] = qi;
+        }
+        MultiWordFloat z = normalizeIntoWords(ra, r, n, qa, q, lq, x.binaryExponent - 64 * kw, x.negative);
+        arenaReleaseToMark(a, m);
+        return z;
+    }
+
     /// divideFloatByWord is Go's mpDivWord.
     private static MultiWordFloat divideFloatByWord(WordArena a, int n, MultiWordFloat x, long w) {
         if (x.wordCount == 0) {
@@ -824,8 +857,9 @@ final class MultiPrecisionElementary {
     }
 
     /// wordReciprocal (Go's reciprocal) returns floor((2^128-1)/d) - 2^64 for d with its top bit set.
+    /// As in C: by Moller and Granlund's table seed and Newton steps, without the 128/64 divide.
     private static long wordReciprocal(long d) {
-        return divide128By64(~d, ~0L, d);
+        return vReciprocal_64_64_mgNewton(d);
     }
 
     /// divideByReciprocal (Go's divRecip) returns the quotient of hi*2^64 + lo by d, whose
@@ -1386,7 +1420,7 @@ final class MultiPrecisionElementary {
         int m0 = arenaCurrentMark(a);
         if (u < 20) {
             if (e < 0) {
-                return arenaReleaseKeeping(a, m0, divideFloatByWord(a, n, floatFromWord(a, n, 1), pow10_64((int) u)));
+                return arenaReleaseKeeping(a, m0, divideFloatByPowerOfTen(a, n, floatFromWord(a, n, 1), (int) u));
             }
             return floatFromWord(a, n, pow10_64((int) u));
         }
@@ -1472,7 +1506,7 @@ final class MultiPrecisionElementary {
         if (e > 0 && e < 20) {
             v = multiplyFloatByWord(a, n, v, pow10_64(e));
         } else if (e < 0 && -e < 20) {
-            v = divideFloatByWord(a, n, v, pow10_64(-e));
+            v = divideFloatByPowerOfTen(a, n, v, -e);
         } else if (e > 0 && e <= MAX_EXACT_POWER_OF_TEN) {
             v = multiplyFloats(a, n, v, exactPowerOfTenFloat(a, e));
         } else if (e < 0 && -e <= MAX_EXACT_POWER_OF_TEN) {
@@ -2318,7 +2352,8 @@ final class MultiPrecisionElementary {
         while (k > 0) {
             int j = Math.min(k, 19);
             long d = pow10_64(j);
-            UnsignedInt128 q = divideUnsigned128ByWord(a, d);
+            long qHi = udiv128Pow10(0, a.hi, j);
+            UnsignedInt128 q = new UnsignedInt128(qHi, udiv128Pow10(a.hi - qHi * d, a.lo, j));
             exact = exact && remainderOfDivision(a.lo, q.lo, d) == 0;
             a = q;
             k -= j;

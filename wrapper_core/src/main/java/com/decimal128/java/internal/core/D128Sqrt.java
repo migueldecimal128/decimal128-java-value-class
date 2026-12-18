@@ -21,18 +21,15 @@ import static com.decimal128.java.internal.core.Finalize.finalize_256_ctxnull;
 import static com.decimal128.java.internal.core.InvalidCause.SQUARE_ROOT_OF_NEG_FINITE_NON_ZERO;
 import static com.decimal128.java.internal.core.InvalidCause.SQUARE_ROOT_OF_NEG_INFINITY;
 import static com.decimal128.java.internal.core.Round.ROUND_TIES_TO_EVEN;
-import static com.decimal128.java.internal.primitive.U256Div.u256DivRem128;
 import static com.decimal128.java.internal.core.U256Sqrt.sqrtFloorScaled;
 import static com.decimal128.java.internal.primitive.Residue.RESIDUE_EXACT;
-import static com.decimal128.java.internal.primitive.U128Arith.isZero_bool_128;
 import static com.decimal128.java.internal.primitive.Verify.verify;
 
-import com.decimal128.java.internal.primitive.Quot256Rem128;
-import com.decimal128.java.internal.primitive.U128;
 import com.decimal128.java.internal.primitive.U256;
 import static com.decimal128.java.internal.core.Round.ROUND_05_UP;
 import static com.decimal128.java.internal.core.Round.ROUND_TOWARD_ZERO;
 import static com.decimal128.java.internal.core.Round05Up.round05Up_finish_ctxnull;
+import static com.decimal128.java.internal.primitive.DivPow10WordReciprocal.udiv128Pow10;
 
 // IEEE 754-2019 Section 5.4.1 squareRoot. The dispatch handles the special classes;
 // the finite non-zero magnitude is computed by sqrtMagnitudeFnz_ctxnull as an exact
@@ -111,7 +108,9 @@ public final class D128Sqrt {
     // True iff `s` is divisible by 10^4. Since `s` is always exactly 38 digits,
     // this holds exactly when its root reduces to <=34 significant digits.
     private static boolean isMultipleOfPow10_4(U256 s) {
-        Quot256Rem128 qr = u256DivRem128(s, new U128(10000, 0));
-        return isZero_bool_128(qr.remDw0, qr.remDw1);
+        long rem = s.dw3 - udiv128Pow10(0, s.dw3, 4) * 10000;
+        rem = s.dw2 - udiv128Pow10(rem, s.dw2, 4) * 10000;
+        rem = s.dw1 - udiv128Pow10(rem, s.dw1, 4) * 10000;
+        return s.dw0 - udiv128Pow10(rem, s.dw0, 4) * 10000 == 0;
     }
 }

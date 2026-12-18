@@ -26,10 +26,9 @@ import static com.decimal128.java.internal.primitive.U128Arith.add_128_128x128;
 import static com.decimal128.java.internal.primitive.U128Arith.fromLoHi_128_64x64;
 import static com.decimal128.java.internal.primitive.U128Arith.isZero_bool_128;
 import static com.decimal128.java.internal.primitive.U128Arith.mul_128_64x64;
-import static com.decimal128.java.internal.primitive.U128DivRem.divRem_q128r64_128x64;
 import static com.decimal128.java.internal.primitive.Verify.verify;
+import static com.decimal128.java.internal.primitive.DivPow10WordReciprocal.udiv128Pow10;
 
-import com.decimal128.java.internal.primitive.Quot128Rem64;
 import com.decimal128.java.internal.primitive.U128;
 
 /*
@@ -188,10 +187,10 @@ public final class D128CodecDpd {
 
         if (dlen > 18) {
             // Peel off the low 18 digits into binLo.
-            Quot128Rem64 qr = divRem_q128r64_128x64(coeff.dw0, coeff.dw1, TEN_POW_18_U64);
-            binLo = qr.remDw0;
-            verify("", () -> qr.quotDw1 == 0);
-            long binHi = qr.quotDw0;
+            // The coefficient is below 10^34, so its high word is below 10^18 and the
+            // quotient fits one word.
+            long binHi = udiv128Pow10(coeff.dw1, coeff.dw0, 18);
+            binLo = coeff.dw0 - binHi * TEN_POW_18_U64;
             // qHi holds the upper (dlen - 18) digits, at most 16. If the upper
             // chunk has >= 16 digits (binHi >= 10^15), peel the top digit out
             // into mostSigBcd4.

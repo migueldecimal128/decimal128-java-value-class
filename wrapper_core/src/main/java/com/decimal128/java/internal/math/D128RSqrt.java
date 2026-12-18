@@ -27,7 +27,6 @@ import static com.decimal128.java.internal.math.FixedPointExpLog.pow10Words;
 import static com.decimal128.java.internal.math.FixedPointExpLog.wordsMultiply;
 import static com.decimal128.java.internal.math.FixedPointExpLog.wordsSquare;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.WORD_STRING_MAX_WORDS;
-import static com.decimal128.java.internal.math.MultiPrecisionElementary.divide128By64;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.divideWordStrings;
 import static com.decimal128.java.internal.primitive.CalcBitLenDigitLen.digitLen_int_128;
 import static com.decimal128.java.internal.primitive.Residue.RESIDUE_EXACT;
@@ -35,6 +34,7 @@ import static com.decimal128.java.internal.primitive.Residue.RESIDUE_GT_HALF;
 import static com.decimal128.java.internal.primitive.Residue.RESIDUE_HALF;
 import static com.decimal128.java.internal.primitive.Residue.RESIDUE_LT_HALF;
 import static com.decimal128.java.internal.primitive.Verify.verify;
+import static com.decimal128.java.internal.primitive.DivPow10WordReciprocal.udiv128Pow10;
 
 import com.decimal128.java.Decimal128;
 import com.decimal128.java.internal.core.Context;
@@ -107,7 +107,7 @@ public final class D128RSqrt {
     private static boolean multipleOfPow10(long[] w, int n, int k) {
         long d = p10lo(k), rem = 0;
         for (int i = n - 1; i >= 0; i--) {
-            long qi = divide128By64(rem, w[i], d);
+            long qi = udiv128Pow10(rem, w[i], k);
             rem = w[i] - qi * d;
         }
         return rem == 0;

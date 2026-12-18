@@ -23,7 +23,6 @@ import static com.decimal128.java.internal.math.FixedPointTrigTables.TRIG_ODD_IN
 import static com.decimal128.java.internal.math.FixedPointTrigTables.TRIG_PI_OVER_4;
 import static com.decimal128.java.internal.math.FixedPointTrigTables.TRIG_SIN;
 import static com.decimal128.java.internal.math.FixedPointTrigTables.TRIG_VERS;
-import static com.decimal128.java.internal.math.MultiPrecisionElementary.divide128By64;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.unsignedToDouble;
 import static com.decimal128.java.internal.math.WidePrecisionArithmetic.W4;
 import static com.decimal128.java.internal.math.WidePrecisionKernel.WIDE_COS;
@@ -34,6 +33,7 @@ import static com.decimal128.java.internal.math.WidePrecisionKernel.WIDE_SIN_PI;
 import static com.decimal128.java.internal.math.WidePrecisionKernel.WIDE_TAN_PI;
 import static com.decimal128.java.internal.math.WidePrecisionTables.WIDE_PI;
 import static com.decimal128.java.internal.primitive.CalcBitLenDigitLen.digitLen_int_128;
+import static com.decimal128.java.internal.primitive.DivPow10WordReciprocal.udiv128Pow10;
 
 import com.decimal128.java.Decimal128;
 import com.decimal128.java.internal.core.Context;
@@ -232,7 +232,7 @@ final class FixedPointTrig {
             }
             // pi n / 2^a / 100, times 10^(2 - k), below 10^33 for fixedDecimal: sin a little below,
             // tan a little above
-            WideFloat v = W.divw(W.scale(W.mul(W.load(WIDE_PI, 2), W.of128(nLo, nHi)), -a), 100);
+            WideFloat v = W.divPow10w(W.scale(W.mul(W.load(WIDE_PI, 2), W.of128(nLo, nHi)), -a), 2);
             return roundValue(v, 2 - k, 130, neg, rounding, ctxnull);
         }
         long[] o = new long[7];
@@ -319,16 +319,17 @@ final class FixedPointTrig {
 
     /// c mod 10^k, and whether c / 10^k, rounded down, is odd: k from 1 to 34, c below 10^34.
     static FractionOfTen fixedFractionOfTen(long cLo, long cHi, int k) {
-        long t = p10lo((k < 19) ? k : 19);
-        // the C's u128_div64(c, t)
-        long qHi = Long.divideUnsigned(cHi, t), rHi = Long.remainderUnsigned(cHi, t);
-        long qLo = (rHi == 0) ? Long.divideUnsigned(cLo, t) : divide128By64(rHi, cLo, t);
+        int kt = (k < 19) ? k : 19;
+        long t = p10lo(kt);
+        // the C's u128_divPow10(c, kt)
+        long qHi = udiv128Pow10(0, cHi, kt);
+        long qLo = udiv128Pow10(cHi - qHi * t, cLo, kt);
         long r = cLo - qLo * t; // below t, so its low word is all of it
         if (k <= 19) {
             return new FractionOfTen(r, 0, (qLo & 1) != 0);
         }
-        long u = p10lo(k - 19), q2 = Long.divideUnsigned(qLo, u); // q is below 10^15
-        long m = qLo - q2 * u, lo = m * t, hi = Math.unsignedMultiplyHigh(m, t);
+        long q2 = udiv128Pow10(0, qLo, k - 19); // q is below 10^15
+        long m = qLo - q2 * p10lo(k - 19), lo = m * t, hi = Math.unsignedMultiplyHigh(m, t);
         long s = lo + r;
         return new FractionOfTen(s, hi + ((Long.compareUnsigned(s, r) < 0) ? 1 : 0), (q2 & 1) != 0);
     }

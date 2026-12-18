@@ -47,6 +47,7 @@ import static com.decimal128.java.internal.primitive.CalcBitLenDigitLen.digitLen
 import static com.decimal128.java.internal.primitive.Residue.RESIDUE_GT_HALF;
 import static com.decimal128.java.internal.primitive.Residue.RESIDUE_LT_HALF;
 import static com.decimal128.java.internal.primitive.U128Arith.fromLoHi_128_64x64;
+import static com.decimal128.java.internal.primitive.DivPow10WordReciprocal.udiv128Pow10;
 
 import com.decimal128.java.Decimal128;
 import com.decimal128.java.internal.core.Context;
@@ -105,10 +106,9 @@ public final class D128InverseTrig {
     private static Quotient quotient(long ycLo, long ycHi, int yq, long xcLo, long xcHi, int xq) {
         int[] digits = new int[34];
         int ny = 0;
-        for (long tLo = ycLo, tHi = ycHi; (tLo | tHi) != 0; ny++) { // the C's u128_div64(t, 10)
-            long qHi = Long.divideUnsigned(tHi, 10), rHi = Long.remainderUnsigned(tHi, 10);
-            long qLo = (rHi == 0) ? Long.divideUnsigned(tLo, 10)
-                                  : MultiPrecisionElementary.divide128By64(rHi, tLo, 10);
+        for (long tLo = ycLo, tHi = ycHi; (tLo | tHi) != 0; ny++) { // the C's u128_divPow10(t, 1)
+            long qHi = udiv128Pow10(0, tHi, 1);
+            long qLo = udiv128Pow10(tHi - qHi * 10, tLo, 1);
             digits[ny] = (int) (tLo - qLo * 10);
             tLo = qLo;
             tHi = qHi;

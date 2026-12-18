@@ -10,7 +10,6 @@ import static com.decimal128.java.internal.math.FixedPointExpLog.p10lo;
 import static com.decimal128.java.internal.math.FixedPointExpLog.wordsMultiply;
 import static com.decimal128.java.internal.math.FixedPointExpLog.wordsNegate;
 import static com.decimal128.java.internal.math.FixedPointExpLog.wordsShiftRight;
-import static com.decimal128.java.internal.math.MultiPrecisionElementary.divide128By64;
 import static com.decimal128.java.internal.math.WidePrecisionArithmetic.W12;
 import static com.decimal128.java.internal.math.WidePrecisionArithmetic.W6;
 import static com.decimal128.java.internal.math.WidePrecisionTables.WIDE_INV_PI;
@@ -21,6 +20,7 @@ import static com.decimal128.java.internal.primitive.Residue.RESIDUE_GT_HALF;
 import static com.decimal128.java.internal.primitive.Residue.RESIDUE_LT_HALF;
 import static com.decimal128.java.internal.primitive.U128Arith.fromLoHi_128_64x64;
 import static com.decimal128.java.internal.primitive.Verify.verify;
+import static com.decimal128.java.internal.primitive.DivPow10WordReciprocal.udiv128Pow10;
 
 import com.decimal128.java.Decimal128;
 import com.decimal128.java.internal.core.Context;
@@ -249,9 +249,10 @@ final class WidePrecisionKernel {
         // the C's words_mul(w, WIDE_INV_PI + WIDE_INV_PI_WORDS - n, n, cw, 2)
         wordsMultiply(v, 0, Arrays.copyOfRange(WIDE_INV_PI, WIDE_INV_PI_WORDS - n, WIDE_INV_PI_WORDS), n, cw, 2);
         for (; q < 0; q += 19) {
-            long t = p10lo((q > -19) ? -q : 19), r = 0;
-            for (int i = n + 1; i >= 0; i--) { // the C's udiv128(r, v[i], t, &r)
-                long d = (r == 0) ? Long.divideUnsigned(v[i], t) : divide128By64(r, v[i], t);
+            int k = (q > -19) ? -q : 19;
+            long t = p10lo(k), r = 0;
+            for (int i = n + 1; i >= 0; i--) { // the C's udiv128_pow10(r, v[i], k, &r)
+                long d = udiv128Pow10(r, v[i], k);
                 r = v[i] - d * t;
                 v[i] = d;
             }

@@ -32,11 +32,11 @@ import static com.decimal128.java.internal.math.FixedPointExpLog.wordsDecimal;
 import static com.decimal128.java.internal.math.FixedPointExpLog.wordsMultiply;
 import static com.decimal128.java.internal.math.FixedPointExpLog.wordsNegate;
 import static com.decimal128.java.internal.math.FixedPointExpLog.wordsShiftRight;
-import static com.decimal128.java.internal.math.MultiPrecisionElementary.divide128By64;
 import static com.decimal128.java.internal.primitive.CalcBitLenDigitLen.digitLen_int_128;
 import static com.decimal128.java.internal.primitive.Residue.RESIDUE_GT_HALF;
 import static com.decimal128.java.internal.primitive.Residue.RESIDUE_LT_HALF;
 import static com.decimal128.java.internal.primitive.U128Arith.fromLoHi_128_64x64;
+import static com.decimal128.java.internal.primitive.DivPow10WordReciprocal.udiv128Pow10;
 
 import com.decimal128.java.Decimal128;
 import com.decimal128.java.internal.core.Context;
@@ -198,8 +198,8 @@ final class FixedPointElementary {
         for (int k = -q; k > 0;) { // c / 10^-q, 19 digits at a time, while nothing is left over
             int step = (k < 19) ? k : 19;
             long d = p10lo(step);
-            long hi = Long.divideUnsigned(cHi, d);
-            long lo = divide128By64(Long.remainderUnsigned(cHi, d), cLo, d);
+            long hi = udiv128Pow10(0, cHi, step);
+            long lo = udiv128Pow10(cHi - hi * d, cLo, step);
             if (cLo - lo * d != 0) { // the remainder, below d
                 return -1;
             }

@@ -26,7 +26,6 @@ import static com.decimal128.java.internal.core.Finalize.finalize_128_ctxnull;
 import static com.decimal128.java.internal.core.Round.ROUND_TIES_TO_EVEN;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.UNPACKED_INFINITY;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.WORD_STRING_MAX_WORDS;
-import static com.decimal128.java.internal.math.MultiPrecisionElementary.divide128By64;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.divideWordStrings;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.multiPrecisionPown128;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.roundUnroundedResult_ctxnull;
@@ -38,6 +37,7 @@ import static com.decimal128.java.internal.primitive.U128Arith.fromLoHi_128_64x6
 import static com.decimal128.java.internal.core.Round.ROUND_05_UP;
 import static com.decimal128.java.internal.core.Round.ROUND_TOWARD_ZERO;
 import static com.decimal128.java.internal.core.Round05Up.round05Up_finish_ctxnull;
+import static com.decimal128.java.internal.primitive.DivPow10WordReciprocal.udiv128Pow10;
 
 // IEEE 754-2019 Section 9.2 pown(x, n) = x^n, Go's math/decimal Pown: the special
 // cases and the exact powers decided from the coefficients, and the rest computed in
@@ -182,8 +182,8 @@ public final class D128Pown {
         // Without trailing zeros, the power has none either, so a power longer than the
         // kept digits is never exact.
         for (;;) {
-            long high = Long.divideUnsigned(coefficient[1], 10);
-            long low = divide128By64(Long.remainderUnsigned(coefficient[1], 10), coefficient[0], 10);
+            long high = udiv128Pow10(0, coefficient[1], 1);
+            long low = udiv128Pow10(coefficient[1] - high * 10, coefficient[0], 1);
             if (coefficient[0] - low * 10 != 0) {
                 break;
             }

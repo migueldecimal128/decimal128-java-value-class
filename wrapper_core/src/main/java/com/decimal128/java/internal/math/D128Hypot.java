@@ -27,11 +27,11 @@ import static com.decimal128.java.internal.math.FixedPointExpLog.pow10Words;
 import static com.decimal128.java.internal.math.FixedPointExpLog.wordsMultiply;
 import static com.decimal128.java.internal.math.FixedPointExpLog.wordsShiftRight;
 import static com.decimal128.java.internal.math.FixedPointExpLog.wordsSquare;
-import static com.decimal128.java.internal.math.MultiPrecisionElementary.divide128By64;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.unsignedToDouble;
 import static com.decimal128.java.internal.primitive.CalcBitLenDigitLen.digitLen_int_128;
 import static com.decimal128.java.internal.primitive.Residue.RESIDUE_EXACT;
 import static com.decimal128.java.internal.primitive.Residue.RESIDUE_LT_HALF;
+import static com.decimal128.java.internal.primitive.DivPow10WordReciprocal.udiv128Pow10;
 
 import com.decimal128.java.Decimal128;
 import com.decimal128.java.internal.core.Context;
@@ -268,8 +268,8 @@ public final class D128Hypot {
             // Back to the exponent 10^low, or as near as 34 digits allow
             long zLo = r[0], zHi = r[1];
             while (e < low) {
-                long qHi = Long.divideUnsigned(zHi, 10);
-                long qLo = divide128By64(Long.remainderUnsigned(zHi, 10), zLo, 10);
+                long qHi = udiv128Pow10(0, zHi, 1);
+                long qLo = udiv128Pow10(zHi - qHi * 10, zLo, 1);
                 if (zLo - qLo * 10 != 0) {
                     break;
                 }
@@ -281,9 +281,10 @@ public final class D128Hypot {
         }
         long sticky = exact ? 0 : 1;
         for (; drop > 0; drop -= 18) {
-            long t = p10lo((drop < 18) ? drop : 18), rem = 0;
+            int k = (drop < 18) ? drop : 18;
+            long t = p10lo(k), rem = 0;
             for (int i = 2; i >= 0; i--) {
-                long qi = divide128By64(rem, r[i], t);
+                long qi = udiv128Pow10(rem, r[i], k);
                 rem = r[i] - qi * t;
                 r[i] = qi;
             }

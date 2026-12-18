@@ -8,6 +8,7 @@ import static com.decimal128.java.internal.math.FixedPointExpLog.wordsNegate;
 import static com.decimal128.java.internal.math.FixedPointExpLog.wordsSquare;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.divide128By64;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.unsignedToDouble;
+import static com.decimal128.java.internal.primitive.DivPow10WordReciprocal.udiv128Pow10;
 
 // Binary floating point of bn 64-bit words: add, multiply, divide, square root and times a power
 // of ten, each right to a few last bits. Used at 4 words by FixedPointHyperbolic and at 6 and 12
@@ -135,6 +136,19 @@ final class WidePrecisionArithmetic {
         return norm(q, bn + 2, a.e(), a.neg());
     }
 
+    /// a / 10^k, k from 0 to 19: divw by 10^k with reciprocal multiplies, no divide (the C's
+    /// divPow10w).
+    WideFloat divPow10w(WideFloat a, int k) {
+        long[] q = new long[bn + 2];
+        long d = p10lo(k), r = 0;
+        for (int i = bn + 1; i >= 0; i--) {
+            long lo = (i >= 2) ? a.w[i - 2] : 0;
+            q[i] = udiv128Pow10(r, lo, k);
+            r = lo - q[i] * d;
+        }
+        return norm(q, bn + 2, a.e, a.neg);
+    }
+
     WideFloat negate(WideFloat a) {
         return a.withSign(!a.neg());
     }
@@ -224,8 +238,8 @@ final class WidePrecisionArithmetic {
         int n = (j < 0) ? -j : j;
         if (n <= 76) {
             for (; n > 0; n -= 19) {
-                long t = p10lo((n < 19) ? n : 19);
-                a = (j < 0) ? divw(a, t) : mulw(a, t);
+                int t = (n < 19) ? n : 19;
+                a = (j < 0) ? divPow10w(a, t) : mulw(a, p10lo(t));
             }
             return a;
         }

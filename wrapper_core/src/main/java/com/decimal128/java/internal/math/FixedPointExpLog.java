@@ -16,7 +16,6 @@ import static com.decimal128.java.internal.math.ElementaryTables.LOG_A3;
 import static com.decimal128.java.internal.math.ElementaryTables.LOG_T1;
 import static com.decimal128.java.internal.math.ElementaryTables.LOG_T2;
 import static com.decimal128.java.internal.math.ElementaryTables.LOG_T3;
-import static com.decimal128.java.internal.math.MultiPrecisionElementary.divide128By64;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.unsignedToDouble;
 import static com.decimal128.java.internal.primitive.PrimitiveTables.pow10_128_dw0;
 import static com.decimal128.java.internal.primitive.PrimitiveTables.pow10_128_dw1;
@@ -24,6 +23,7 @@ import static com.decimal128.java.internal.primitive.PrimitiveTables.pow10_256_d
 import static com.decimal128.java.internal.primitive.PrimitiveTables.pow10_256_dw1;
 import static com.decimal128.java.internal.primitive.PrimitiveTables.pow10_256_dw2;
 import static com.decimal128.java.internal.primitive.PrimitiveTables.pow10_256_dw3;
+import static com.decimal128.java.internal.primitive.DivPow10WordReciprocal.udiv128Pow10;
 
 // Fixed-point exp and ln, for pow (D128PowFixedPoint) and the elementary functions
 // (FixedPointElementary). Words are least significant first. Products keep the high
@@ -315,10 +315,11 @@ final class FixedPointExpLog {
         }
     }
 
-    /// floor((aHi:aLo) / d), d nonzero, into out {low, high} (the C's u128_div64).
-    private static void dividedBy64(long[] out, long aLo, long aHi, long d) {
-        long hi = Long.divideUnsigned(aHi, d);
-        out[0] = divide128By64(Long.remainderUnsigned(aHi, d), aLo, d);
+    /// floor((aHi:aLo) / 10^k), k from 0 to 19, into out {low, high}: reciprocal multiplies,
+    /// no divide (the C's u128_divPow10). The remainder is aLo - out[0] * 10^k.
+    static void dividedByPow10(long[] out, long aLo, long aHi, int k) {
+        long hi = udiv128Pow10(0, aHi, k);
+        out[0] = udiv128Pow10(aHi - hi * p10lo(k), aLo, k);
         out[1] = hi;
     }
 
@@ -328,10 +329,10 @@ final class FixedPointExpLog {
         out[0] = -1L;
         out[1] = -1L;
         if (m > 19) {
-            dividedBy64(out, out[0], out[1], p10lo(19));
+            dividedByPow10(out, out[0], out[1], 19);
             m -= 19;
         }
-        dividedBy64(out, out[0], out[1], p10lo(m));
+        dividedByPow10(out, out[0], out[1], m);
     }
 
     // MARK: - exp
