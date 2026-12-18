@@ -179,11 +179,17 @@ public final class D128ArithCompare {
         return comparePartialSignaling754(x, y);
     }
 
-    // The quiet core for the entries without a context: in the entry, only the same sign
-    // and exponent with one-word coefficients; the rest in comparePartialQuiet754Slow.
+    // The quiet core for the entries without a context: in the entry, the same sign and
+    // exponent with one-word coefficients, then any other pair of one-word coefficients
+    // (compareOneWord); every other pair goes to comparePartialQuiet754Slow. Taking the
+    // second one-word case in the entry keeps a call off it (in decimal128-c it cost
+    // POWER9 taxi_trips and tax_preparation time).
     static int comparePartialQuiet754WithWordPath(Decimal128 x, Decimal128 y) {
         if (sameHighWordOneWord(x, y)) {
             return fromSignum(compareSameHighWord(x, y));
+        }
+        if (bothOneWord(x, y)) {
+            return fromSignum(compareOneWord(x, y));
         }
         return comparePartialQuiet754Slow(x, y);
     }
@@ -192,6 +198,9 @@ public final class D128ArithCompare {
     static int comparePartialSignaling754WithWordPath(Decimal128 x, Decimal128 y) {
         if (sameHighWordOneWord(x, y)) {
             return fromSignum(compareSameHighWord(x, y));
+        }
+        if (bothOneWord(x, y)) {
+            return fromSignum(compareOneWord(x, y));
         }
         return comparePartialSignaling754Slow(x, y);
     }
