@@ -132,50 +132,16 @@ public final class D128ArithCompare {
         return ((xHigh ^ d128_ubdHi64(y)) | (xHigh << 15)) == 0;
     }
 
-    // compareOneWordBySign's answer when a zero or the signs do not decide the order.
-    private static final int NOT_BY_SIGN = 2;
-
-    // For one-word x and y, the order when a zero or the signs decide it: a zero against
-    // a zero is equal, a zero against a nonzero or a negative against a positive goes by
-    // the signs. NOT_BY_SIGN when both are nonzero with one sign.
-    static int compareOneWordBySign(Decimal128 x, Decimal128 y) {
-        long xCoefficient = d128_ubdLo64(x);
-        long yCoefficient = d128_ubdLo64(y);
-        int xNegative = (int) (d128_ubdHi64(x) >>> 49) & 1;
-        int yNegative = (int) (d128_ubdHi64(y) >>> 49) & 1;
-        if (xCoefficient != 0 && yCoefficient != 0 && xNegative == yNegative) {
-            return NOT_BY_SIGN;
-        }
-        // x's signed sense: -1, 0 or 1; the same for y; their difference's sign orders them.
-        int xSense = (xCoefficient == 0) ? 0 : 1 - 2 * xNegative;
-        int ySense = (yCoefficient == 0) ? 0 : 1 - 2 * yNegative;
-        return Integer.compare(xSense, ySense);
-    }
-
-    // The quiet compare past the inline test: one-word operands by the branch-free path,
-    // everything else by the general core. Meant to stay out of line, like
-    // d128_add_slow_tte; Java cannot say so, and C2 decides.
+    // The quiet compare past the inline tests: the pairs that are not both one-word, by
+    // the general core. Meant to stay out of line, like d128_add_slow_tte; Java cannot
+    // say so, and C2 decides.
     static int comparePartialQuiet754Slow(Decimal128 x, Decimal128 y) {
-        if (bothOneWord(x, y)) {
-            int order = compareOneWordBySign(x, y);
-            if (order != NOT_BY_SIGN) {
-                return fromSignum(order);
-            }
-            return fromSignum(compareOneWord(x, y));
-        }
         return comparePartialQuiet754(x, y);
     }
 
-    // The signaling compare past the inline test (a finite one-word pair signals
-    // nothing).
+    // The signaling compare past the inline tests: the pairs that are not both
+    // one-word, by the general core.
     static int comparePartialSignaling754Slow(Decimal128 x, Decimal128 y) {
-        if (bothOneWord(x, y)) {
-            int order = compareOneWordBySign(x, y);
-            if (order != NOT_BY_SIGN) {
-                return fromSignum(order);
-            }
-            return fromSignum(compareOneWord(x, y));
-        }
         return comparePartialSignaling754(x, y);
     }
 
