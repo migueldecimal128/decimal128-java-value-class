@@ -4,6 +4,11 @@ package com.decimal128.java.internal.core.rosetta;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -48,6 +53,26 @@ final class RosettaReport {
         return "ROSETTA " + RosettaShared.PORT + " " + runner + " " + source;
     }
 
+    /// Print one report line. With ROSETTA_REPORT_DIR set (CI), the line is
+    /// appended to <dir>/<port>-<runner>-<source>.txt instead of going to
+    /// stdout: opened, written whole and closed, so that runners in parallel
+    /// never split a line. The CI step prints the totals and problems from
+    /// those files.
+    private void emit(String line) {
+        String dir = System.getenv("ROSETTA_REPORT_DIR");
+        if (dir != null && !dir.isEmpty()) {
+            Path path = Path.of(dir, RosettaShared.PORT + "-" + runner + "-" + source + ".txt");
+            try {
+                Files.write(path, (line + "\n").getBytes(StandardCharsets.UTF_8),
+                        StandardOpenOption.CREATE, StandardOpenOption.WRITE, StandardOpenOption.APPEND);
+                return;
+            } catch (IOException e) {
+                System.err.println("rosetta: cannot append to " + path);
+            }
+        }
+        System.out.println(line);
+    }
+
     private static String counts(int c, int p, int s, int f) {
         return "cases=" + c + " passed=" + p + " skipped=" + s + " failed=" + f;
     }
@@ -55,7 +80,7 @@ final class RosettaReport {
     /// Record and print one file's outcome, and check it against expected.tsv.
     void file(String file, int p, int s, int f, Map<String, Integer> reasons) {
         int c = p + s + f;
-        System.out.println(prefix() + " " + file + " " + counts(c, p, s, f));
+        emit(prefix() + " " + file + " " + counts(c, p, s, f));
         cases += c;
         passed += p;
         skipped += s;
@@ -75,8 +100,8 @@ final class RosettaReport {
     /// Print the source total and its skip reasons; every expected row of this
     /// runner and source must have been reported.
     void finish() {
-        System.out.println(prefix() + " TOTAL " + counts(cases, passed, skipped, failed));
-        skipReasons.forEach((tag, n) -> System.out.println(
+        emit(prefix() + " TOTAL " + counts(cases, passed, skipped, failed));
+        skipReasons.forEach((tag, n) -> emit(
                 "ROSETTA-SKIP " + RosettaShared.PORT + " " + runner + " " + source + " " + n + " " + tag));
         checkRows(reported);
     }
@@ -108,7 +133,7 @@ final class RosettaReport {
 
     private void printMismatches() {
         for (String m : mismatches) {
-            System.out.println("ROSETTA-MISMATCH " + RosettaShared.PORT + " " + runner + " " + source + " " + m);
+            emit("ROSETTA-MISMATCH " + RosettaShared.PORT + " " + runner + " " + source + " " + m);
         }
     }
 
