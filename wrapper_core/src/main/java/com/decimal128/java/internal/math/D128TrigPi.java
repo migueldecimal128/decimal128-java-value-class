@@ -54,10 +54,6 @@ public final class D128TrigPi {
     private D128TrigPi() {
     }
 
-    // The functions (the C's TrigPi).
-    private static final int TRIG_SIN_PI = 0;
-    private static final int TRIG_COS_PI = 1;
-    private static final int TRIG_TAN_PI = 2;
 
     private static Decimal128 kernel(int fn, boolean neg, long nLo, long nHi, int k, int a, int rounding,
                                      Context ctxnull) {
@@ -99,14 +95,13 @@ public final class D128TrigPi {
         int k = -d128_qExp(x);
         if (((cLo | cHi) == 0) || (k <= 0)) { // an integer: its multiples of 10 are even
             boolean odd = (k == 0) && ((cLo & 1) != 0);
-            if (fn == TRIG_COS_PI) {
+            if (fn == TRIG_PI_FUNCTION_COS) {
                 return one(odd, ctxnull);
             }
-            return d128_zero((fn == TRIG_TAN_PI) ? (xneg != odd) : xneg, 0); // 9.2.1
+            return d128_zero((fn == TRIG_PI_FUNCTION_TAN) ? (xneg != odd) : xneg, 0); // 9.2.1
         }
         if (k > 34) { // |x| below 1/10
-            int kn = (fn == TRIG_SIN_PI) ? TRIG_PI_FUNCTION_SIN : (fn == TRIG_COS_PI) ? TRIG_PI_FUNCTION_COS : TRIG_PI_FUNCTION_TAN;
-            return kernel(kn, (fn == TRIG_COS_PI) ? false : xneg, cLo, cHi, k, 0, rounding, ctxnull);
+            return kernel(fn, (fn == TRIG_PI_FUNCTION_COS) ? false : xneg, cLo, cHi, k, 0, rounding, ctxnull);
         }
         // |x| = m + lo / 10^k, m odd or even
         long dLo = p10lo(k), dHi = p10hi(k);
@@ -114,13 +109,13 @@ public final class D128TrigPi {
         boolean odd = f.odd();
         long lo = f.lo(), hi = f.hi();
         if ((lo | hi) == 0) {
-            if (fn == TRIG_COS_PI) {
+            if (fn == TRIG_PI_FUNCTION_COS) {
                 return one(odd, ctxnull);
             }
-            return d128_zero((fn == TRIG_TAN_PI) ? (xneg != odd) : xneg, 0);
+            return d128_zero((fn == TRIG_PI_FUNCTION_TAN) ? (xneg != odd) : xneg, 0);
         }
         long lo2Lo = lo << 1, lo2Hi = (hi << 1) | (lo >>> 63);
-        if (fn == TRIG_TAN_PI) {
+        if (fn == TRIG_PI_FUNCTION_TAN) {
             if (isEqual128(lo2Lo, lo2Hi, dLo, dHi)) { // 9.2.1
                 return ctxSignalDivByZero_ctxnull(ctxnull, xneg != odd);
             }
@@ -145,23 +140,23 @@ public final class D128TrigPi {
             return kernel(TRIG_PI_FUNCTION_COT, neg, gLo, gHi, k, 1, rounding, ctxnull);
         }
         // sin pi (m + f) = (-1)^m sin pi f, cos pi (m + f) = (-1)^m cos pi f
-        boolean neg = (fn == TRIG_SIN_PI) ? (xneg != odd) : odd;
+        boolean neg = (fn == TRIG_PI_FUNCTION_SIN) ? (xneg != odd) : odd;
         if (isBelow128(dLo, dHi, lo2Lo, lo2Hi)) { // sin pi (1 - f) = sin pi f, cos pi (1 - f) = -cos pi f
             long nLo = dLo - lo;
             hi = dHi - hi - ((Long.compareUnsigned(dLo, lo) < 0) ? 1 : 0);
             lo = nLo;
             lo2Lo = lo << 1;
             lo2Hi = (hi << 1) | (lo >>> 63);
-            if (fn == TRIG_COS_PI) {
+            if (fn == TRIG_PI_FUNCTION_COS) {
                 neg = !neg;
             }
         }
         if (!isBelow128(lo2Lo, lo2Hi, dLo, dHi)) { // f = 1/2
-            return (fn == TRIG_SIN_PI) ? one(neg, ctxnull) : d128_zero(false, 0);
+            return (fn == TRIG_PI_FUNCTION_SIN) ? one(neg, ctxnull) : d128_zero(false, 0);
         }
         long lo4Lo = lo2Lo << 1, lo4Hi = (lo2Hi << 1) | (lo2Lo >>> 63);
         boolean near = !isBelow128(dLo, dHi, lo4Lo, lo4Hi); // f at most 1/4: the kernel of the function itself
-        int kn = ((fn == TRIG_SIN_PI) == near) ? TRIG_PI_FUNCTION_SIN : TRIG_PI_FUNCTION_COS;
+        int kn = ((fn == TRIG_PI_FUNCTION_SIN) == near) ? TRIG_PI_FUNCTION_SIN : TRIG_PI_FUNCTION_COS;
         if (near) {
             return kernel(kn, neg, lo, hi, k, 0, rounding, ctxnull);
         }
@@ -171,50 +166,50 @@ public final class D128TrigPi {
     }
 
     public static Decimal128 d128_sinPi_rnd_ctxnull(Decimal128 x, int rounding, Context ctxnull) {
-        return trigPi(TRIG_SIN_PI, x, rounding, ctxnull);
+        return trigPi(TRIG_PI_FUNCTION_SIN, x, rounding, ctxnull);
     }
 
     public static Decimal128 d128_sinPi_tte(Decimal128 x) {
-        return trigPi(TRIG_SIN_PI, x, ROUND_TIES_TO_EVEN, null);
+        return trigPi(TRIG_PI_FUNCTION_SIN, x, ROUND_TIES_TO_EVEN, null);
     }
 
     public static Decimal128 d128_sinPi_rnd(Decimal128 x, int rnd) {
-        return trigPi(TRIG_SIN_PI, x, rnd, null);
+        return trigPi(TRIG_PI_FUNCTION_SIN, x, rnd, null);
     }
 
     public static Decimal128 d128_sinPi_ctx(Decimal128 x, Context ctx) {
-        return trigPi(TRIG_SIN_PI, x, ctx.round, ctx);
+        return trigPi(TRIG_PI_FUNCTION_SIN, x, ctx.round, ctx);
     }
 
     public static Decimal128 d128_cosPi_rnd_ctxnull(Decimal128 x, int rounding, Context ctxnull) {
-        return trigPi(TRIG_COS_PI, x, rounding, ctxnull);
+        return trigPi(TRIG_PI_FUNCTION_COS, x, rounding, ctxnull);
     }
 
     public static Decimal128 d128_cosPi_tte(Decimal128 x) {
-        return trigPi(TRIG_COS_PI, x, ROUND_TIES_TO_EVEN, null);
+        return trigPi(TRIG_PI_FUNCTION_COS, x, ROUND_TIES_TO_EVEN, null);
     }
 
     public static Decimal128 d128_cosPi_rnd(Decimal128 x, int rnd) {
-        return trigPi(TRIG_COS_PI, x, rnd, null);
+        return trigPi(TRIG_PI_FUNCTION_COS, x, rnd, null);
     }
 
     public static Decimal128 d128_cosPi_ctx(Decimal128 x, Context ctx) {
-        return trigPi(TRIG_COS_PI, x, ctx.round, ctx);
+        return trigPi(TRIG_PI_FUNCTION_COS, x, ctx.round, ctx);
     }
 
     public static Decimal128 d128_tanPi_rnd_ctxnull(Decimal128 x, int rounding, Context ctxnull) {
-        return trigPi(TRIG_TAN_PI, x, rounding, ctxnull);
+        return trigPi(TRIG_PI_FUNCTION_TAN, x, rounding, ctxnull);
     }
 
     public static Decimal128 d128_tanPi_tte(Decimal128 x) {
-        return trigPi(TRIG_TAN_PI, x, ROUND_TIES_TO_EVEN, null);
+        return trigPi(TRIG_PI_FUNCTION_TAN, x, ROUND_TIES_TO_EVEN, null);
     }
 
     public static Decimal128 d128_tanPi_rnd(Decimal128 x, int rnd) {
-        return trigPi(TRIG_TAN_PI, x, rnd, null);
+        return trigPi(TRIG_PI_FUNCTION_TAN, x, rnd, null);
     }
 
     public static Decimal128 d128_tanPi_ctx(Decimal128 x, Context ctx) {
-        return trigPi(TRIG_TAN_PI, x, ctx.round, ctx);
+        return trigPi(TRIG_PI_FUNCTION_TAN, x, ctx.round, ctx);
     }
 }
