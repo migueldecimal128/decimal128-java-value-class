@@ -388,7 +388,7 @@ public value class Decimal128 {
         return true;
     }
 
-    public static boolean bothFinite(Decimal128 x, Decimal128 y) {
+    public static boolean d128_bothFinite(Decimal128 x, Decimal128 y) {
         return d128_isFIN(x) && d128_isFIN(y);
     }
 

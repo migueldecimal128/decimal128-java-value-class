@@ -13,7 +13,7 @@ import static com.decimal128.java.internal.core.Comparison754.CMP754_UNORDERED;
 import static com.decimal128.java.internal.core.Comparison754.fromSignum;
 import static com.decimal128.java.internal.core.Context.ctxSignalInvalidOperation_ctxnull;
 import static com.decimal128.java.internal.core.Context.signalInvalidCompare_quiet;
-import static com.decimal128.java.Decimal128.bothFinite;
+import static com.decimal128.java.Decimal128.d128_bothFinite;
 import static com.decimal128.java.Decimal128.d128_isFNZ;
 import static com.decimal128.java.Decimal128.d128_isINF;
 import static com.decimal128.java.Decimal128.d128_isNAN;
@@ -52,7 +52,7 @@ public final class D128ArithCompare {
     // IEEE 754 quiet compare core. NaN operands yield `.unordered`.
     // Signaling NaNs do not signal under `Quiet` (flags discarded).
     static int comparePartialQuiet754(Decimal128 x, Decimal128 y) {
-        if (bothFinite(x, y)) {
+        if (d128_bothFinite(x, y)) {
             return compareFinFin(x, y);
         }
         if (d128_isNAN(x) || d128_isNAN(y)) {
@@ -64,7 +64,7 @@ public final class D128ArithCompare {
     // IEEE 754 signaling compare core. Same as `comparePartialQuiet754` but signals
     // invalid on any NaN (quiet or signaling). Under `Quiet`, signaling is a no-op.
     static int comparePartialSignaling754(Decimal128 x, Decimal128 y) {
-        if (bothFinite(x, y)) {
+        if (d128_bothFinite(x, y)) {
             return compareFinFin(x, y);
         }
         if (d128_isNAN(x) || d128_isNAN(y)) {
@@ -356,7 +356,7 @@ public final class D128ArithCompare {
     }
 
     private static int compareFinFin(Decimal128 x, Decimal128 y) {
-        verify("", () -> bothFinite(x, y));
+        verify("", () -> d128_bothFinite(x, y));
         if (d128_isZER(x)) {
             if (d128_isZER(y)) {
                 return CMP754_EQ;
@@ -397,7 +397,7 @@ public final class D128ArithCompare {
     // ----- Context-aware compare cores -----
 
     static int comparePartialQuiet754_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        if (bothFinite(x, y)) {
+        if (d128_bothFinite(x, y)) {
             return compareFinFin(x, y);
         }
         if (d128_isNAN(x) || d128_isNAN(y)) {
@@ -410,7 +410,7 @@ public final class D128ArithCompare {
     }
 
     static int comparePartialSignaling754_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        if (bothFinite(x, y)) {
+        if (d128_bothFinite(x, y)) {
             return compareFinFin(x, y);
         }
         if (d128_isNAN(x) || d128_isNAN(y)) {

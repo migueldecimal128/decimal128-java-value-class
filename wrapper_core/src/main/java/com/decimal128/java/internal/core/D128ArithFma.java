@@ -6,7 +6,7 @@ import static com.decimal128.java.Decimal128.d128_ubdLo64;
 import com.decimal128.java.Decimal128;
 import static com.decimal128.java.Decimal128.d128_ubdHi64;
 import static com.decimal128.java.internal.core.D128ArithAdd.d128_add_tte;
-import static com.decimal128.java.Decimal128.bothFinite;
+import static com.decimal128.java.Decimal128.d128_bothFinite;
 
 import static com.decimal128.java.internal.core.Context.ctxSignalInvalidOperation_ctxnull;
 import static com.decimal128.java.Decimal128.d128_hi49;
@@ -115,7 +115,7 @@ public final class D128ArithFma {
         long xl = d128_ubdLo64(x), xh = d128_hi49(x);
         long yl = d128_ubdLo64(y), yh = d128_hi49(y);
         long al = d128_ubdLo64(a), ah = d128_hi49(a);
-        if (!bothFinite(x, y) || !d128_isFIN(a) || (xl | xh) == 0 || (yl | yh) == 0 || (al | ah) == 0) {
+        if (!d128_bothFinite(x, y) || !d128_isFIN(a) || (xl | xh) == 0 || (yl | yh) == 0 || (al | ah) == 0) {
             return d128_fma_rnd_ctxnull(x, y, a, ROUND_TIES_TO_EVEN, null);
         }
         // The product, four words.

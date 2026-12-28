@@ -5,7 +5,7 @@ package com.decimal128.java.internal.core;
 import static com.decimal128.java.Decimal128.d128_ubdLo64;
 import static com.decimal128.java.Decimal128.d128_ubdHi64;
 import com.decimal128.java.Decimal128;
-import static com.decimal128.java.Decimal128.bothFinite;
+import static com.decimal128.java.Decimal128.d128_bothFinite;
 
 import static com.decimal128.java.internal.core.Context.ctxNanOperand2_ctxnull;
 import static com.decimal128.java.internal.core.Context.ctxSignalInvalidOperation_ctxnull;
@@ -177,7 +177,7 @@ public final class D128ArithAdd {
                 }
             }
         }
-        if (bothFinite(x, y)) {
+        if (d128_bothFinite(x, y)) {
             // Coefficients of up to two words, exponents close enough that the one with the
             // larger exponent, scaled to the other's, still has at most 34 digits: the sum or
             // difference is exact at the smaller exponent, the preferred one, unless it

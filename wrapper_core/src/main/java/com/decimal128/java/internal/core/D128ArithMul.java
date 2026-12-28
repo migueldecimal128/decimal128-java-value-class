@@ -8,7 +8,7 @@ import com.decimal128.java.Decimal128;
 
 import static com.decimal128.java.internal.core.Context.ctxNanOperand2_ctxnull;
 import static com.decimal128.java.internal.core.Context.ctxSignalInvalidOperation_ctxnull;
-import static com.decimal128.java.Decimal128.bothFinite;
+import static com.decimal128.java.Decimal128.d128_bothFinite;
 import static com.decimal128.java.Decimal128.d128_hi49;
 import static com.decimal128.java.Decimal128.d128_infinity;
 import static com.decimal128.java.Decimal128.d128_isINF;
@@ -86,7 +86,7 @@ public final class D128ArithMul {
     // d128_multiply_slow_rnd_ctxnull, which gives the same value there and handles those.
     // GoUbdKernelGapWorkOrder.md L1.
     public static Decimal128 d128_multiply_slow_tte(Decimal128 x, Decimal128 y) {
-        if (!bothFinite(x, y)) {
+        if (!d128_bothFinite(x, y)) {
             return d128_multiply_slow_rnd_ctxnull(x, y, ROUND_TIES_TO_EVEN, null);
         }
         long signBit = (d128_ubdHi64(x) ^ d128_ubdHi64(y)) & (1L << 49); // the product's sign, at bit 49
@@ -255,7 +255,7 @@ public final class D128ArithMul {
             // the full product still fits in 112 bits canonical -> skip finalize.
             return new Decimal128(prodSignFlag, prodQExp, new U128(prod.dw0, prod.dw1));
         }
-        if (bothFinite(x, y)) {
+        if (d128_bothFinite(x, y)) {
             // Reuse the product computed above (no recompute) and round.
             return finalize_256_ctxnull(prodSignFlag, prodQExp, prod, RESIDUE_EXACT, rounding, ctxnull);
         }

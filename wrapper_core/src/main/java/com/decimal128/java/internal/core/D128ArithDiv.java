@@ -9,7 +9,7 @@ import static com.decimal128.java.Decimal128.d128_ubdHi64;
 import static com.decimal128.java.internal.core.Context.ctxNanOperand2_ctxnull;
 import static com.decimal128.java.internal.core.Context.ctxSignalDivByZero_ctxnull;
 import static com.decimal128.java.internal.core.Context.ctxSignalInvalidOperation_ctxnull;
-import static com.decimal128.java.Decimal128.bothFinite;
+import static com.decimal128.java.Decimal128.d128_bothFinite;
 import static com.decimal128.java.Decimal128.d128_digitLen;
 import static com.decimal128.java.Decimal128.d128_hi49;
 import static com.decimal128.java.Decimal128.d128_infinity;
@@ -102,7 +102,7 @@ public final class D128ArithDiv {
     //     no divide): a 128/64 divide is a software routine on arm64.
     public static Decimal128 d128_divide_tte(Decimal128 x, Decimal128 y) {
         long a = d128_ubdLo64(x), xhi = d128_hi49(x), b = d128_ubdLo64(y);
-        if (!bothFinite(x, y) || d128_hi49(y) != 0 || b == 0 || (a | xhi) == 0) {
+        if (!d128_bothFinite(x, y) || d128_hi49(y) != 0 || b == 0 || (a | xhi) == 0) {
             return divideSlow_tte(x, y);
         }
         long signBit = (d128_ubdHi64(x) ^ d128_ubdHi64(y)) & (1L << 49); // the quotient's sign, at bit 49
@@ -286,7 +286,7 @@ public final class D128ArithDiv {
     static Decimal128 divideSlow_tte(Decimal128 x, Decimal128 y) {
         long a = d128_ubdLo64(x), xhi = d128_hi49(x);
         long b = d128_ubdLo64(y), yhi = d128_hi49(y);
-        if (!bothFinite(x, y) || yhi == 0 || (a | xhi) == 0) {
+        if (!d128_bothFinite(x, y) || yhi == 0 || (a | xhi) == 0) {
             return d128_divide_rnd_ctxnull(x, y, ROUND_TIES_TO_EVEN, null);
         }
         long signBit = (d128_ubdHi64(x) ^ d128_ubdHi64(y)) & (1L << 49);
@@ -479,7 +479,7 @@ public final class D128ArithDiv {
             return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
         }
         boolean resultSign = d128_signFlag(x) != d128_signFlag(y);
-        if (bothFinite(x, y)) {
+        if (d128_bothFinite(x, y)) {
             if (d128_isNotZER(x) && d128_isNotZER(y)) {
                 return divFnzFnz_rnd_ctx(x, y, resultSign, rounding, ctxnull);
             }
@@ -515,7 +515,7 @@ public final class D128ArithDiv {
     }
 
     public static Decimal128 d128_remainderTrunc_ctxnull(Decimal128 x, Decimal128 y, Context ctxnull) {
-        if (bothFinite(x, y)) {
+        if (d128_bothFinite(x, y)) {
             if (d128_isNotZER(x) && d128_isNotZER(y)) {
                 return remainderTruncFnzFnz(x, y);
             }
@@ -542,7 +542,7 @@ public final class D128ArithDiv {
     }
 
     public static Decimal128 d128_remainderNear_ctxnull(Decimal128 x, Decimal128 y, Context ctxnull) {
-        if (bothFinite(x, y)) {
+        if (d128_bothFinite(x, y)) {
             if (d128_isNotZER(x) && d128_isNotZER(y)) {
                 return remainderNearFnzFnz(x, y);
             }
@@ -561,7 +561,7 @@ public final class D128ArithDiv {
     }
 
     public static Decimal128 d128_divideInteger_ctxnull(Decimal128 x, Decimal128 y, Context ctxnull) {
-        if (bothFinite(x, y)) {
+        if (d128_bothFinite(x, y)) {
             if (d128_isNotZER(x) && d128_isNotZER(y)) {
                 return divIntFnzFnz_rnd_ctx(x, y, ctxnull);
             }

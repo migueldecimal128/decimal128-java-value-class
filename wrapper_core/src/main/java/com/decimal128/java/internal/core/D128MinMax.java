@@ -5,7 +5,7 @@ package com.decimal128.java.internal.core;
 import com.decimal128.java.Decimal128;
 
 import static com.decimal128.java.internal.core.Context.signalInvalidCompare_quiet;
-import static com.decimal128.java.Decimal128.bothFinite;
+import static com.decimal128.java.Decimal128.d128_bothFinite;
 import static com.decimal128.java.Decimal128.d128_isFNZ;
 import static com.decimal128.java.Decimal128.d128_isINF;
 import static com.decimal128.java.Decimal128.d128_isNAN;
@@ -137,7 +137,7 @@ public final class D128MinMax {
     // Treats +0 == -0. Cohort differences yield 0.
     private static int compareNumericSigned(Decimal128 x, Decimal128 y) {
         verify("", () -> !d128_isNAN(x) && !d128_isNAN(y));
-        if (bothFinite(x, y)) {
+        if (d128_bothFinite(x, y)) {
             if (d128_isZER(x) && d128_isZER(y)) {
                 return 0;
             }
