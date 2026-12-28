@@ -18,8 +18,8 @@ import static com.decimal128.java.Decimal128.d128_isSubnormal;
 import static com.decimal128.java.Decimal128.d128_isZero;
 import static com.decimal128.java.internal.core.D128ArithAdd.d128_add_ctx;
 import static com.decimal128.java.internal.core.D128ArithSub.d128_subtract_ctx;
-import static com.decimal128.java.internal.core.D128ArithCompare.d128_comparePartialSignaling_ctx;
-import static com.decimal128.java.internal.core.D128ArithCompare.d128_comparePartial_ctx;
+import static com.decimal128.java.internal.core.D128ArithCompare.d128_cmp754Signaling_ctx;
+import static com.decimal128.java.internal.core.D128ArithCompare.d128_cmp754Quiet_ctx;
 import static com.decimal128.java.internal.core.D128ArithCompare.d128_isEqual_ctx;
 import static com.decimal128.java.internal.core.D128ArithCompare.d128_isGreaterEqualSignaling_ctx;
 import static com.decimal128.java.internal.core.D128ArithCompare.d128_isGreaterEqual_ctx;
@@ -121,8 +121,8 @@ import static com.decimal128.java.internal.core.D128ToIntegral.d128_toUInt64Towa
 import static com.decimal128.java.internal.core.D128ToIntegral.d128_toUInt64TowardNegativeSignalInexact_ctxnull;
 import static com.decimal128.java.internal.core.D128ToIntegral.d128_fitsInt64;
 import static com.decimal128.java.internal.core.D128ToIntegral.d128_fitsUInt64;
-import static com.decimal128.java.internal.core.D128TotalOrder.d128_compareTotal;
-import static com.decimal128.java.internal.core.D128TotalOrder.d128_compareTotalMag;
+import static com.decimal128.java.internal.core.D128TotalOrder.d128_cmpTotal;
+import static com.decimal128.java.internal.core.D128TotalOrder.d128_cmpTotalMag;
 import static com.decimal128.java.internal.core.D128TotalOrder.d128_isTotallyOrdered;
 import static com.decimal128.java.internal.core.D128TotalOrder.d128_isTotallyOrderedMag;
 import static com.decimal128.java.internal.interchange.D128CodecBid.d128_from_bid64;
@@ -405,13 +405,13 @@ final class RosettaDispatch {
             case d128_totalOrderMag -> boolResult(tc, d128_isTotallyOrderedMag(op(tc, ctx, 0), op(tc, ctx, 1)));
 
             // Compare → Comparison754
-            case d128_compare_ctx -> cmpResult(tc, d128_comparePartial_ctx(op(tc, ctx, 0), op(tc, ctx, 1), ctx));
+            case d128_compare_ctx -> cmpResult(tc, d128_cmp754Quiet_ctx(op(tc, ctx, 0), op(tc, ctx, 1), ctx));
             case d128_compareSignaling_ctx ->
-                cmpResult(tc, d128_comparePartialSignaling_ctx(op(tc, ctx, 0), op(tc, ctx, 1), ctx));
+                cmpResult(tc, d128_cmp754Signaling_ctx(op(tc, ctx, 0), op(tc, ctx, 1), ctx));
 
             // Total-order compare → Int -1/0/1
-            case d128_compareTotal -> intResult(tc, (long) d128_compareTotal(op(tc, ctx, 0), op(tc, ctx, 1)));
-            case d128_compareTotalMag -> intResult(tc, (long) d128_compareTotalMag(op(tc, ctx, 0), op(tc, ctx, 1)));
+            case d128_compareTotal -> intResult(tc, (long) d128_cmpTotal(op(tc, ctx, 0), op(tc, ctx, 1)));
+            case d128_compareTotalMag -> intResult(tc, (long) d128_cmpTotalMag(op(tc, ctx, 0), op(tc, ctx, 1)));
 
             // Decimal128-returning unary (no ctx)
             case d128_abs -> decUnary(tc, d128_abs(op(tc, ctx, 0)));

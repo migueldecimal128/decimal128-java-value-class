@@ -216,7 +216,7 @@ public final class Context {
         return dec;
     }
 
-    public static void signalInvalidCompare_quiet() {
+    public static void signalInvalidCmp754_quiet() {
     }
 
     public static Decimal128 signalSNanOperandFound_quiet(Decimal128 theNaN) {

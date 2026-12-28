@@ -50,7 +50,7 @@ public final class U256Sqrt {
         int residue;
         if (isZeroU(rem)) {
             residue = RESIDUE_EXACT;
-        } else if (cmpU(rem, s) <= 0) {
+        } else if (cmpUnsigned256(rem, s) <= 0) {
             residue = RESIDUE_LT_HALF;
         } else {
             residue = RESIDUE_GT_HALF;
@@ -68,19 +68,19 @@ public final class U256Sqrt {
     // seed/rounding edge case.
     public static U256 isqrtFloor(U256 r) {
         U256 seed = u256FromU128(u128FromDouble(Math.sqrt(u256ToFloorDouble(r))));
-        U256 x = (cmpU(seed, U256.ONE) < 0) ? U256.ONE : seed;
+        U256 x = (cmpUnsigned256(seed, U256.ONE) < 0) ? U256.ONE : seed;
         x = shr1U(addU(x, divU(r, x))); // now x >= floor(sqrt(R))
         while (true) {
             U256 y = shr1U(addU(x, divU(r, x)));
-            if (cmpU(y, x) >= 0) {
+            if (cmpUnsigned256(y, x) >= 0) {
                 break;
             }
             x = y;
         }
-        while (cmpU(sqrU(x), r) > 0) {
+        while (cmpUnsigned256(sqrU(x), r) > 0) {
             x = subU(x, U256.ONE);
         }
-        while (cmpU(sqrU(addU(x, U256.ONE)), r) <= 0) {
+        while (cmpUnsigned256(sqrU(addU(x, U256.ONE)), r) <= 0) {
             x = addU(x, U256.ONE);
         }
         return x;
@@ -92,7 +92,7 @@ public final class U256Sqrt {
         return new U256(v.dw0, v.dw1, 0, 0);
     }
 
-    private static int cmpU(U256 x, U256 y) {
+    private static int cmpUnsigned256(U256 x, U256 y) {
         return cmp_int_256x256(x.dw0, x.dw1, x.dw2, x.dw3, y.dw0, y.dw1, y.dw2, y.dw3);
     }
 

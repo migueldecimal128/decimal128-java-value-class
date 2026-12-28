@@ -5,8 +5,8 @@ package com.decimal128.java;
 import static com.decimal128.java.Decimal128.decimalComparison;
 import static com.decimal128.java.internal.core.D128ArithAdd.d128_add_ctx;
 import static com.decimal128.java.internal.core.D128ArithSub.d128_subtract_ctx;
-import static com.decimal128.java.internal.core.D128ArithCompare.d128_comparePartialSignaling_ctx;
-import static com.decimal128.java.internal.core.D128ArithCompare.d128_comparePartial_ctx;
+import static com.decimal128.java.internal.core.D128ArithCompare.d128_cmp754Signaling_ctx;
+import static com.decimal128.java.internal.core.D128ArithCompare.d128_cmp754Quiet_ctx;
 import static com.decimal128.java.internal.core.D128ArithCompare.d128_isEqualSignaling_ctx;
 import static com.decimal128.java.internal.core.D128ArithCompare.d128_isGreaterEqualSignaling_ctx;
 import static com.decimal128.java.internal.core.D128ArithCompare.d128_isGreaterSignaling_ctx;
@@ -678,7 +678,7 @@ public final class DecimalContext {
      * NaN operands yield {@link DecimalComparison#UNORDERED}.
      */
     public DecimalComparison comparePartial(Decimal128 a, Decimal128 b) {
-        return decimalComparison(d128_comparePartial_ctx(a, b, core));
+        return decimalComparison(d128_cmp754Quiet_ctx(a, b, core));
     }
 
     /**
@@ -687,7 +687,7 @@ public final class DecimalContext {
      * NaN.
      */
     public DecimalComparison comparePartialSignaling(Decimal128 a, Decimal128 b) {
-        return decimalComparison(d128_comparePartialSignaling_ctx(a, b, core));
+        return decimalComparison(d128_cmp754Signaling_ctx(a, b, core));
     }
 
     // ----- Context-receiver signaling comparison predicates -----

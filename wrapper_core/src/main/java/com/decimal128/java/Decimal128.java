@@ -18,7 +18,7 @@ import static com.decimal128.java.internal.core.Comparison754.CMP754_GT;
 import static com.decimal128.java.internal.core.Comparison754.CMP754_LT;
 import static com.decimal128.java.internal.core.D128ArithAdd.d128_add_tte;
 import static com.decimal128.java.internal.core.D128ArithSub.d128_subtract_tte;
-import static com.decimal128.java.internal.core.D128ArithCompare.d128_comparePartial;
+import static com.decimal128.java.internal.core.D128ArithCompare.d128_cmp754Quiet;
 import static com.decimal128.java.internal.core.D128ArithCompare.d128_isEqual;
 import static com.decimal128.java.internal.core.D128HashKey.d128_hash64;
 import static com.decimal128.java.internal.core.D128ArithCompare.d128_isGreater;
@@ -1184,7 +1184,7 @@ public value class Decimal128 {
      * use {@code DecimalContext.comparePartial} to capture that flag.
      */
     public DecimalComparison comparePartial(Decimal128 other) {
-        return decimalComparison(d128_comparePartial(this, other));
+        return decimalComparison(d128_cmp754Quiet(this, other));
     }
 
     // ----- Total-order comparison (never unordered) -----

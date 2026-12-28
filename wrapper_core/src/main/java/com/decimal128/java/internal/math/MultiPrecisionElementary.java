@@ -744,8 +744,8 @@ final class MultiPrecisionElementary {
         }
     }
 
-    /// compareMagnitudes is Go's mpCmpAbs.
-    private static int compareMagnitudes(MultiWordFloat x, MultiWordFloat y) {
+    /// cmpMagnitudes is Go's mpCmpAbs.
+    private static int cmpMagnitudes(MultiWordFloat x, MultiWordFloat y) {
         if (x.wordCount == 0 && y.wordCount == 0) {
             return 0;
         }
@@ -795,7 +795,7 @@ final class MultiPrecisionElementary {
             return normalizeInArena(a, n, x);
         }
         boolean sub = x.negative != y.negative;
-        if (sub && compareMagnitudes(x, y) < 0) {
+        if (sub && cmpMagnitudes(x, y) < 0) {
             MultiWordFloat t = x;
             x = y;
             y = t;
@@ -1069,8 +1069,8 @@ final class MultiPrecisionElementary {
         return POWERS_OF_TEN_128[k];
     }
 
-    /// compareUnsigned128 is Go's cmpU.
-    private static int compareUnsigned128(UnsignedInt128 a, UnsignedInt128 b) {
+    /// cmpUnsigned128 is Go's cmpUnsigned256.
+    private static int cmpUnsigned128(UnsignedInt128 a, UnsignedInt128 b) {
         if (a.hi != b.hi) {
             return isBelow(a.hi, b.hi) ? -1 : 1;
         }
@@ -1154,7 +1154,7 @@ final class MultiPrecisionElementary {
     /// decimalDigitCount128 (Go's digitsU) returns the number of decimal digits of a, and 0 for zero.
     private static int decimalDigitCount128(UnsignedInt128 a) {
         int d = (bitLengthUnsigned128(a) * 1233) >> 12;
-        if (d < 39 && compareUnsigned128(a, powerOfTen128(d)) >= 0) {
+        if (d < 39 && cmpUnsigned128(a, powerOfTen128(d)) >= 0) {
             d++;
         }
         return d;
@@ -1380,12 +1380,12 @@ final class MultiPrecisionElementary {
                 return null;
             }
             UnsignedInt128 v = multiplyUnsigned128(c, p);
-            if (compareUnsigned128(v, powerOfTen128(38)) >= 0) {
+            if (cmpUnsigned128(v, powerOfTen128(38)) >= 0) {
                 return null;
             }
             v = addUnsigned128(v, UNSIGNED_ONE);
             CoefficientAndCount t = stripTrailingZeros128(v);
-            return (compareUnsigned128(t.c(), powerOfTen128(38)) < 0) ? t : null;
+            return (cmpUnsigned128(t.c(), powerOfTen128(38)) < 0) ? t : null;
         }
         if (-e > 37) {
             return null;
@@ -1688,7 +1688,7 @@ final class MultiPrecisionElementary {
     private static MultiWordFloat naturalLog(WordArena a, int n, UnsignedInt128 c, int e) {
         int d = decimalDigitCount128(c) - 1;
         UnsignedInt128 p = powerOfTen128(d);
-        if (compareUnsigned128(c, addUnsigned128(p, addUnsigned128(p, p))) >= 0) {
+        if (cmpUnsigned128(c, addUnsigned128(p, addUnsigned128(p, p))) >= 0) {
             d++;
         }
         p = powerOfTen128(d);
@@ -1696,9 +1696,9 @@ final class MultiPrecisionElementary {
         int m0 = arenaCurrentMark(a);
         long tc = floatFromUnsigned128(a, 1, c.hi, c.lo).word(0);
         long tp = floatFromUnsigned128(a, 1, p.hi, p.lo).word(0);
-        if (compareUnsigned128(multiplyWordsTo128(tc, 70), multiplyWordsTo128(tp, 99)) >= 0) {
+        if (cmpUnsigned128(multiplyWordsTo128(tc, 70), multiplyWordsTo128(tp, 99)) >= 0) {
             b++;
-        } else if (compareUnsigned128(multiplyWordsTo128(tc, 99), multiplyWordsTo128(tp, 70)) < 0) {
+        } else if (cmpUnsigned128(multiplyWordsTo128(tc, 99), multiplyWordsTo128(tp, 70)) < 0) {
             b--;
         }
         MultiWordFloat num = floatFromUnsigned128(a, n, c.hi, c.lo);
@@ -1877,9 +1877,9 @@ final class MultiPrecisionElementary {
             IntegerPart ip = integerPartAndNearness(scaleByPowerOfTen(a, n, v, q), GUARD_BITS);
             arenaReleaseToMark(a, m);
             c = makeUnsigned128(ip.hi(), ip.lo());
-            if (!ip.fits() || compareUnsigned128(c, powerOfTen128(k)) >= 0) {
+            if (!ip.fits() || cmpUnsigned128(c, powerOfTen128(k)) >= 0) {
                 q++;
-            } else if (compareUnsigned128(c, powerOfTen128(k - 1)) < 0) {
+            } else if (cmpUnsigned128(c, powerOfTen128(k - 1)) < 0) {
                 q--;
             } else {
                 return new LeadingDigits(c, q, !ip.near());
@@ -2333,12 +2333,12 @@ final class MultiPrecisionElementary {
             UnsignedInt128 t = (b >= 64) ? makeUnsigned128(u.hi | (1L << (b - 64)), u.lo)
                                          : makeUnsigned128(u.hi, u.lo | (1L << b));
             UnsignedInt128 p = powerUnsigned128(t, n);
-            if (p != null && compareUnsigned128(p, a) <= 0) {
+            if (p != null && cmpUnsigned128(p, a) <= 0) {
                 u = t;
             }
         }
         UnsignedInt128 p = powerUnsigned128(u, n);
-        return (p != null && compareUnsigned128(p, a) == 0) ? u : null;
+        return (p != null && cmpUnsigned128(p, a) == 0) ? u : null;
     }
 
     /// A quotient and whether the division was exact (divideUnsigned128ByPowerOfTen's results).
@@ -2447,7 +2447,7 @@ final class MultiPrecisionElementary {
         }
         if (e < 0 && -e <= 55) { // 2^e = 5^-e * 10^e
             UnsignedInt128 p = powerUnsigned128(makeUnsigned128(0, 5), -e);
-            if (p != null && compareUnsigned128(p, c) == 0) {
+            if (p != null && cmpUnsigned128(p, c) == 0) {
                 return e;
             }
         }
@@ -2491,7 +2491,7 @@ final class MultiPrecisionElementary {
                     k = bitLengthUnsigned128(b) - 1;
                 } else if (eb < 0 && -eb <= 55) {
                     UnsignedInt128 p = powerUnsigned128(makeUnsigned128(0, 5), -eb);
-                    exact = p != null && compareUnsigned128(p, b) == 0; // 5^-eb * 10^eb = 2^eb
+                    exact = p != null && cmpUnsigned128(p, b) == 0; // 5^-eb * 10^eb = 2^eb
                     k = eb;
                 }
                 if (exact) {

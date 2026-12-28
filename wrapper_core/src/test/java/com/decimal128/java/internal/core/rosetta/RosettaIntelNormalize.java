@@ -9,7 +9,7 @@ import static com.decimal128.java.Decimal128.d128_fromInt64;
 import static com.decimal128.java.Decimal128.d128_isNaN;
 import static com.decimal128.java.Decimal128.d128_isSignaling;
 import static com.decimal128.java.Decimal128.d128_quieted;
-import static com.decimal128.java.internal.core.D128ArithCompare.d128_comparePartial;
+import static com.decimal128.java.internal.core.D128ArithCompare.d128_cmp754Quiet;
 import static com.decimal128.java.internal.core.D128LogBScaleB.d128_quantumInt_ctxnull;
 
 import com.decimal128.java.Decimal128;
@@ -137,10 +137,10 @@ final class RosettaIntelNormalize {
         }
 
         if (!xNaN && !yNaN
-            && d128_comparePartial(op1, op2) == CMP754_EQ
-            && d128_comparePartial(op1, ZERO) != CMP754_EQ
+            && d128_cmp754Quiet(op1, op2) == CMP754_EQ
+            && d128_cmp754Quiet(op1, ZERO) != CMP754_EQ
             && !d128_bitwiseEQ(op1, op2)) {
-            boolean negative = d128_comparePartial(op1, ZERO) == CMP754_LT;
+            boolean negative = d128_cmp754Quiet(op1, ZERO) == CMP754_LT;
             boolean wantLargerExponent = isMax ? !negative : negative;
             int e1 = d128_quantumInt_ctxnull(op1, null);
             int e2 = d128_quantumInt_ctxnull(op2, null);

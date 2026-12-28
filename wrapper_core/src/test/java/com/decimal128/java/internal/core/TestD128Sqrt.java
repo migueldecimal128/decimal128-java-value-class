@@ -5,7 +5,7 @@ package com.decimal128.java.internal.core;
 import com.decimal128.java.Decimal128;
 
 import static com.decimal128.java.internal.core.Comparison754.CMP754_EQ;
-import static com.decimal128.java.internal.core.D128ArithCompare.d128_comparePartial;
+import static com.decimal128.java.internal.core.D128ArithCompare.d128_cmp754Quiet;
 import static com.decimal128.java.internal.core.D128ArithMul.d128_multiply_rnd;
 import static com.decimal128.java.internal.core.D128NextUpDown.d128_nextDown_ctxnull;
 import static com.decimal128.java.internal.core.D128NextUpDown.d128_nextUp_ctxnull;
@@ -87,9 +87,9 @@ class TestD128Sqrt {
         Decimal128 plusSquared = d128_multiply_rnd(plus, plus, ROUND_TOWARD_POSITIVE);
 
         // "≤" is LT or EQ, i.e. compare code ≤ CMP754_EQ (excludes GT, UNORDERED).
-        assertTrue(d128_comparePartial(minusSquared, radicand) <= CMP754_EQ,
+        assertTrue(d128_cmp754Quiet(minusSquared, radicand) <= CMP754_EQ,
                 () -> "sqrt too high for " + s + ": root=" + d128_format(root, FORMAT_AUTO));
-        assertTrue(d128_comparePartial(radicand, plusSquared) <= CMP754_EQ,
+        assertTrue(d128_cmp754Quiet(radicand, plusSquared) <= CMP754_EQ,
                 () -> "sqrt too low for " + s + ": root=" + d128_format(root, FORMAT_AUTO));
     }
 }

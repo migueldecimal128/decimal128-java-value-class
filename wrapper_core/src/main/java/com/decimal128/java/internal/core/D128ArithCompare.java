@@ -12,7 +12,7 @@ import static com.decimal128.java.internal.core.Comparison754.CMP754_LT;
 import static com.decimal128.java.internal.core.Comparison754.CMP754_UNORDERED;
 import static com.decimal128.java.internal.core.Comparison754.fromSignum;
 import static com.decimal128.java.internal.core.Context.ctxSignalInvalidOperation_ctxnull;
-import static com.decimal128.java.internal.core.Context.signalInvalidCompare_quiet;
+import static com.decimal128.java.internal.core.Context.signalInvalidCmp754_quiet;
 import static com.decimal128.java.Decimal128.d128_bothFinite;
 import static com.decimal128.java.Decimal128.d128_isFiniteNonzero;
 import static com.decimal128.java.Decimal128.d128_isInfinite;
@@ -36,8 +36,8 @@ import static com.decimal128.java.internal.primitive.Verify.verify;
 import com.decimal128.java.internal.primitive.U128;
 
 // IEEE 754-2019 Section 5.6.1 comparison: the quiet and signaling tri-state cores over
-// Comparison754, the Int boundary shims (`d128_comparePartial`,
-// `d128_comparePartialSignaling`), the FNZ magnitude compare `cmpMagFnzFnz` (shared
+// Comparison754, the Int boundary shims (`d128_cmp754Quiet`,
+// `d128_cmp754Signaling`), the FNZ magnitude compare `cmpMagFnzFnz` (shared
 // with the other operations) with its binary-exponent bracket pre-check, and the
 // Boolean comparison predicates, each in a quiet and a `_ctx` form. NaN operands yield
 // UNORDERED; the quiet cores signal invalid only on sNaN, the signaling cores on any
@@ -51,27 +51,27 @@ public final class D128ArithCompare {
 
     // IEEE 754 quiet compare core. NaN operands yield `.unordered`.
     // Signaling NaNs do not signal under `Quiet` (flags discarded).
-    static int comparePartialQuiet754(Decimal128 x, Decimal128 y) {
+    static int cmp754Quiet(Decimal128 x, Decimal128 y) {
         if (d128_bothFinite(x, y)) {
-            return compareFinFin(x, y);
+            return cmp754FinFin(x, y);
         }
         if (d128_isNaN(x) || d128_isNaN(y)) {
             return CMP754_UNORDERED;
         }
-        return compareNonFinite(x, y);
+        return cmp754NotFinite(x, y);
     }
 
-    // IEEE 754 signaling compare core. Same as `comparePartialQuiet754` but signals
+    // IEEE 754 signaling compare core. Same as `cmp754Quiet` but signals
     // invalid on any NaN (quiet or signaling). Under `Quiet`, signaling is a no-op.
-    static int comparePartialSignaling754(Decimal128 x, Decimal128 y) {
+    static int cmp754Signaling(Decimal128 x, Decimal128 y) {
         if (d128_bothFinite(x, y)) {
-            return compareFinFin(x, y);
+            return cmp754FinFin(x, y);
         }
         if (d128_isNaN(x) || d128_isNaN(y)) {
-            signalInvalidCompare_quiet();
+            signalInvalidCmp754_quiet();
             return CMP754_UNORDERED;
         }
-        return compareNonFinite(x, y);
+        return cmp754NotFinite(x, y);
     }
 
     // ----- One-word operands -----
@@ -82,12 +82,12 @@ public final class D128ArithCompare {
         return ((d128_ubdHi64(x) | d128_ubdHi64(y)) & ((1L << 49) - 1)) == 0;
     }
 
-    // `compareOneWord` (Go's ubdCmpWord) returns -1, 0 or 1 as x is below, equal to or
+    // `cmpOneWord` (Go's ubdCmpWord) returns -1, 0 or 1 as x is below, equal to or
     // above y, for x and y that pass `bothOneWord`. The coefficient of the operand with
     // the larger exponent is scaled by 10^gap, gap capped at 19 (a larger gap with a
     // nonzero coefficient decides by itself), and compared with the other after one
     // 64-by-64-bit multiply; the result is chosen without branches.
-    static int compareOneWord(Decimal128 x, Decimal128 y) {
+    static int cmpOneWord(Decimal128 x, Decimal128 y) {
         long xHigh = d128_ubdHi64(x);
         long yHigh = d128_ubdHi64(y);
         long xCoefficient = d128_ubdLo64(x);
@@ -119,7 +119,7 @@ public final class D128ArithCompare {
     // -1, 0 or 1 for x and y whose high words are equal and hold no coefficient bits:
     // the same sign and exponent, one-word coefficients. The coefficients compare as
     // they are, reversed for a negative sign (two zeros of one sign are equal).
-    static int compareSameHighWord(Decimal128 x, Decimal128 y) {
+    static int cmpSameHighWord(Decimal128 x, Decimal128 y) {
         int order = Long.compareUnsigned(d128_ubdLo64(x), d128_ubdLo64(y));
         int negative = (int) (d128_ubdHi64(x) >>> 49) & 1;
         return (order ^ -negative) + negative;
@@ -135,54 +135,54 @@ public final class D128ArithCompare {
     // The quiet compare past the inline tests: the pairs that are not both one-word, by
     // the general core. Meant to stay out of line, like d128_add_slow_tte; Java cannot
     // say so, and C2 decides.
-    static int comparePartialQuiet754Slow(Decimal128 x, Decimal128 y) {
-        return comparePartialQuiet754(x, y);
+    static int cmp754QuietSlow(Decimal128 x, Decimal128 y) {
+        return cmp754Quiet(x, y);
     }
 
     // The signaling compare past the inline tests: the pairs that are not both
     // one-word, by the general core.
-    static int comparePartialSignaling754Slow(Decimal128 x, Decimal128 y) {
-        return comparePartialSignaling754(x, y);
+    static int cmp754SignalingSlow(Decimal128 x, Decimal128 y) {
+        return cmp754Signaling(x, y);
     }
 
     // The quiet core for the entries without a context: in the entry, the same sign and
     // exponent with one-word coefficients, then any other pair of one-word coefficients
-    // (compareOneWord); every other pair goes to comparePartialQuiet754Slow. Taking the
+    // (cmpOneWord); every other pair goes to cmp754QuietSlow. Taking the
     // second one-word case in the entry keeps a call off it (in decimal128-c it cost
     // POWER9 taxi_trips and tax_preparation time).
-    static int comparePartialQuiet754WithWordPath(Decimal128 x, Decimal128 y) {
+    static int cmp754QuietWithWordPath(Decimal128 x, Decimal128 y) {
         if (sameHighWordOneWord(x, y)) {
-            return fromSignum(compareSameHighWord(x, y));
+            return fromSignum(cmpSameHighWord(x, y));
         }
         if (bothOneWord(x, y)) {
-            return fromSignum(compareOneWord(x, y));
+            return fromSignum(cmpOneWord(x, y));
         }
-        return comparePartialQuiet754Slow(x, y);
+        return cmp754QuietSlow(x, y);
     }
 
     // The signaling core for the entries without a context, as the quiet one.
-    static int comparePartialSignaling754WithWordPath(Decimal128 x, Decimal128 y) {
+    static int cmp754SignalingWithWordPath(Decimal128 x, Decimal128 y) {
         if (sameHighWordOneWord(x, y)) {
-            return fromSignum(compareSameHighWord(x, y));
+            return fromSignum(cmpSameHighWord(x, y));
         }
         if (bothOneWord(x, y)) {
-            return fromSignum(compareOneWord(x, y));
+            return fromSignum(cmpOneWord(x, y));
         }
-        return comparePartialSignaling754Slow(x, y);
+        return cmp754SignalingSlow(x, y);
     }
 
     // ----- Public Int boundary -----
 
     // IEEE 754 quiet compare. Returns a `CMP754_*` code; NaN operands yield
     // `CMP754_UNORDERED`.
-    public static int d128_comparePartial(Decimal128 x, Decimal128 y) {
-        return comparePartialQuiet754WithWordPath(x, y);
+    public static int d128_cmp754Quiet(Decimal128 x, Decimal128 y) {
+        return cmp754QuietWithWordPath(x, y);
     }
 
-    // IEEE 754 signaling compare. As `d128_comparePartial`, but signals invalid on any
+    // IEEE 754 signaling compare. As `d128_cmp754Quiet`, but signals invalid on any
     // NaN. Returns a `CMP754_*` code.
-    public static int d128_comparePartialSignaling(Decimal128 x, Decimal128 y) {
-        return comparePartialSignaling754WithWordPath(x, y);
+    public static int d128_cmp754Signaling(Decimal128 x, Decimal128 y) {
+        return cmp754SignalingWithWordPath(x, y);
     }
 
     // ----- Magnitude compare (FNZ vs FNZ) -----
@@ -200,7 +200,7 @@ public final class D128ArithCompare {
         int yBitLen = bitLen_int_128(yCoeff.dw0, yCoeff.dw1);
         int xDigitLen = digitLen_int_128_withBitLen(xCoeff.dw0, xCoeff.dw1, xBitLen);
         int yDigitLen = digitLen_int_128_withBitLen(yCoeff.dw0, yCoeff.dw1, yBitLen);
-        int cmpBExp = compareBExpMagnitudeFnzFnz(
+        int cmpBExp = cmpBExpMagnitudeFnzFnz(
             d128_qExp(x), xBitLen, xDigitLen,
             d128_qExp(y), yBitLen, yDigitLen);
         if (cmpBExp != 0) {
@@ -219,7 +219,7 @@ public final class D128ArithCompare {
         return cmp_int_128x128(xAligned.dw0, xAligned.dw1, yAligned.dw0, yAligned.dw1);
     }
 
-    public static int compareBExpMagnitudeFnzFnz(
+    public static int cmpBExpMagnitudeFnzFnz(
         int xQExp, int xBitLen, int xDigitLen,
         int yQExp, int yBitLen, int yDigitLen) {
         int xE = eExpFnz(xQExp, xDigitLen);
@@ -244,118 +244,118 @@ public final class D128ArithCompare {
     // ----- Quiet Boolean predicates (11) -----
 
     public static boolean d128_isEqual(Decimal128 x, Decimal128 y) {
-        return comparePartialQuiet754WithWordPath(x, y) == CMP754_EQ;
+        return cmp754QuietWithWordPath(x, y) == CMP754_EQ;
     }
 
     public static boolean d128_isNotEqual(Decimal128 x, Decimal128 y) {
-        return comparePartialQuiet754WithWordPath(x, y) != CMP754_EQ;
+        return cmp754QuietWithWordPath(x, y) != CMP754_EQ;
     }
 
     public static boolean d128_isLess(Decimal128 x, Decimal128 y) {
-        return comparePartialQuiet754WithWordPath(x, y) == CMP754_LT;
+        return cmp754QuietWithWordPath(x, y) == CMP754_LT;
     }
 
     public static boolean d128_isLessEqual(Decimal128 x, Decimal128 y) {
-        int r = comparePartialQuiet754WithWordPath(x, y);
+        int r = cmp754QuietWithWordPath(x, y);
         return r == CMP754_LT || r == CMP754_EQ;
     }
 
     public static boolean d128_isGreater(Decimal128 x, Decimal128 y) {
-        return comparePartialQuiet754WithWordPath(x, y) == CMP754_GT;
+        return cmp754QuietWithWordPath(x, y) == CMP754_GT;
     }
 
     public static boolean d128_isGreaterEqual(Decimal128 x, Decimal128 y) {
-        int r = comparePartialQuiet754WithWordPath(x, y);
+        int r = cmp754QuietWithWordPath(x, y);
         return r == CMP754_GT || r == CMP754_EQ;
     }
 
     public static boolean d128_isUnordered(Decimal128 x, Decimal128 y) {
-        return comparePartialQuiet754WithWordPath(x, y) == CMP754_UNORDERED;
+        return cmp754QuietWithWordPath(x, y) == CMP754_UNORDERED;
     }
 
     public static boolean d128_isOrdered(Decimal128 x, Decimal128 y) {
-        return comparePartialQuiet754WithWordPath(x, y) != CMP754_UNORDERED;
+        return cmp754QuietWithWordPath(x, y) != CMP754_UNORDERED;
     }
 
     // `not(x > y)` -- true when `x <= y` or unordered. Distinct from
     // `isLessEqual` because NaN cases differ: this returns true on
     // unordered, the other false.
     public static boolean d128_isNotGreater(Decimal128 x, Decimal128 y) {
-        return comparePartialQuiet754WithWordPath(x, y) != CMP754_GT;
+        return cmp754QuietWithWordPath(x, y) != CMP754_GT;
     }
 
     // `not(x < y)` -- true when `x >= y` or unordered.
     public static boolean d128_isNotLess(Decimal128 x, Decimal128 y) {
-        return comparePartialQuiet754WithWordPath(x, y) != CMP754_LT;
+        return cmp754QuietWithWordPath(x, y) != CMP754_LT;
     }
 
     // True when `x > y` or unordered.
     public static boolean d128_isGreaterUnordered(Decimal128 x, Decimal128 y) {
-        int r = comparePartialQuiet754WithWordPath(x, y);
+        int r = cmp754QuietWithWordPath(x, y);
         return r == CMP754_GT || r == CMP754_UNORDERED;
     }
 
     // True when `x < y` or unordered.
     public static boolean d128_isLessUnordered(Decimal128 x, Decimal128 y) {
-        int r = comparePartialQuiet754WithWordPath(x, y);
+        int r = cmp754QuietWithWordPath(x, y);
         return r == CMP754_LT || r == CMP754_UNORDERED;
     }
 
     // ----- Signaling Boolean predicates (11) -----
 
     public static boolean d128_isEqualSignaling(Decimal128 x, Decimal128 y) {
-        return comparePartialSignaling754WithWordPath(x, y) == CMP754_EQ;
+        return cmp754SignalingWithWordPath(x, y) == CMP754_EQ;
     }
 
     public static boolean d128_isNotEqualSignaling(Decimal128 x, Decimal128 y) {
-        return comparePartialSignaling754WithWordPath(x, y) != CMP754_EQ;
+        return cmp754SignalingWithWordPath(x, y) != CMP754_EQ;
     }
 
     public static boolean d128_isLessSignaling(Decimal128 x, Decimal128 y) {
-        return comparePartialSignaling754WithWordPath(x, y) == CMP754_LT;
+        return cmp754SignalingWithWordPath(x, y) == CMP754_LT;
     }
 
     public static boolean d128_isLessEqualSignaling(Decimal128 x, Decimal128 y) {
-        int r = comparePartialSignaling754WithWordPath(x, y);
+        int r = cmp754SignalingWithWordPath(x, y);
         return r == CMP754_LT || r == CMP754_EQ;
     }
 
     public static boolean d128_isGreaterSignaling(Decimal128 x, Decimal128 y) {
-        return comparePartialSignaling754WithWordPath(x, y) == CMP754_GT;
+        return cmp754SignalingWithWordPath(x, y) == CMP754_GT;
     }
 
     public static boolean d128_isGreaterEqualSignaling(Decimal128 x, Decimal128 y) {
-        int r = comparePartialSignaling754WithWordPath(x, y);
+        int r = cmp754SignalingWithWordPath(x, y);
         return r == CMP754_GT || r == CMP754_EQ;
     }
 
     public static boolean d128_isUnorderedSignaling(Decimal128 x, Decimal128 y) {
-        return comparePartialSignaling754WithWordPath(x, y) == CMP754_UNORDERED;
+        return cmp754SignalingWithWordPath(x, y) == CMP754_UNORDERED;
     }
 
     public static boolean d128_isOrderedSignaling(Decimal128 x, Decimal128 y) {
-        return comparePartialSignaling754WithWordPath(x, y) != CMP754_UNORDERED;
+        return cmp754SignalingWithWordPath(x, y) != CMP754_UNORDERED;
     }
 
     public static boolean d128_isNotGreaterSignaling(Decimal128 x, Decimal128 y) {
-        return comparePartialSignaling754WithWordPath(x, y) != CMP754_GT;
+        return cmp754SignalingWithWordPath(x, y) != CMP754_GT;
     }
 
     public static boolean d128_isNotLessSignaling(Decimal128 x, Decimal128 y) {
-        return comparePartialSignaling754WithWordPath(x, y) != CMP754_LT;
+        return cmp754SignalingWithWordPath(x, y) != CMP754_LT;
     }
 
     public static boolean d128_isGreaterUnorderedSignaling(Decimal128 x, Decimal128 y) {
-        int r = comparePartialSignaling754WithWordPath(x, y);
+        int r = cmp754SignalingWithWordPath(x, y);
         return r == CMP754_GT || r == CMP754_UNORDERED;
     }
 
     public static boolean d128_isLessUnorderedSignaling(Decimal128 x, Decimal128 y) {
-        int r = comparePartialSignaling754WithWordPath(x, y);
+        int r = cmp754SignalingWithWordPath(x, y);
         return r == CMP754_LT || r == CMP754_UNORDERED;
     }
 
-    private static int compareFinFin(Decimal128 x, Decimal128 y) {
+    private static int cmp754FinFin(Decimal128 x, Decimal128 y) {
         verify("", () -> d128_bothFinite(x, y));
         if (d128_isZero(x)) {
             if (d128_isZero(y)) {
@@ -379,7 +379,7 @@ public final class D128ArithCompare {
         return fromSignum(signed);
     }
 
-    private static int compareNonFinite(Decimal128 x, Decimal128 y) {
+    private static int cmp754NotFinite(Decimal128 x, Decimal128 y) {
         verify("", () -> !d128_isNaN(x) && !d128_isNaN(y));
         verify("", () -> d128_isInfinite(x) || d128_isInfinite(y));
         if (d128_isInfinite(x) && d128_isInfinite(y)) {
@@ -396,9 +396,9 @@ public final class D128ArithCompare {
 
     // ----- Context-aware compare cores -----
 
-    static int comparePartialQuiet754_ctx(Decimal128 x, Decimal128 y, Context ctx) {
+    static int cmp754Quiet_ctx(Decimal128 x, Decimal128 y, Context ctx) {
         if (d128_bothFinite(x, y)) {
-            return compareFinFin(x, y);
+            return cmp754FinFin(x, y);
         }
         if (d128_isNaN(x) || d128_isNaN(y)) {
             if (d128_isSignaling(x) || d128_isSignaling(y)) {
@@ -406,134 +406,134 @@ public final class D128ArithCompare {
             }
             return CMP754_UNORDERED;
         }
-        return compareNonFinite(x, y);
+        return cmp754NotFinite(x, y);
     }
 
-    static int comparePartialSignaling754_ctx(Decimal128 x, Decimal128 y, Context ctx) {
+    static int cmp754Signaling_ctx(Decimal128 x, Decimal128 y, Context ctx) {
         if (d128_bothFinite(x, y)) {
-            return compareFinFin(x, y);
+            return cmp754FinFin(x, y);
         }
         if (d128_isNaN(x) || d128_isNaN(y)) {
             int cause = (d128_isSignaling(x) || d128_isSignaling(y)) ? SNAN_OPERAND : NAN_OPERAND;
             ctxSignalInvalidOperation_ctxnull(ctx, cause);
             return CMP754_UNORDERED;
         }
-        return compareNonFinite(x, y);
+        return cmp754NotFinite(x, y);
     }
 
-    public static int d128_comparePartial_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        return comparePartialQuiet754_ctx(x, y, ctx);
+    public static int d128_cmp754Quiet_ctx(Decimal128 x, Decimal128 y, Context ctx) {
+        return cmp754Quiet_ctx(x, y, ctx);
     }
 
-    public static int d128_comparePartialSignaling_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        return comparePartialSignaling754_ctx(x, y, ctx);
+    public static int d128_cmp754Signaling_ctx(Decimal128 x, Decimal128 y, Context ctx) {
+        return cmp754Signaling_ctx(x, y, ctx);
     }
 
     // ----- Quiet Boolean predicates (ctx) -----
 
     public static boolean d128_isEqual_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        return comparePartialQuiet754_ctx(x, y, ctx) == CMP754_EQ;
+        return cmp754Quiet_ctx(x, y, ctx) == CMP754_EQ;
     }
 
     public static boolean d128_isNotEqual_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        return comparePartialQuiet754_ctx(x, y, ctx) != CMP754_EQ;
+        return cmp754Quiet_ctx(x, y, ctx) != CMP754_EQ;
     }
 
     public static boolean d128_isLess_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        return comparePartialQuiet754_ctx(x, y, ctx) == CMP754_LT;
+        return cmp754Quiet_ctx(x, y, ctx) == CMP754_LT;
     }
 
     public static boolean d128_isLessEqual_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        int r = comparePartialQuiet754_ctx(x, y, ctx);
+        int r = cmp754Quiet_ctx(x, y, ctx);
         return r == CMP754_LT || r == CMP754_EQ;
     }
 
     public static boolean d128_isGreater_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        return comparePartialQuiet754_ctx(x, y, ctx) == CMP754_GT;
+        return cmp754Quiet_ctx(x, y, ctx) == CMP754_GT;
     }
 
     public static boolean d128_isGreaterEqual_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        int r = comparePartialQuiet754_ctx(x, y, ctx);
+        int r = cmp754Quiet_ctx(x, y, ctx);
         return r == CMP754_GT || r == CMP754_EQ;
     }
 
     public static boolean d128_isUnordered_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        return comparePartialQuiet754_ctx(x, y, ctx) == CMP754_UNORDERED;
+        return cmp754Quiet_ctx(x, y, ctx) == CMP754_UNORDERED;
     }
 
     public static boolean d128_isOrdered_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        return comparePartialQuiet754_ctx(x, y, ctx) != CMP754_UNORDERED;
+        return cmp754Quiet_ctx(x, y, ctx) != CMP754_UNORDERED;
     }
 
     public static boolean d128_isNotGreater_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        return comparePartialQuiet754_ctx(x, y, ctx) != CMP754_GT;
+        return cmp754Quiet_ctx(x, y, ctx) != CMP754_GT;
     }
 
     public static boolean d128_isNotLess_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        return comparePartialQuiet754_ctx(x, y, ctx) != CMP754_LT;
+        return cmp754Quiet_ctx(x, y, ctx) != CMP754_LT;
     }
 
     public static boolean d128_isGreaterUnordered_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        int r = comparePartialQuiet754_ctx(x, y, ctx);
+        int r = cmp754Quiet_ctx(x, y, ctx);
         return r == CMP754_GT || r == CMP754_UNORDERED;
     }
 
     public static boolean d128_isLessUnordered_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        int r = comparePartialQuiet754_ctx(x, y, ctx);
+        int r = cmp754Quiet_ctx(x, y, ctx);
         return r == CMP754_LT || r == CMP754_UNORDERED;
     }
 
     // ----- Signaling Boolean predicates (ctx) -----
 
     public static boolean d128_isEqualSignaling_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        return comparePartialSignaling754_ctx(x, y, ctx) == CMP754_EQ;
+        return cmp754Signaling_ctx(x, y, ctx) == CMP754_EQ;
     }
 
     public static boolean d128_isNotEqualSignaling_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        return comparePartialSignaling754_ctx(x, y, ctx) != CMP754_EQ;
+        return cmp754Signaling_ctx(x, y, ctx) != CMP754_EQ;
     }
 
     public static boolean d128_isLessSignaling_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        return comparePartialSignaling754_ctx(x, y, ctx) == CMP754_LT;
+        return cmp754Signaling_ctx(x, y, ctx) == CMP754_LT;
     }
 
     public static boolean d128_isLessEqualSignaling_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        int r = comparePartialSignaling754_ctx(x, y, ctx);
+        int r = cmp754Signaling_ctx(x, y, ctx);
         return r == CMP754_LT || r == CMP754_EQ;
     }
 
     public static boolean d128_isGreaterSignaling_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        return comparePartialSignaling754_ctx(x, y, ctx) == CMP754_GT;
+        return cmp754Signaling_ctx(x, y, ctx) == CMP754_GT;
     }
 
     public static boolean d128_isGreaterEqualSignaling_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        int r = comparePartialSignaling754_ctx(x, y, ctx);
+        int r = cmp754Signaling_ctx(x, y, ctx);
         return r == CMP754_GT || r == CMP754_EQ;
     }
 
     public static boolean d128_isUnorderedSignaling_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        return comparePartialSignaling754_ctx(x, y, ctx) == CMP754_UNORDERED;
+        return cmp754Signaling_ctx(x, y, ctx) == CMP754_UNORDERED;
     }
 
     public static boolean d128_isOrderedSignaling_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        return comparePartialSignaling754_ctx(x, y, ctx) != CMP754_UNORDERED;
+        return cmp754Signaling_ctx(x, y, ctx) != CMP754_UNORDERED;
     }
 
     public static boolean d128_isNotGreaterSignaling_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        return comparePartialSignaling754_ctx(x, y, ctx) != CMP754_GT;
+        return cmp754Signaling_ctx(x, y, ctx) != CMP754_GT;
     }
 
     public static boolean d128_isNotLessSignaling_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        return comparePartialSignaling754_ctx(x, y, ctx) != CMP754_LT;
+        return cmp754Signaling_ctx(x, y, ctx) != CMP754_LT;
     }
 
     public static boolean d128_isGreaterUnorderedSignaling_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        int r = comparePartialSignaling754_ctx(x, y, ctx);
+        int r = cmp754Signaling_ctx(x, y, ctx);
         return r == CMP754_GT || r == CMP754_UNORDERED;
     }
 
     public static boolean d128_isLessUnorderedSignaling_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        int r = comparePartialSignaling754_ctx(x, y, ctx);
+        int r = cmp754Signaling_ctx(x, y, ctx);
         return r == CMP754_LT || r == CMP754_UNORDERED;
     }
 }
