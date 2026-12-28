@@ -195,7 +195,7 @@ final class WrapperRosetta {
         return decode(s, null);
     }
 
-    /** Parse up to 32 hex digits (no prefix) to a (high64, low64) `long` pair. */
+    /** Parse up to 32 hex digits (no prefix) to a (hi64, lo64) `long` pair. */
     private static HiLo hexToHiLo(String hex) {
         if (hex.isEmpty() || hex.length() > 32) {
             return null;
@@ -211,7 +211,7 @@ final class WrapperRosetta {
 
     /**
      * Parse Intel's bracketed BID form — `[hi,lo]` (two 16-hex words) or
-     * `[hex32]` (one ≤32-hex value) — to a (high64, low64) `long` pair.
+     * `[hex32]` (one ≤32-hex value) — to a (hi64, lo64) `long` pair.
      */
     private static HiLo bidHexToHiLo(String s) {
         if (!(s.startsWith("[") && s.endsWith("]"))) {

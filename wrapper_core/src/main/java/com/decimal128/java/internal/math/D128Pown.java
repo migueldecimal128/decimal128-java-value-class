@@ -85,9 +85,9 @@ public final class D128Pown {
             long high = Math.unsignedMultiplyHigh(a0, bj);
             long low = a0 * bj;
             long s = low + firstCarry;
-            long carryLow = (Long.compareUnsigned(s, firstCarry) < 0) ? 1 : 0;
+            long carryLo = (Long.compareUnsigned(s, firstCarry) < 0) ? 1 : 0;
             product[j] = s;
-            firstCarry = high + carryLow;
+            firstCarry = high + carryLo;
         }
         product[bCount] = firstCarry;
         for (int i = 1; i < aCount; i++) {
@@ -99,11 +99,11 @@ public final class D128Pown {
                 long low = ai * bj;
                 long pij = product[i + j];
                 long s = low + pij;
-                long carryLow = (Long.compareUnsigned(s, pij) < 0) ? 1 : 0;
+                long carryLo = (Long.compareUnsigned(s, pij) < 0) ? 1 : 0;
                 long s2 = s + carry;
                 long carrySum = (Long.compareUnsigned(s2, carry) < 0) ? 1 : 0;
                 product[i + j] = s2;
-                carry = high + carryLow + carrySum;
+                carry = high + carryLo + carrySum;
             }
             product[i + bCount] = carry;
         }
@@ -119,9 +119,9 @@ public final class D128Pown {
             long high = Math.unsignedMultiplyHigh(wi, factor);
             long low = wi * factor;
             long s = low + carry;
-            long carryLow = (Long.compareUnsigned(s, carry) < 0) ? 1 : 0;
+            long carryLo = (Long.compareUnsigned(s, carry) < 0) ? 1 : 0;
             words[i] = s;
-            carry = high + carryLow;
+            carry = high + carryLo;
         }
         words[count] = carry;
         return trimmedWordCount(words, count + 1);

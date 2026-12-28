@@ -78,7 +78,7 @@ public final class DivPow10RecipMul192 {
     }
 
     // True iff any of the low `n` bits (0 <= n < 256) of x are set.
-    private static boolean lowBitsNonZero_192(long d0, long d1, long d2, long d3, int n) {
+    private static boolean loBitsNonZero_192(long d0, long d1, long d2, long d3, int n) {
         if (n <= 0) {
             return false;
         }
@@ -124,7 +124,7 @@ public final class DivPow10RecipMul192 {
             long a0 = shrLimb256(xDw0, xDw1, xDw2, xDw3, sh, 0);
             long a1 = shrLimb256(xDw0, xDw1, xDw2, xDw3, sh, 1);
             long a2 = shrLimb256(xDw0, xDw1, xDw2, xDw3, sh, 2);
-            boolean stickyAlfa = lowBitsNonZero_192(xDw0, xDw1, xDw2, xDw3, sh);
+            boolean stickyAlfa = loBitsNonZero_192(xDw0, xDw1, xDw2, xDw3, sh);
 
             // P = A * M  (384-bit comba), A = (a0,a1,a2), M = (m0,m1,m2). The
             // 192-bit running sum is acc0:acc1:acc2 (low->high); each mac adds one
@@ -189,9 +189,9 @@ public final class DivPow10RecipMul192 {
 
             // stickyBeta = (P mod 2^S192) >= M: low s192 bits of pHi nonzero
             // (fraction >= 2^192 > M), else compare the low 192 bits (pLo) vs M.
-            boolean highFrac = lowBitsNonZero_192(r3, r4, r5, 0L, s192);
+            boolean hiFrac = loBitsNonZero_192(r3, r4, r5, 0L, s192);
             boolean pLoGeM = cmp_int_256x256(r0, r1, r2, 0L, m0, m1, m2, 0L) >= 0;
-            boolean sticky = stickyAlfa || highFrac || pLoGeM;
+            boolean sticky = stickyAlfa || hiFrac || pLoGeM;
 
             int residue;
             if (roundBit && sticky) {

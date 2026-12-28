@@ -87,7 +87,7 @@ final class FixedPointExpLog {
 
     /// The high word of the 128-bit x * y + p + q (which cannot overflow 128 bits); its low
     /// word is x * y + p + q.
-    private static long multiplyAddHigh(long x, long y, long p, long q) {
+    private static long multiplyAddHi(long x, long y, long p, long q) {
         long lo = x * y;
         long hi = Math.unsignedMultiplyHigh(x, y);
         long s = lo + p;
@@ -132,22 +132,22 @@ final class FixedPointExpLog {
         long a0 = a[0], a1 = a[1], a2 = a[2], b0 = b[0], b1 = b[1], b2 = b[2];
         long h = Math.unsignedMultiplyHigh(a0, b0);
         long r1 = a0 * b1 + h;
-        long t = multiplyAddHigh(a0, b1, h, 0);
+        long t = multiplyAddHi(a0, b1, h, 0);
         long r2 = a0 * b2 + t;
-        long r3 = multiplyAddHigh(a0, b2, t, 0);
-        long c = multiplyAddHigh(a1, b0, r1, 0);
+        long r3 = multiplyAddHi(a0, b2, t, 0);
+        long c = multiplyAddHi(a1, b0, r1, 0);
         long n2 = a1 * b1 + r2 + c;
-        c = multiplyAddHigh(a1, b1, r2, c);
+        c = multiplyAddHi(a1, b1, r2, c);
         r2 = n2;
         long n3 = a1 * b2 + r3 + c;
-        long r4 = multiplyAddHigh(a1, b2, r3, c);
+        long r4 = multiplyAddHi(a1, b2, r3, c);
         r3 = n3;
-        c = multiplyAddHigh(a2, b0, r2, 0);
+        c = multiplyAddHi(a2, b0, r2, 0);
         n3 = a2 * b1 + r3 + c;
-        c = multiplyAddHigh(a2, b1, r3, c);
+        c = multiplyAddHi(a2, b1, r3, c);
         r3 = n3;
         long w1 = a2 * b2 + r4 + c;
-        long w2 = multiplyAddHigh(a2, b2, r4, c);
+        long w2 = multiplyAddHi(a2, b2, r4, c);
         r[0] = r3;
         r[1] = w1;
         r[2] = w2;
@@ -159,8 +159,8 @@ final class FixedPointExpLog {
         long a0 = a[0], a1 = a[1], a2 = a[2];
         long c1 = a0 * a1, h = Math.unsignedMultiplyHigh(a0, a1);
         long c2 = a0 * a2 + h;
-        h = multiplyAddHigh(a0, a2, h, 0);
-        long c3 = a1 * a2 + h, c4 = multiplyAddHigh(a1, a2, h, 0);
+        h = multiplyAddHi(a0, a2, h, 0);
+        long c3 = a1 * a2 + h, c4 = multiplyAddHi(a1, a2, h, 0);
         long s0Hi = Math.unsignedMultiplyHigh(a0, a0);
         long s1Lo = a1 * a1, s1Hi = Math.unsignedMultiplyHigh(a1, a1);
         long s2Lo = a2 * a2, s2Hi = Math.unsignedMultiplyHigh(a2, a2);
@@ -220,7 +220,7 @@ final class FixedPointExpLog {
             for (int j = 0; j < nb; j++) {
                 long bj = b[j];
                 long rij = r[ro + i + j];
-                long hi = multiplyAddHigh(ai, bj, rij, c);
+                long hi = multiplyAddHi(ai, bj, rij, c);
                 r[ro + i + j] = ai * bj + rij + c;
                 c = hi;
             }
@@ -240,7 +240,7 @@ final class FixedPointExpLog {
             for (int j = i + 1; j < n; j++) {
                 long aj = a[j];
                 long rij = r[ro + i + j];
-                long hi = multiplyAddHigh(ai, aj, rij, c);
+                long hi = multiplyAddHi(ai, aj, rij, c);
                 r[ro + i + j] = ai * aj + rij + c;
                 c = hi;
             }
@@ -295,7 +295,7 @@ final class FixedPointExpLog {
         long h = Math.unsignedMultiplyHigh(cLo, m);
         cw[0] = cLo * m;
         cw[1] = cHi * m + h;
-        cw[2] = multiplyAddHigh(cHi, m, h, 0);
+        cw[2] = multiplyAddHi(cHi, m, h, 0);
         mul_u64Array(p, 0, cw, 3, FIXED_P10[j], 4);
         return FIXED_P10_SHIFT[j];
     }

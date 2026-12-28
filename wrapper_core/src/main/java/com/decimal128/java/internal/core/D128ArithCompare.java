@@ -89,14 +89,14 @@ public final class D128ArithCompare {
     // nonzero coefficient decides by itself), and compared with the other after one
     // 64-by-64-bit multiply; the result is chosen without branches.
     static int cmpOneWord(Decimal128 x, Decimal128 y) {
-        long xHigh = d128_ubdHi64(x);
-        long yHigh = d128_ubdHi64(y);
+        long xHi = d128_ubdHi64(x);
+        long yHi = d128_ubdHi64(y);
         long xCoefficient = d128_ubdLo64(x);
         long yCoefficient = d128_ubdLo64(y);
         // The sign that counts: a zero is not negative.
-        long xNegative = (xHigh >>> 49) & ((xCoefficient | -xCoefficient) >>> 63) & 1;
-        long yNegative = (yHigh >>> 49) & ((yCoefficient | -yCoefficient) >>> 63) & 1;
-        long gap = (xHigh >> 50) - (yHigh >> 50);
+        long xNegative = (xHi >>> 49) & ((xCoefficient | -xCoefficient) >>> 63) & 1;
+        long yNegative = (yHi >>> 49) & ((yCoefficient | -yCoefficient) >>> 63) & 1;
+        long gap = (xHi >> 50) - (yHi >> 50);
         long swapped = gap >> 63; // all ones if x has the smaller exponent, and y is scaled
         long difference = (xCoefficient ^ yCoefficient) & swapped;
         long scaled = xCoefficient ^ difference;
@@ -120,7 +120,7 @@ public final class D128ArithCompare {
     // -1, 0 or 1 for x and y whose high words are equal and hold no coefficient bits:
     // the same sign and exponent, one-word coefficients. The coefficients compare as
     // they are, reversed for a negative sign (two zeros of one sign are equal).
-    static int cmpSameHighWord(Decimal128 x, Decimal128 y) {
+    static int cmp_sameHi64(Decimal128 x, Decimal128 y) {
         int order = Long.compareUnsigned(d128_ubdLo64(x), d128_ubdLo64(y));
         int negative = (int) (d128_ubdHi64(x) >>> 49) & 1;
         return (order ^ -negative) + negative;
@@ -128,9 +128,9 @@ public final class D128ArithCompare {
 
     // Whether x and y have equal high words that hold no coefficient bits (the test of
     // d128_add_tte's inline entry): finite, one-word, the same sign and exponent.
-    static boolean sameHighWordOneWord(Decimal128 x, Decimal128 y) {
-        long xHigh = d128_ubdHi64(x);
-        return ((xHigh ^ d128_ubdHi64(y)) | (xHigh << 15)) == 0;
+    static boolean sameHi64_coeff64(Decimal128 x, Decimal128 y) {
+        long xHi = d128_ubdHi64(x);
+        return ((xHi ^ d128_ubdHi64(y)) | (xHi << 15)) == 0;
     }
 
     // The quiet compare past the inline tests: the pairs that are not both one-word, by
@@ -152,8 +152,8 @@ public final class D128ArithCompare {
     // second one-word case in the entry keeps a call off it (in decimal128-c it cost
     // POWER9 taxi_trips and tax_preparation time).
     static int cmp754QuietWithWordPath(Decimal128 x, Decimal128 y) {
-        if (sameHighWordOneWord(x, y)) {
-            return fromSignum(cmpSameHighWord(x, y));
+        if (sameHi64_coeff64(x, y)) {
+            return fromSignum(cmp_sameHi64(x, y));
         }
         if (bothOneWord(x, y)) {
             return fromSignum(cmpOneWord(x, y));
@@ -163,8 +163,8 @@ public final class D128ArithCompare {
 
     // The signaling core for the entries without a context, as the quiet one.
     static int cmp754SignalingWithWordPath(Decimal128 x, Decimal128 y) {
-        if (sameHighWordOneWord(x, y)) {
-            return fromSignum(cmpSameHighWord(x, y));
+        if (sameHi64_coeff64(x, y)) {
+            return fromSignum(cmp_sameHi64(x, y));
         }
         if (bothOneWord(x, y)) {
             return fromSignum(cmpOneWord(x, y));

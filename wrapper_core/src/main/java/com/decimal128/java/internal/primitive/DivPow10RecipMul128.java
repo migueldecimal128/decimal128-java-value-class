@@ -113,9 +113,9 @@ public final class DivPow10RecipMul128 {
             boolean roundBit = (quotPlusRound.dw0 & 1L) != 0L;
 
             // stickyBeta = (prod mod 2^S) >= M, without a 256-bit compare.
-            // S128 <= 50 < 64, so highFrac lives in the low dword of p.high.
-            long highFrac = p.dw2 & ((1L << s128) - 1L);
-            boolean stickyBeta = (highFrac != 0L) || (cmp_int_128x128(p.dw0, p.dw1, mLo, mHi) >= 0);
+            // S128 <= 50 < 64, so hiFrac lives in the low dword of p.high.
+            long hiFrac = p.dw2 & ((1L << s128) - 1L);
+            boolean stickyBeta = (hiFrac != 0L) || (cmp_int_128x128(p.dw0, p.dw1, mLo, mHi) >= 0);
 
             boolean sticky = stickyAlfa || stickyBeta;
 
