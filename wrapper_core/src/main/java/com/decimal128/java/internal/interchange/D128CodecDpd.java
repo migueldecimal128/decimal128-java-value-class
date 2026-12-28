@@ -28,7 +28,7 @@ import static com.decimal128.java.internal.primitive.U128Arith.fromLoHi_128_64x6
 import static com.decimal128.java.internal.primitive.U128Arith.isZero_bool_128;
 import static com.decimal128.java.internal.primitive.U128Arith.mul_128_64x64;
 import static com.decimal128.java.internal.primitive.Verify.verify;
-import static com.decimal128.java.internal.primitive.DivPow10WordReciprocal.udiv128Pow10;
+import static com.decimal128.java.internal.primitive.DivPow10U64Reciprocal.udiv128Pow10;
 
 import com.decimal128.java.internal.primitive.U128;
 

@@ -16,7 +16,7 @@ import static com.decimal128.java.internal.primitive.PrimitiveTables.pow10_128_d
 import static com.decimal128.java.internal.primitive.Residue.RESIDUE_EXACT;
 import static com.decimal128.java.internal.primitive.Residue.RESIDUE_LT_HALF;
 import static com.decimal128.java.internal.primitive.U128Arith.fromLoHi_128_64x64;
-import static com.decimal128.java.internal.primitive.DivPow10WordReciprocal.udiv128Pow10;
+import static com.decimal128.java.internal.primitive.DivPow10U64Reciprocal.udiv128Pow10;
 import static com.decimal128.java.internal.primitive.ReciprocalDivMG.vReciprocal_64_64_mgNewton;
 
 import com.decimal128.java.Decimal128;
@@ -981,15 +981,15 @@ final class MultiPrecisionElementary {
         return z;
     }
 
-    /// The most words divideWordStrings takes in its dividend or its divisor.
-    static final int WORD_STRING_MAX_WORDS = 24;
+    /// The most words divideU64Strings takes in its dividend or its divisor.
+    static final int U64_STRING_MAX_COUNT = 24;
 
-    /// divideWordStrings sets quotient to floor(dividend / divisor), where both are
+    /// divideU64Strings sets quotient to floor(dividend / divisor), where both are
     /// unsigned integers stored as words, least significant first, and returns whether the
     /// remainder is nonzero. divisor's top word is not zero, divisorCount <= dividendCount
-    /// <= WORD_STRING_MAX_WORDS, and quotient has room for dividendCount - divisorCount + 2
+    /// <= U64_STRING_MAX_COUNT, and quotient has room for dividendCount - divisorCount + 2
     /// words, the top ones zero.
-    static boolean divideWordStrings(long[] quotient, long[] dividend, int dividendCount, long[] divisor,
+    static boolean divideU64Strings(long[] quotient, long[] dividend, int dividendCount, long[] divisor,
                                      int divisorCount) {
         if (divisorCount == 1) {
             // One word: the reciprocal division (divideByReciprocal) on the divisor
@@ -1010,8 +1010,8 @@ final class MultiPrecisionElementary {
         }
         // Knuth's algorithm D (divideWords) on the operands shifted so that the
         // divisor's top bit is set, with a zero word on top of the dividend.
-        long[] shiftedDivisor = new long[WORD_STRING_MAX_WORDS];
-        long[] shiftedDividend = new long[WORD_STRING_MAX_WORDS + 2];
+        long[] shiftedDivisor = new long[U64_STRING_MAX_COUNT];
+        long[] shiftedDividend = new long[U64_STRING_MAX_COUNT + 2];
         int shift = leadingZeros64(divisor[divisorCount - 1]);
         for (int i = divisorCount - 1; i >= 0; i--) {
             long below = (i > 0) ? divisor[i - 1] : 0;

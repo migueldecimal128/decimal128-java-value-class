@@ -108,7 +108,7 @@ public final class D128ArithDiv {
         }
         long signBit = (d128_ubdHi64(x) ^ d128_ubdHi64(y)) & (1L << 49); // the quotient's sign, at bit 49
         int exp = d128_qExp(x) - d128_qExp(y);                          // the preferred exponent
-        int db = digitLen_word(b);
+        int db = digitLen_u64(b);
 
         if (b == pow10_128_dw0(db - 1)) {
             // A power of ten.
@@ -168,7 +168,7 @@ public final class D128ArithDiv {
         if (xhi == 0) {
             // One-word dividend: whichever coefficient is shorter is scaled by the
             // difference in digits, the other by 10^0.
-            int e = db - digitLen_word(a);
+            int e = db - digitLen_u64(a);
             int ea = Math.max(e, 0), eb = Math.max(-e, 0);
             long pa = pow10_128_dw0(ea), pb = pow10_128_dw0(eb);
             long lt = borrow128(a * pa, Math.unsignedMultiplyHigh(a, pa), b * pb, Math.unsignedMultiplyHigh(b, pb));
@@ -403,10 +403,10 @@ public final class D128ArithDiv {
         return new Decimal128(q0, ((long) e2 << 50) | signBit | q1);
     }
 
-    // digitLen_word is the number of decimal digits of c (0 for 0): the estimate from the
+    // digitLen_u64 is the number of decimal digits of c (0 for 0): the estimate from the
     // bit length is the count or one short, and it is short exactly when c - 10^t does not
     // borrow.
-    static int digitLen_word(long c) {
+    static int digitLen_u64(long c) {
         int t = (bitLen_u64(c) * 1233) >> 12;
         return t + 1 - (int) borrow(c, pow10_128_dw0(t));
     }

@@ -24,7 +24,7 @@ import static com.decimal128.java.internal.math.FixedPointExpLog.mul_fixed192;
 import static com.decimal128.java.internal.math.FixedPointExpLog.sqr_fixed192;
 import static com.decimal128.java.internal.math.FixedPointExpLog.sub_fixed192;
 import static com.decimal128.java.internal.math.FixedPointExpLog.p10lo;
-import static com.decimal128.java.internal.math.FixedPointExpLog.pow10Words;
+import static com.decimal128.java.internal.math.FixedPointExpLog.pow10U64Array;
 import static com.decimal128.java.internal.math.FixedPointExpLog.mul_u64Array;
 import static com.decimal128.java.internal.math.FixedPointExpLog.shr_u64Array;
 import static com.decimal128.java.internal.math.FixedPointExpLog.sqr_u64Array;
@@ -32,7 +32,7 @@ import static com.decimal128.java.internal.math.MultiPrecisionElementary.unsigne
 import static com.decimal128.java.internal.primitive.CalcBitLenDigitLen.digitLen_int_128;
 import static com.decimal128.java.internal.primitive.Residue.RESIDUE_EXACT;
 import static com.decimal128.java.internal.primitive.Residue.RESIDUE_LT_HALF;
-import static com.decimal128.java.internal.primitive.DivPow10WordReciprocal.udiv128Pow10;
+import static com.decimal128.java.internal.primitive.DivPow10U64Reciprocal.udiv128Pow10;
 
 import com.decimal128.java.Decimal128;
 import com.decimal128.java.internal.core.Context;
@@ -118,7 +118,7 @@ public final class D128Hypot {
         long[] t = new long[4];
         long[] p = new long[6];
         long[] cw = {cLo, cHi};
-        pow10Words(k, t);
+        pow10U64Array(k, t);
         mul_u64Array(p, 0, t, 4, cw, 2);
         for (int i = 0; i < 4; i++) {
             r[i] = p[i];

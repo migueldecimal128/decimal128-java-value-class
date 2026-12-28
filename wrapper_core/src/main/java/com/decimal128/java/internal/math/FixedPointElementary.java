@@ -27,7 +27,7 @@ import static com.decimal128.java.internal.math.FixedPointExpLog.lnCore;
 import static com.decimal128.java.internal.math.FixedPointExpLog.lnNear1;
 import static com.decimal128.java.internal.math.FixedPointExpLog.p10hi;
 import static com.decimal128.java.internal.math.FixedPointExpLog.p10lo;
-import static com.decimal128.java.internal.math.FixedPointExpLog.pow10Words;
+import static com.decimal128.java.internal.math.FixedPointExpLog.pow10U64Array;
 import static com.decimal128.java.internal.math.FixedPointExpLog.ofDecimal_fixed64_256;
 import static com.decimal128.java.internal.math.FixedPointExpLog.ofDecimal_u64Array;
 import static com.decimal128.java.internal.math.FixedPointExpLog.mul_u64Array;
@@ -37,7 +37,7 @@ import static com.decimal128.java.internal.primitive.CalcBitLenDigitLen.digitLen
 import static com.decimal128.java.internal.primitive.Residue.RESIDUE_GT_HALF;
 import static com.decimal128.java.internal.primitive.Residue.RESIDUE_LT_HALF;
 import static com.decimal128.java.internal.primitive.U128Arith.fromLoHi_128_64x64;
-import static com.decimal128.java.internal.primitive.DivPow10WordReciprocal.udiv128Pow10;
+import static com.decimal128.java.internal.primitive.DivPow10U64Reciprocal.udiv128Pow10;
 
 import com.decimal128.java.Decimal128;
 import com.decimal128.java.internal.core.Context;
@@ -102,7 +102,7 @@ final class FixedPointElementary {
             if ((tries == 4) || (d > 33) || (d < -42)) {
                 return null;
             }
-            pow10Words(33 - d, t);
+            pow10U64Array(33 - d, t);
             mul_u64Array(p, 1, m, n, t, 4); // and 64 more fraction bits, so that sh + 64 >= 256
             shr_u64Array(o, 7, p, n + 5, sh - 192);
             zLo = o[4];
@@ -608,7 +608,7 @@ final class FixedPointElementary {
             return null; // x <= -1: the caller's
         } else if (a.sci() < 57) { // and beyond that, 1 is too small to matter
             long[] t = new long[4];
-            pow10Words(q, t);
+            pow10U64Array(q, t);
             mul_u64Array(w, 0, new long[] {cLo, cHi}, 2, t, 4);
             long b = 1;
             for (int i = 0; i < 3; i++) {

@@ -24,7 +24,7 @@ import static com.decimal128.java.internal.primitive.PrimitiveTables.pow10_256_d
 import static com.decimal128.java.internal.primitive.PrimitiveTables.pow10_256_dw1;
 import static com.decimal128.java.internal.primitive.PrimitiveTables.pow10_256_dw2;
 import static com.decimal128.java.internal.primitive.PrimitiveTables.pow10_256_dw3;
-import static com.decimal128.java.internal.primitive.DivPow10WordReciprocal.udiv128Pow10;
+import static com.decimal128.java.internal.primitive.DivPow10U64Reciprocal.udiv128Pow10;
 
 // Fixed-point exp and ln, for pow (D128PowFixedPoint) and the elementary functions
 // (FixedPointElementary). Words are least significant first. Products keep the high
@@ -55,7 +55,7 @@ final class FixedPointExpLog {
     }
 
     /// t[0 ..< 4] = 10^k, for k from 0 to 77 (the C's pow10_4).
-    static void pow10Words(int k, long[] t) {
+    static void pow10U64Array(int k, long[] t) {
         if (k <= 38) {
             t[0] = p10lo(k);
             t[1] = p10hi(k);

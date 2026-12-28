@@ -24,18 +24,18 @@ import static com.decimal128.java.internal.core.Round.ROUND_TOWARD_ZERO;
 import static com.decimal128.java.internal.core.Round05Up.round05Up_finish_ctxnull;
 import static com.decimal128.java.internal.core.U256Sqrt.isqrtFloor;
 import static com.decimal128.java.internal.math.FixedPointExpLog.p10lo;
-import static com.decimal128.java.internal.math.FixedPointExpLog.pow10Words;
+import static com.decimal128.java.internal.math.FixedPointExpLog.pow10U64Array;
 import static com.decimal128.java.internal.math.FixedPointExpLog.mul_u64Array;
 import static com.decimal128.java.internal.math.FixedPointExpLog.sqr_u64Array;
-import static com.decimal128.java.internal.math.MultiPrecisionElementary.WORD_STRING_MAX_WORDS;
-import static com.decimal128.java.internal.math.MultiPrecisionElementary.divideWordStrings;
+import static com.decimal128.java.internal.math.MultiPrecisionElementary.U64_STRING_MAX_COUNT;
+import static com.decimal128.java.internal.math.MultiPrecisionElementary.divideU64Strings;
 import static com.decimal128.java.internal.primitive.CalcBitLenDigitLen.digitLen_int_128;
 import static com.decimal128.java.internal.primitive.Residue.RESIDUE_EXACT;
 import static com.decimal128.java.internal.primitive.Residue.RESIDUE_GT_HALF;
 import static com.decimal128.java.internal.primitive.Residue.RESIDUE_HALF;
 import static com.decimal128.java.internal.primitive.Residue.RESIDUE_LT_HALF;
 import static com.decimal128.java.internal.primitive.Verify.verify;
-import static com.decimal128.java.internal.primitive.DivPow10WordReciprocal.udiv128Pow10;
+import static com.decimal128.java.internal.primitive.DivPow10U64Reciprocal.udiv128Pow10;
 
 import com.decimal128.java.Decimal128;
 import com.decimal128.java.internal.core.Context;
@@ -139,13 +139,13 @@ public final class D128RSqrt {
         // N = 10^m, m at most 110: below 2^366.
         long[] t1 = new long[4], t2 = new long[4], n = new long[8];
         int m1 = (m > 77) ? 77 : m, m2 = m - m1;
-        pow10Words(m1, t1);
-        pow10Words(m2, t2);
+        pow10U64Array(m1, t1);
+        pow10U64Array(m2, t2);
         mul_u64Array(n, 0, t1, 4, t2, 4);
         int nn = wordCount(n, 8), nc = wordCount(c, 2);
         // R = floor(N / c), below 10^76 < 2^253, and whether anything is left over.
-        long[] quotient = new long[WORD_STRING_MAX_WORDS];
-        boolean fraction = divideWordStrings(quotient, n, nn, c, nc);
+        long[] quotient = new long[U64_STRING_MAX_COUNT];
+        boolean fraction = divideU64Strings(quotient, n, nn, c, nc);
         long[] r = {quotient[0], quotient[1], quotient[2], quotient[3]};
         U256 sU = isqrtFloor(new U256(r[0], r[1], r[2], r[3])); // s^2 <= R < (s + 1)^2
         long[] s = {sU.dw0, sU.dw1, sU.dw2, sU.dw3};

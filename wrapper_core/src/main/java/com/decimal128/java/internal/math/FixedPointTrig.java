@@ -34,7 +34,7 @@ import static com.decimal128.java.internal.math.Base2FloatKernel.TRIG_PI_FUNCTIO
 import static com.decimal128.java.internal.math.Base2FloatKernel.TRIG_PI_FUNCTION_TAN;
 import static com.decimal128.java.internal.math.Base2FloatTables.BASE2_FLOAT_PI;
 import static com.decimal128.java.internal.primitive.CalcBitLenDigitLen.digitLen_int_128;
-import static com.decimal128.java.internal.primitive.DivPow10WordReciprocal.udiv128Pow10;
+import static com.decimal128.java.internal.primitive.DivPow10U64Reciprocal.udiv128Pow10;
 
 import com.decimal128.java.Decimal128;
 import com.decimal128.java.internal.core.Context;
@@ -238,12 +238,12 @@ final class FixedPointTrig {
         }
         long[] o = new long[7];
         int sh = ofDecimal_u64Array(o, nLo, nHi, -k) + a; // g = o / 2^sh, o at least 2^255
-        return trigPiOfWords(fn, neg, o, 7, sh, 250, rounding, ctxnull);
+        return trigPiOfU64Array(fn, neg, o, 7, sh, 250, rounding, ctxnull);
     }
 
     /// fn of pi g, g = o / 2^sh in (0, 1/4], o of no words (at most 10) and at least 2^255, its
     /// relative error below 2^-rel.
-    private static Decimal128 trigPiOfWords(int fn, boolean neg, long[] o, int no, int sh, int rel, int rounding,
+    private static Decimal128 trigPiOfU64Array(int fn, boolean neg, long[] o, int no, int sh, int rel, int rounding,
                                             Context ctxnull) {
         // sin pi g = sn / 2^(192 + zs), vers pi g = vs / 2^192
         long[] sn, vs;
@@ -384,13 +384,13 @@ final class FixedPointTrig {
         long[] a4 = new long[4], o = new long[9];
         shr_u64Array(a4, 4, g, 10, bits - 256); // the top 256 bits, low by below 2^-255 of them
         if (k == 0) {
-            return trigPiOfWords(fn, neg, a4, 4, 768 + a - bits, rel, rounding, ctxnull);
+            return trigPiOfU64Array(fn, neg, a4, 4, 768 + a - bits, rel, rounding, ctxnull);
         }
         int j = (15 + k) >> 4;
         long[] m = {p10lo(16 * j - k)}, t5 = new long[5];
         mul_u64Array(t5, 0, a4, 4, m, 1);
         mul_u64Array(o, 0, t5, 5, FIXED_P10[j], 4);
-        return trigPiOfWords(fn, neg, o, 9, FIXED_P10_SHIFT[j] + 768 + a - bits, rel, rounding, ctxnull);
+        return trigPiOfU64Array(fn, neg, o, 9, FIXED_P10_SHIFT[j] + 768 + a - bits, rel, rounding, ctxnull);
     }
 
     /// sin, cos or tan of x = (-1)^xneg c 10^q, |x| at least 10^-20 and, for q above 0, c 10^q below

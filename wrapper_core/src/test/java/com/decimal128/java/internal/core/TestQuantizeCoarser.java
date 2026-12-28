@@ -221,7 +221,7 @@ class TestQuantizeCoarser {
     // -6143, where the entry declines and, through the public entry too, the slow
     // function's one-word branch takes the case.
     @Test
-    void quantizeCoarserOneWordUnsigned() {
+    void quantizeCoarserCoeff64Unsigned() {
         SplittableRandom rng = new SplittableRandom(63);
         int topBelowEntry = 0; // c >= 2^63, d = 19, y's quantum below -6143
         long[] edges = {-1L, Long.MIN_VALUE, Long.MIN_VALUE + 1, Long.MAX_VALUE,

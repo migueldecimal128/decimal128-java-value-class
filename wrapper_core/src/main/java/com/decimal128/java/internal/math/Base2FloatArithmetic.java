@@ -9,7 +9,7 @@ import static com.decimal128.java.internal.math.FixedPointExpLog.neg_u64Array;
 import static com.decimal128.java.internal.math.FixedPointExpLog.sqr_u64Array;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.divide128By64;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.unsignedToDouble;
-import static com.decimal128.java.internal.primitive.DivPow10WordReciprocal.udiv128Pow10;
+import static com.decimal128.java.internal.primitive.DivPow10U64Reciprocal.udiv128Pow10;
 
 // Base2Float256, Base2Float384 and Base2Float768: radix-2 floating point whose significand is
 // 4, 6 or 12 64-bit words (bn); the number is the significand width in bits. A number is

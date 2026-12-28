@@ -26,8 +26,8 @@ import static com.decimal128.java.internal.core.D128ArithMul.d128_square_rnd_ctx
 import static com.decimal128.java.internal.core.Finalize.finalize_128_ctxnull;
 import static com.decimal128.java.internal.core.Round.ROUND_TIES_TO_EVEN;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.UNPACKED_INFINITY;
-import static com.decimal128.java.internal.math.MultiPrecisionElementary.WORD_STRING_MAX_WORDS;
-import static com.decimal128.java.internal.math.MultiPrecisionElementary.divideWordStrings;
+import static com.decimal128.java.internal.math.MultiPrecisionElementary.U64_STRING_MAX_COUNT;
+import static com.decimal128.java.internal.math.MultiPrecisionElementary.divideU64Strings;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.multiPrecisionPown128;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.roundUnroundedResult_ctxnull;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.unpackedFromD128;
@@ -38,7 +38,7 @@ import static com.decimal128.java.internal.primitive.U128Arith.fromLoHi_128_64x6
 import static com.decimal128.java.internal.core.Round.ROUND_05_UP;
 import static com.decimal128.java.internal.core.Round.ROUND_TOWARD_ZERO;
 import static com.decimal128.java.internal.core.Round05Up.round05Up_finish_ctxnull;
-import static com.decimal128.java.internal.primitive.DivPow10WordReciprocal.udiv128Pow10;
+import static com.decimal128.java.internal.primitive.DivPow10U64Reciprocal.udiv128Pow10;
 
 // IEEE 754-2019 Section 9.2 pown(x, n) = x^n, Go's math/decimal Pown: the special
 // cases and the exact powers decided from the coefficients, and the rest computed in
@@ -56,28 +56,28 @@ public final class D128Pown {
 
     /// The exact path keeps c^|n| whole when it fits in this many bits (16 words).
     private static final int EXACT_POWER_MAX_BITS = 1024;
-    private static final int EXACT_POWER_MAX_WORDS = EXACT_POWER_MAX_BITS / 64;
+    private static final int EXACT_POWER_MAX_U64_COUNT = EXACT_POWER_MAX_BITS / 64;
 
     /// The digits the exact path hands to the rounding: the format's 34 and 3 more, as
     /// the multiple-precision path does, so a nonzero remainder below them only needs to
     /// be marked (RESIDUE_LT_HALF), never compared with a half.
     private static final int EXACT_POWER_KEPT_DIGITS = 37;
 
-    private static int trimmedWordCount(long[] words, int count) {
+    private static int trimmedU64Count(long[] words, int count) {
         while (count > 0 && words[count - 1] == 0) {
             count--;
         }
         return count;
     }
 
-    private static int wordStringBitLength(long[] words, int count) {
+    private static int u64StringBitLength(long[] words, int count) {
         return (count == 0) ? 0 : 64 * (count - 1) + (64 - Long.numberOfLeadingZeros(words[count - 1]));
     }
 
-    /// multiplyWordStrings sets product (room for aCount + bCount words) to a * b, for
+    /// multiplyU64Strings sets product (room for aCount + bCount words) to a * b, for
     /// aCount >= 1, and returns its word count without leading zero words. The first row
     /// is stored, not added, so product needs no clearing (Rust 6f86e9c).
-    private static int multiplyWordStrings(long[] product, long[] a, int aCount, long[] b, int bCount) {
+    private static int multiplyU64Strings(long[] product, long[] a, int aCount, long[] b, int bCount) {
         long a0 = a[0];
         long firstCarry = 0;
         for (int j = 0; j < bCount; j++) {
@@ -107,12 +107,12 @@ public final class D128Pown {
             }
             product[i + bCount] = carry;
         }
-        return trimmedWordCount(product, aCount + bCount);
+        return trimmedU64Count(product, aCount + bCount);
     }
 
-    /// multiplyWordStringBySmall multiplies words (count words, room for one more) by
+    /// multiplyU64StringBySmall multiplies words (count words, room for one more) by
     /// factor in place and returns the new count.
-    private static int multiplyWordStringBySmall(long[] words, int count, long factor) {
+    private static int multiplyU64StringBySmall(long[] words, int count, long factor) {
         long carry = 0;
         for (int i = 0; i < count; i++) {
             long wi = words[i];
@@ -124,45 +124,45 @@ public final class D128Pown {
             carry = high + carryLo;
         }
         words[count] = carry;
-        return trimmedWordCount(words, count + 1);
+        return trimmedU64Count(words, count + 1);
     }
 
-    /// powerOfTenWords sets words (room for WORD_STRING_MAX_WORDS) to 10^digits and returns
+    /// powerOfTenU64String sets words (room for U64_STRING_MAX_COUNT) to 10^digits and returns
     /// its word count.
-    private static int powerOfTenWords(long[] words, int digits) {
+    private static int powerOfTenU64String(long[] words, int digits) {
         words[0] = 1;
         int count = 1;
         for (; digits >= 19; digits -= 19) {
-            count = multiplyWordStringBySmall(words, count, pow10_128_dw0(19));
+            count = multiplyU64StringBySmall(words, count, pow10_128_dw0(19));
         }
         if (digits > 0) {
-            count = multiplyWordStringBySmall(words, count, pow10_128_dw0(digits));
+            count = multiplyU64StringBySmall(words, count, pow10_128_dw0(digits));
         }
         return count;
     }
 
-    /// exactCoefficientPower sets power (room for 2 * EXACT_POWER_MAX_WORDS words) to
+    /// exactCoefficientPower sets power (room for 2 * EXACT_POWER_MAX_U64_COUNT words) to
     /// coefficient^count, by squaring and multiplying, and returns its word count. The
     /// caller has checked that the power fits in EXACT_POWER_MAX_BITS.
-    private static int exactCoefficientPower(long[] power, long[] coefficient, int coefficientWords, long count) {
-        long[] current = new long[2 * EXACT_POWER_MAX_WORDS];
-        long[] next = new long[2 * EXACT_POWER_MAX_WORDS];
-        System.arraycopy(coefficient, 0, current, 0, coefficientWords);
-        int currentWords = coefficientWords;
+    private static int exactCoefficientPower(long[] power, long[] coefficient, int coefficientU64Count, long count) {
+        long[] current = new long[2 * EXACT_POWER_MAX_U64_COUNT];
+        long[] next = new long[2 * EXACT_POWER_MAX_U64_COUNT];
+        System.arraycopy(coefficient, 0, current, 0, coefficientU64Count);
+        int currentU64Count = coefficientU64Count;
         for (int bit = (64 - Long.numberOfLeadingZeros(count)) - 2; bit >= 0; bit--) {
-            currentWords = multiplyWordStrings(next, current, currentWords, current, currentWords);
+            currentU64Count = multiplyU64Strings(next, current, currentU64Count, current, currentU64Count);
             long[] swap = current;
             current = next;
             next = swap;
             if (((count >>> bit) & 1) != 0) {
-                currentWords = multiplyWordStrings(next, current, currentWords, coefficient, coefficientWords);
+                currentU64Count = multiplyU64Strings(next, current, currentU64Count, coefficient, coefficientU64Count);
                 swap = current;
                 current = next;
                 next = swap;
             }
         }
-        System.arraycopy(current, 0, power, 0, currentWords);
-        return currentWords;
+        System.arraycopy(current, 0, power, 0, currentU64Count);
+        return currentU64Count;
     }
 
     /// decimalDigitsAtMost returns a lower bound on the number of decimal digits of a
@@ -192,9 +192,9 @@ public final class D128Pown {
             coefficient[1] = high;
             exponent++;
         }
-        int coefficientWords = (coefficient[1] != 0) ? 2 : 1;
+        int coefficientU64Count = (coefficient[1] != 0) ? 2 : 1;
         long count = (n < 0) ? -(long) n : (long) n;
-        int coefficientBits = wordStringBitLength(coefficient, coefficientWords);
+        int coefficientBits = u64StringBitLength(coefficient, coefficientU64Count);
         if ((long) coefficientBits * count > EXACT_POWER_MAX_BITS) {
             return null;
         }
@@ -202,12 +202,12 @@ public final class D128Pown {
             return null; // the power has at most 126 bits: the check on powerBits below, before any array is allocated
         }
         boolean negative = d128_signFlag(x) && (n & 1) != 0;
-        long[] power = new long[2 * EXACT_POWER_MAX_WORDS + 1];
-        int powerWords = exactCoefficientPower(power, coefficient, coefficientWords, count);
-        int powerBits = wordStringBitLength(power, powerWords);
+        long[] power = new long[2 * EXACT_POWER_MAX_U64_COUNT + 1];
+        int powerU64Count = exactCoefficientPower(power, coefficient, coefficientU64Count, count);
+        int powerBits = u64StringBitLength(power, powerU64Count);
         long powerExponent = (long) exponent * count;
         boolean remainderNonzero;
-        long[] kept = new long[WORD_STRING_MAX_WORDS];
+        long[] kept = new long[U64_STRING_MAX_COUNT];
         long keptExponent;
         if (n > 0) {
             if (powerBits <= 126) {
@@ -215,17 +215,17 @@ public final class D128Pown {
             }
             // Drop all but the first 37 or 38 digits: power / 10^dropped.
             int dropped = decimalDigitsAtMost(powerBits) - EXACT_POWER_KEPT_DIGITS;
-            long[] tenToDropped = new long[WORD_STRING_MAX_WORDS];
-            int tenWords = powerOfTenWords(tenToDropped, dropped);
-            remainderNonzero = divideWordStrings(kept, power, powerWords, tenToDropped, tenWords);
+            long[] tenToDropped = new long[U64_STRING_MAX_COUNT];
+            int tenU64Count = powerOfTenU64String(tenToDropped, dropped);
+            remainderNonzero = divideU64Strings(kept, power, powerU64Count, tenToDropped, tenU64Count);
             keptExponent = powerExponent + dropped;
         } else {
             // 1 / (power * 10^powerExponent) = (10^scale / power) * 10^(-scale - powerExponent),
             // with scale such that the quotient has 36 or 37 digits.
             int scale = decimalDigitsAtMost(powerBits) + EXACT_POWER_KEPT_DIGITS - 1;
-            long[] tenToScale = new long[WORD_STRING_MAX_WORDS];
-            int tenWords = powerOfTenWords(tenToScale, scale);
-            remainderNonzero = divideWordStrings(kept, tenToScale, tenWords, power, powerWords);
+            long[] tenToScale = new long[U64_STRING_MAX_COUNT];
+            int tenU64Count = powerOfTenU64String(tenToScale, scale);
+            remainderNonzero = divideU64Strings(kept, tenToScale, tenU64Count, power, powerU64Count);
             keptExponent = -(long) scale - powerExponent;
         }
         if (!remainderNonzero) {

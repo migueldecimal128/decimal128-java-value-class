@@ -30,7 +30,7 @@ import com.decimal128.java.internal.primitive.U256;
 import static com.decimal128.java.internal.core.Round.ROUND_05_UP;
 import static com.decimal128.java.internal.core.Round.ROUND_TOWARD_ZERO;
 import static com.decimal128.java.internal.core.Round05Up.round05Up_finish_ctxnull;
-import static com.decimal128.java.internal.primitive.DivPow10WordReciprocal.udiv128Pow10;
+import static com.decimal128.java.internal.primitive.DivPow10U64Reciprocal.udiv128Pow10;
 
 // IEEE 754-2019 Section 5.4.1 squareRoot. The dispatch handles the special classes;
 // the finite non-zero magnitude is computed by sqrtMagnitudeFnz_ctxnull as an exact
