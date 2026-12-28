@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
+// SPDX-License-Identifier: MIT
+
 package com.decimal128.java.internal.math;
 
 import static com.decimal128.java.Decimal128.D128_POS_INFINITY;

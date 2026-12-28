@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
+// SPDX-License-Identifier: MIT
+
 // Comparison microbenchmark for the Java port (BenchmarkMatrix.md taxonomy):
 // decimal128 vs java.math.BigDecimal pinned to MathContext.DECIMAL128 (34 digits,
 // HALF_EVEN). Bands SQ/NQ/OQ/FQ + mul/div + P-fin, using the SAME fixed operands as

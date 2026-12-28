@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 MiguelDecimal128
+# SPDX-License-Identifier: MIT
+
 #
 # boundary-guard.sh — enforce the Primitive <-> core layering boundary (Java).
 #

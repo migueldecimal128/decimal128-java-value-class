@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
+// SPDX-License-Identifier: MIT
+
 // Manual microbenchmark module: decimal128 vs java.math.BigDecimal.
 // Not a shipping module — depends on wrapper_core, run with `./gradlew :benchmark:run`.
 plugins {

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
+// SPDX-License-Identifier: MIT
+
 // Cross-port SWEPT microbenchmark for the Java port: decimal128 averaged over a
 // 4096-input operand distribution per op/band (bare `thru`), the headline
 // methodology (www swept cross-port work order). Complements the fixed-operand

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
+// SPDX-License-Identifier: MIT
+
 plugins {
     id("java")
     id("com.vanniktech.maven.publish") version "0.37.0" apply false
