@@ -17,7 +17,7 @@ import static com.decimal128.java.internal.math.FixedPointExpLog.isBelow128;
 import static com.decimal128.java.internal.math.FixedPointExpLog.lnCore;
 import static com.decimal128.java.internal.math.FixedPointExpLog.p10hi;
 import static com.decimal128.java.internal.math.FixedPointExpLog.p10lo;
-import static com.decimal128.java.internal.math.FixedPointExpLog.toFixed;
+import static com.decimal128.java.internal.math.FixedPointExpLog.ofDecimal_fixed64_256;
 import static com.decimal128.java.internal.math.Base2FloatArithmetic.BASE2_FLOAT_256;
 import static com.decimal128.java.internal.math.Base2FloatKernel.HYPERBOLIC_FUNCTION_ACOSH;
 import static com.decimal128.java.internal.math.Base2FloatKernel.HYPERBOLIC_FUNCTION_ASINH;
@@ -201,7 +201,7 @@ final class FixedPointHyperbolic {
     private static Decimal128 expBased(int fn, boolean neg, long cLo, long cHi, int q, int rounding,
                                        Context ctxnull) {
         long[] o = new long[5];
-        toFixed(o, cLo, cHi, q); // |x|, below 10^5 here, and at least 10^-20
+        ofDecimal_fixed64_256(o, cLo, cHi, q); // |x|, below 10^5 here, and at least 10^-20
         if ((o[4] == 0) && ((o[3] >>> 48) == 0)) { // below 2^-16
             return nearZero(fn, neg, decimalValue(cLo, cHi, q), rounding, ctxnull);
         }

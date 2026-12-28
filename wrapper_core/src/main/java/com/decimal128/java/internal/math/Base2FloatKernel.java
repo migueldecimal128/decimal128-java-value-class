@@ -8,9 +8,9 @@ import static com.decimal128.java.internal.core.Finalize.finalize_128_ctxnull;
 import static com.decimal128.java.internal.math.FixedPointExpLog.isBelow128;
 import static com.decimal128.java.internal.math.FixedPointExpLog.p10hi;
 import static com.decimal128.java.internal.math.FixedPointExpLog.p10lo;
-import static com.decimal128.java.internal.math.FixedPointExpLog.wordsMultiply;
-import static com.decimal128.java.internal.math.FixedPointExpLog.wordsNegate;
-import static com.decimal128.java.internal.math.FixedPointExpLog.wordsShiftRight;
+import static com.decimal128.java.internal.math.FixedPointExpLog.mul_u64Array;
+import static com.decimal128.java.internal.math.FixedPointExpLog.neg_u64Array;
+import static com.decimal128.java.internal.math.FixedPointExpLog.shr_u64Array;
 import static com.decimal128.java.internal.math.Base2FloatArithmetic.BASE2_FLOAT_768;
 import static com.decimal128.java.internal.math.Base2FloatArithmetic.BASE2_FLOAT_384;
 import static com.decimal128.java.internal.math.Base2FloatTables.BASE2_FLOAT_INV_PI;
@@ -137,7 +137,7 @@ final class Base2FloatKernel {
             }
             long[] o = new long[6];
             // the value is y.w / 2^(64 bn - y.e): the integer, and the 256 bits below it
-            wordsShiftRight(o, 6, y.w(), bn, (64 * bn - y.e() - 256 < 0) ? 0 : 64 * bn - y.e() - 256);
+            shr_u64Array(o, 6, y.w(), bn, (64 * bn - y.e() - 256 < 0) ? 0 : 64 * bn - y.e() - 256);
             long zLo = o[4], zHi = o[5];
             if (!isBelow128(zLo, zHi, p10lo(34), p10hi(34))) {
                 d++;
@@ -249,8 +249,8 @@ final class Base2FloatKernel {
         long[] cw = {cLo, cHi};
         int n = w.bn + 7 + ((q > 0) ? q * 10 / 192 + 1 : 0); // log2(10) / 64 is below 10 / 192
         long[] v = new long[n + 2];
-        // the C's wordsMultiply(w, BASE2_FLOAT_INV_PI + BASE2_FLOAT_INV_PI_WORDS - n, n, cw, 2)
-        wordsMultiply(v, 0, Arrays.copyOfRange(BASE2_FLOAT_INV_PI, BASE2_FLOAT_INV_PI_WORDS - n, BASE2_FLOAT_INV_PI_WORDS), n, cw, 2);
+        // the C's mul_u64Array(w, BASE2_FLOAT_INV_PI + BASE2_FLOAT_INV_PI_WORDS - n, n, cw, 2)
+        mul_u64Array(v, 0, Arrays.copyOfRange(BASE2_FLOAT_INV_PI, BASE2_FLOAT_INV_PI_WORDS - n, BASE2_FLOAT_INV_PI_WORDS), n, cw, 2);
         for (; q < 0; q += 19) {
             int k = (q > -19) ? -q : 19;
             long t = p10lo(k), r = 0;
@@ -279,10 +279,10 @@ final class Base2FloatKernel {
         boolean odd = (v[n] & 1) != 0;
         boolean above = v[n - 1] < 0;
         if (above) {
-            wordsNegate(v, n);
+            neg_u64Array(v, n);
         }
         Base2Float d = w.norm(v, n, 0, false);
-        wordsNegate(v, n);
+        neg_u64Array(v, n);
         v[n - 1] ^= Long.MIN_VALUE;
         return new Turns(d, odd, above, w.norm(v, n, 0, false));
     }

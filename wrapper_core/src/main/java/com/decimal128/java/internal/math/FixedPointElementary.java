@@ -19,20 +19,20 @@ import static com.decimal128.java.internal.math.FixedPointExpLog.NO_EXPONENT;
 import static com.decimal128.java.internal.math.FixedPointExpLog.addMultiple;
 import static com.decimal128.java.internal.math.FixedPointExpLog.expCore;
 import static com.decimal128.java.internal.math.FixedPointExpLog.expFixed;
-import static com.decimal128.java.internal.math.FixedPointExpLog.fixedAdd;
-import static com.decimal128.java.internal.math.FixedPointExpLog.fixedMultiply;
-import static com.decimal128.java.internal.math.FixedPointExpLog.fixedSubtract;
+import static com.decimal128.java.internal.math.FixedPointExpLog.add_fixed192;
+import static com.decimal128.java.internal.math.FixedPointExpLog.mul_fixed192;
+import static com.decimal128.java.internal.math.FixedPointExpLog.sub_fixed192;
 import static com.decimal128.java.internal.math.FixedPointExpLog.isBelow128;
 import static com.decimal128.java.internal.math.FixedPointExpLog.lnCore;
 import static com.decimal128.java.internal.math.FixedPointExpLog.lnNear1;
 import static com.decimal128.java.internal.math.FixedPointExpLog.p10hi;
 import static com.decimal128.java.internal.math.FixedPointExpLog.p10lo;
 import static com.decimal128.java.internal.math.FixedPointExpLog.pow10Words;
-import static com.decimal128.java.internal.math.FixedPointExpLog.toFixed;
-import static com.decimal128.java.internal.math.FixedPointExpLog.wordsDecimal;
-import static com.decimal128.java.internal.math.FixedPointExpLog.wordsMultiply;
-import static com.decimal128.java.internal.math.FixedPointExpLog.wordsNegate;
-import static com.decimal128.java.internal.math.FixedPointExpLog.wordsShiftRight;
+import static com.decimal128.java.internal.math.FixedPointExpLog.ofDecimal_fixed64_256;
+import static com.decimal128.java.internal.math.FixedPointExpLog.ofDecimal_u64Array;
+import static com.decimal128.java.internal.math.FixedPointExpLog.mul_u64Array;
+import static com.decimal128.java.internal.math.FixedPointExpLog.neg_u64Array;
+import static com.decimal128.java.internal.math.FixedPointExpLog.shr_u64Array;
 import static com.decimal128.java.internal.primitive.CalcBitLenDigitLen.digitLen_int_128;
 import static com.decimal128.java.internal.primitive.Residue.RESIDUE_GT_HALF;
 import static com.decimal128.java.internal.primitive.Residue.RESIDUE_LT_HALF;
@@ -103,8 +103,8 @@ final class FixedPointElementary {
                 return null;
             }
             pow10Words(33 - d, t);
-            wordsMultiply(p, 1, m, n, t, 4); // and 64 more fraction bits, so that sh + 64 >= 256
-            wordsShiftRight(o, 7, p, n + 5, sh - 192);
+            mul_u64Array(p, 1, m, n, t, 4); // and 64 more fraction bits, so that sh + 64 >= 256
+            shr_u64Array(o, 7, p, n + 5, sh - 192);
             zLo = o[4];
             zHi = o[5];
             if ((o[6] != 0) || !isBelow128(zLo, zHi, t34Lo, t34Hi)) {
@@ -218,7 +218,7 @@ final class FixedPointElementary {
             return null;
         }
         long[] o = new long[5];
-        toFixed(o, a.cLo(), a.cHi(), a.q());
+        ofDecimal_fixed64_256(o, a.cLo(), a.cHi(), a.q());
         if (o[4] > 14200) {
             return null;
         }
@@ -250,19 +250,19 @@ final class FixedPointElementary {
             }
         }
         long[] o = new long[5];
-        toFixed(o, a.cLo(), a.cHi(), a.q());
+        ofDecimal_fixed64_256(o, a.cLo(), a.cHi(), a.q());
         // x = n + the fraction, which is then at least 0
         int n = (int) o[4];
         if (a.neg()) {
             n = -n - (((o[0] | o[1] | o[2] | o[3]) != 0) ? 1 : 0);
-            wordsNegate(o, 4);
+            neg_u64Array(o, 4);
         }
         if ((n > 6144) || (n < -6144)) {
             return null;
         }
         // Times ln 10. The error is below 2^-240.
         long[] p = new long[8];
-        wordsMultiply(p, 0, o, 4, FIXED_LN10, 4);
+        mul_u64Array(p, 0, o, 4, FIXED_LN10, 4);
         long[] u = new long[5]; // the C's p + 4
         long carry = 0;
         for (int i = 0; i < 4; i++) { // FIXED_LN10 is ln 10 - 2
@@ -277,7 +277,7 @@ final class FixedPointElementary {
     }
 
     /// r[i] = the low word of 2 word + addend + carry (the C's u128_add64(u128_add64(
-    /// wordsToUnsigned128(word >> 63, word << 1), addend), carry)); returns the high word, the carry
+    /// pack_128_64x64(word >> 63, word << 1), addend), carry)); returns the high word, the carry
     /// into the next.
     private static long addTwiceWord(long[] r, int i, long word, long addend, long carry) {
         long s = (word << 1) + addend;
@@ -292,7 +292,7 @@ final class FixedPointElementary {
     /// 2^-240.
     private static void timesLn2(long[] o) {
         long[] p = new long[9];
-        wordsMultiply(p, 0, o, 5, FIXED_LN2, 4);
+        mul_u64Array(p, 0, o, 5, FIXED_LN2, 4);
         for (int i = 0; i < 5; i++) {
             o[i] = p[i + 4];
         }
@@ -307,7 +307,7 @@ final class FixedPointElementary {
         }
         // |x| ln 2. It is low by less than 2^-240.
         long[] o = new long[5];
-        toFixed(o, a.cLo(), a.cHi(), a.q());
+        ofDecimal_fixed64_256(o, a.cLo(), a.cHi(), a.q());
         timesLn2(o);
         if (o[4] > 14200) {
             return null;
@@ -325,7 +325,7 @@ final class FixedPointElementary {
     /// 2^-240.
     private static void timesLn10(long[] o) {
         long[] p = new long[9];
-        wordsMultiply(p, 0, o, 5, FIXED_LN10, 4);
+        mul_u64Array(p, 0, o, 5, FIXED_LN10, 4);
         long carry = 0;
         for (int i = 0; i < 5; i++) { // FIXED_LN10 is ln 10 - 2; the integer word stays below 2^15
             carry = addTwiceWord(o, i, o[i], p[i + 4], carry);
@@ -343,27 +343,27 @@ final class FixedPointElementary {
         int cut = 64 * top + (64 - Long.numberOfLeadingZeros(p[top])) - 192;
         long[] z = new long[3]; // |u| = z / 2^(192 + g), and the same as a fraction
         long[] f = new long[3];
-        wordsShiftRight(z, 3, p, n, cut);
+        shr_u64Array(z, 3, p, n, cut);
         int g = sh - cut - 192;
-        wordsShiftRight(f, 3, z, 3, g);
+        shr_u64Array(f, 3, z, 3, g);
         long[] h = {FIXED_FACT[13][0], FIXED_FACT[13][1], FIXED_FACT[13][2]};
         long[] t = new long[3];
         for (int k = 12; k >= 2; k--) {
-            fixedMultiply(t, h, f);
+            mul_fixed192(t, h, f);
             if (neg) {
-                fixedSubtract(h, FIXED_FACT[k], t);
+                sub_fixed192(h, FIXED_FACT[k], t);
             } else {
-                fixedAdd(h, FIXED_FACT[k], t);
+                add_fixed192(h, FIXED_FACT[k], t);
             }
         }
-        fixedMultiply(t, f, h);
-        fixedMultiply(t, z, t);
+        mul_fixed192(t, f, h);
+        mul_fixed192(t, z, t);
         long carry = 0;
         long[] m = new long[4];
         if (neg) {
-            fixedSubtract(m, z, t);
+            sub_fixed192(m, z, t);
         } else {
-            carry = fixedAdd(m, z, t);
+            carry = add_fixed192(m, z, t);
         }
         m[3] = carry;
         return fixedRound(m, 4, 192 + g, guess, neg, 70, rounding, ctxnull);
@@ -376,7 +376,7 @@ final class FixedPointElementary {
             return null;
         }
         long[] o = new long[5];
-        toFixed(o, a.cLo(), a.cHi(), a.q());
+        ofDecimal_fixed64_256(o, a.cLo(), a.cHi(), a.q());
         if (base == FIXED_POINT_BASE_10) {
             timesLn10(o);
         }
@@ -388,7 +388,7 @@ final class FixedPointElementary {
             // 2^x - 1 and 10^x - 1, |u| = |x| ln base = p (ln base) / 2^(sh + 256), FIXED_LN2 being
             // ln 2 and FIXED_LN10 ln 10 - 2.
             long[] p = new long[7];
-            int sh = wordsDecimal(p, a.cLo(), a.cHi(), a.q());
+            int sh = ofDecimal_u64Array(p, a.cLo(), a.cHi(), a.q());
             if (base == FIXED_POINT_BASE_E) {
                 return expMinusOneNear0(a.neg(), p, 7, sh, a.sci(), rounding, ctxnull);
             }
@@ -400,7 +400,7 @@ final class FixedPointElementary {
                 ln[4] = 2;
             }
             long[] w = new long[12];
-            wordsMultiply(w, 0, p, 7, ln, 5);
+            mul_u64Array(w, 0, p, 7, ln, 5);
             return expMinusOneNear0(a.neg(), w, 12, sh + 256, a.sci(), rounding, ctxnull);
         }
         if (a.neg() ? (o[4] >= 85) : (o[4] >= 77)) {
@@ -429,7 +429,7 @@ final class FixedPointElementary {
         int guess;
         if (k >= 0) {
             long[] w = new long[5];
-            wordsMultiply(w, 0, y, 3, new long[] {p10lo(k), p10hi(k)}, 2);
+            mul_u64Array(w, 0, y, 3, new long[] {p10lo(k), p10hi(k)}, 2);
             for (int i = 0; i < 6; i++) {
                 m[i] = ((i < 5) ? (w[i] << 4) : 0) | ((i > 0) ? (w[i - 1] >>> 60) : 0);
             }
@@ -442,10 +442,10 @@ final class FixedPointElementary {
             long[] unit = {p10lo(16 * j + k)};
             long[] scaled = new long[4];
             long[] w = new long[8];
-            wordsMultiply(scaled, 0, y, 3, unit, 1);
-            wordsMultiply(w, 0, scaled, 4, FIXED_P10[j], 4);
-            wordsShiftRight(m, 3, w, 8, 188 + FIXED_P10_SHIFT[j] - 192);
-            wordsNegate(m, 3); // 1 - e^u
+            mul_u64Array(scaled, 0, y, 3, unit, 1);
+            mul_u64Array(w, 0, scaled, 4, FIXED_P10[j], 4);
+            shr_u64Array(m, 3, w, 8, 188 + FIXED_P10_SHIFT[j] - 192);
+            neg_u64Array(m, 3); // 1 - e^u
             guess = (a.sci() < 0) ? a.sci() : -1;
         }
         return fixedRound(m, 6, 192, guess, a.neg(), 55, rounding, ctxnull);
@@ -456,7 +456,7 @@ final class FixedPointElementary {
     /// s = s / ln 2, half as large: 1 / ln 2 < 2, taken with 255 fraction bits
     private static void divideByLn2(long[] s) {
         long[] p = new long[8];
-        wordsMultiply(p, 0, s, 4, INVERSE_LN2_TOP_WORDS, 4);
+        mul_u64Array(p, 0, s, 4, INVERSE_LN2_TOP_WORDS, 4);
         for (int i = 0; i < 4; i++) {
             s[i] = p[i + 4];
         }
@@ -465,7 +465,7 @@ final class FixedPointElementary {
     /// s = s / ln 10
     private static void divideByLn10(long[] s) {
         long[] p = new long[8];
-        wordsMultiply(p, 0, s, 4, INVERSE_LN10_TOP_WORDS, 4);
+        mul_u64Array(p, 0, s, 4, INVERSE_LN10_TOP_WORDS, 4);
         for (int i = 0; i < 4; i++) {
             s[i] = p[i + 4];
         }
@@ -523,7 +523,7 @@ final class FixedPointElementary {
     private static Decimal128 roundLog(long[] s, int base, int rounding, Context ctxnull) {
         boolean neg = s[3] < 0;
         if (neg) {
-            wordsNegate(s, 4);
+            neg_u64Array(s, 4);
         }
         divideByLnBase(s, base);
         return fixedRound(s, 4, 192, firstDigit(s), neg, 58, rounding, ctxnull);
@@ -609,7 +609,7 @@ final class FixedPointElementary {
         } else if (a.sci() < 57) { // and beyond that, 1 is too small to matter
             long[] t = new long[4];
             pow10Words(q, t);
-            wordsMultiply(w, 0, new long[] {cLo, cHi}, 2, t, 4);
+            mul_u64Array(w, 0, new long[] {cLo, cHi}, 2, t, 4);
             long b = 1;
             for (int i = 0; i < 3; i++) {
                 w[i] += b;
@@ -625,7 +625,7 @@ final class FixedPointElementary {
         int e = 64 * top + (64 - Long.numberOfLeadingZeros(w[top])) - 1;
         long[] v = new long[3];
         long[] wide = {0, 0, 0, w[0], w[1], w[2]};
-        wordsShiftRight(v, 3, wide, 6, e);
+        shr_u64Array(v, 3, wide, 6, e);
         long[] s = new long[4];
         addMultiple(s, FIXED_LN10, 2, q);
         addMultiple(s, FIXED_LN2, 0, e);

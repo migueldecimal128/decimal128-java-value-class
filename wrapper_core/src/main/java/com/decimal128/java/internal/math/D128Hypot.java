@@ -19,15 +19,15 @@ import static com.decimal128.java.internal.core.Round.ROUND_05_UP;
 import static com.decimal128.java.internal.core.Round.ROUND_TIES_TO_EVEN;
 import static com.decimal128.java.internal.core.Round.ROUND_TOWARD_ZERO;
 import static com.decimal128.java.internal.core.Round05Up.round05Up_finish_ctxnull;
-import static com.decimal128.java.internal.math.FixedPointExpLog.fixedAdd;
-import static com.decimal128.java.internal.math.FixedPointExpLog.fixedMultiply;
-import static com.decimal128.java.internal.math.FixedPointExpLog.fixedSquare;
-import static com.decimal128.java.internal.math.FixedPointExpLog.fixedSubtract;
+import static com.decimal128.java.internal.math.FixedPointExpLog.add_fixed192;
+import static com.decimal128.java.internal.math.FixedPointExpLog.mul_fixed192;
+import static com.decimal128.java.internal.math.FixedPointExpLog.sqr_fixed192;
+import static com.decimal128.java.internal.math.FixedPointExpLog.sub_fixed192;
 import static com.decimal128.java.internal.math.FixedPointExpLog.p10lo;
 import static com.decimal128.java.internal.math.FixedPointExpLog.pow10Words;
-import static com.decimal128.java.internal.math.FixedPointExpLog.wordsMultiply;
-import static com.decimal128.java.internal.math.FixedPointExpLog.wordsShiftRight;
-import static com.decimal128.java.internal.math.FixedPointExpLog.wordsSquare;
+import static com.decimal128.java.internal.math.FixedPointExpLog.mul_u64Array;
+import static com.decimal128.java.internal.math.FixedPointExpLog.shr_u64Array;
+import static com.decimal128.java.internal.math.FixedPointExpLog.sqr_u64Array;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.unsignedToDouble;
 import static com.decimal128.java.internal.primitive.CalcBitLenDigitLen.digitLen_int_128;
 import static com.decimal128.java.internal.primitive.Residue.RESIDUE_EXACT;
@@ -119,7 +119,7 @@ public final class D128Hypot {
         long[] p = new long[6];
         long[] cw = {cLo, cHi};
         pow10Words(k, t);
-        wordsMultiply(p, 0, t, 4, cw, 2);
+        mul_u64Array(p, 0, t, 4, cw, 2);
         for (int i = 0; i < 4; i++) {
             r[i] = p[i];
         }
@@ -160,29 +160,29 @@ public final class D128Hypot {
         long[] u = new long[3];
         long[] t = new long[3];
         for (int i = 0; i < 2; i++) {
-            fixedSquare(u, q);
-            fixedMultiply(u, u, a); // near 1/4
+            sqr_fixed192(u, q);
+            mul_fixed192(u, u, a); // near 1/4
             boolean low = Long.compareUnsigned(u[2], quarter[2]) < 0;
             if (low) {
-                fixedSubtract(t, quarter, u);
+                sub_fixed192(t, quarter, u);
             } else {
-                fixedSubtract(t, u, quarter);
+                sub_fixed192(t, u, quarter);
             }
-            fixedMultiply(t, t, q);
-            fixedAdd(t, t, t);
+            mul_fixed192(t, t, q);
+            add_fixed192(t, t, t);
             if (low) {
-                fixedAdd(q, q, t);
+                add_fixed192(q, q, t);
             } else {
-                fixedSubtract(q, q, t);
+                sub_fixed192(q, q, t);
             }
         }
         long[] s = new long[3];
-        fixedMultiply(s, a, q); // sqrt(a) / 2, low by a few last bits
-        wordsShiftRight(r, 3, s, 3, sh / 2 - 1);
+        mul_fixed192(s, a, q); // sqrt(a) / 2, low by a few last bits
+        shr_u64Array(r, 3, s, 3, sh / 2 - 1);
         long[] p = new long[6];
         long[] e = new long[6];
         for (;;) { // r is right, or off by one
-            wordsSquare(p, 0, r, 3);
+            sqr_u64Array(p, 0, r, 3);
             long b = 0, any = 0;
             for (int i = 0; i < 6; i++) {
                 b = subtractWithBorrow(b, n[i], p[i], e, i);
@@ -258,8 +258,8 @@ public final class D128Hypot {
         long c = 0;
         timesPow10(u, aLo, aHi, qa - e);
         timesPow10(v, bLo, bHi, qb - e);
-        wordsSquare(p, 0, u, 3);
-        wordsSquare(s, 0, v, 3);
+        sqr_u64Array(p, 0, u, 3);
+        sqr_u64Array(s, 0, v, 3);
         for (int i = 0; i < 6; i++) {
             c = addWithCarry(c, p[i], s[i], s, i);
         }

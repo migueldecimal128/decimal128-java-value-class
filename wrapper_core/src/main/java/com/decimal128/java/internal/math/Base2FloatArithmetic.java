@@ -4,9 +4,9 @@
 package com.decimal128.java.internal.math;
 
 import static com.decimal128.java.internal.math.FixedPointExpLog.p10lo;
-import static com.decimal128.java.internal.math.FixedPointExpLog.wordsMultiply;
-import static com.decimal128.java.internal.math.FixedPointExpLog.wordsNegate;
-import static com.decimal128.java.internal.math.FixedPointExpLog.wordsSquare;
+import static com.decimal128.java.internal.math.FixedPointExpLog.mul_u64Array;
+import static com.decimal128.java.internal.math.FixedPointExpLog.neg_u64Array;
+import static com.decimal128.java.internal.math.FixedPointExpLog.sqr_u64Array;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.divide128By64;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.unsignedToDouble;
 import static com.decimal128.java.internal.primitive.DivPow10WordReciprocal.udiv128Pow10;
@@ -107,21 +107,21 @@ final class Base2FloatArithmetic {
 
     Base2Float mul(Base2Float a, Base2Float b) {
         long[] p = new long[2 * bn];
-        wordsMultiply(p, 0, a.w(), bn, b.w(), bn);
+        mul_u64Array(p, 0, a.w(), bn, b.w(), bn);
         return norm(p, 2 * bn, a.e() + b.e(), a.neg() != b.neg());
     }
 
     /// a^2, the same as mul(a, a): the exact square, normalized.
     Base2Float sqr(Base2Float a) {
         long[] p = new long[2 * bn];
-        wordsSquare(p, 0, a.w(), bn);
+        sqr_u64Array(p, 0, a.w(), bn);
         return norm(p, 2 * bn, 2 * a.e(), false);
     }
 
     Base2Float mulw(Base2Float a, long m) {
         long[] p = new long[bn + 1], w = a.w();
         long c = 0;
-        for (int j = 0; j < bn; j++) { // the C's wordsMultiply(p, &m, 1, a.w, BN)
+        for (int j = 0; j < bn; j++) { // the C's mul_u64Array(p, &m, 1, a.w, BN)
             long lo = m * w[j] + c;
             c = Math.unsignedMultiplyHigh(m, w[j]) + ((Long.compareUnsigned(lo, c) < 0) ? 1 : 0);
             p[j] = lo;
@@ -182,7 +182,7 @@ final class Base2FloatArithmetic {
         for (int i = 0; i < bn; i++) {
             x[i + 1] = a.w()[i];
         }
-        // z = y >> (a.e - b.e), y being b.w one word up (the C's wordsShiftRight(z, BN + 2, y, BN + 2, ...))
+        // z = y >> (a.e - b.e), y being b.w one word up (the C's shr_u64Array(z, BN + 2, y, BN + 2, ...))
         int shift = a.e() - b.e(), ws = shift >> 6, bs = shift & 63;
         for (int i = 0; i < bn + 2; i++) {
             int k = i + ws; // y[k] is bw[k - 1]
@@ -203,7 +203,7 @@ final class Base2FloatArithmetic {
             x[i] = d;
         }
         if (c != 0) {
-            wordsNegate(x, bn + 2);
+            neg_u64Array(x, bn + 2);
         }
         return norm(x, bn + 2, a.e() + 64, a.neg() != (c != 0));
     }

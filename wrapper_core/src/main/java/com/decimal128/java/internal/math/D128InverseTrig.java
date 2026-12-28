@@ -107,7 +107,7 @@ public final class D128InverseTrig {
     private static Quotient quotient(long ycLo, long ycHi, int yq, long xcLo, long xcHi, int xq) {
         int[] digits = new int[34];
         int ny = 0;
-        for (long tLo = ycLo, tHi = ycHi; (tLo | tHi) != 0; ny++) { // the C's unsignedDividePow10(t, 1)
+        for (long tLo = ycLo, tHi = ycHi; (tLo | tHi) != 0; ny++) { // the C's divPow10_q128r64_128(t, 1)
             long qHi = udiv128Pow10(0, tHi, 1);
             long qLo = udiv128Pow10(tHi - qHi * 10, tLo, 1);
             digits[ny] = (int) (tLo - qLo * 10);

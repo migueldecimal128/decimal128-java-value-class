@@ -17,9 +17,9 @@ import static com.decimal128.java.internal.math.FixedPointExpLog.lnCore;
 import static com.decimal128.java.internal.math.FixedPointExpLog.lnNear1;
 import static com.decimal128.java.internal.math.FixedPointExpLog.p10hi;
 import static com.decimal128.java.internal.math.FixedPointExpLog.p10lo;
-import static com.decimal128.java.internal.math.FixedPointExpLog.wordsMultiply;
-import static com.decimal128.java.internal.math.FixedPointExpLog.wordsNegate;
-import static com.decimal128.java.internal.math.FixedPointExpLog.wordsShiftRight;
+import static com.decimal128.java.internal.math.FixedPointExpLog.mul_u64Array;
+import static com.decimal128.java.internal.math.FixedPointExpLog.neg_u64Array;
+import static com.decimal128.java.internal.math.FixedPointExpLog.shr_u64Array;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.unsignedToDouble;
 import static com.decimal128.java.internal.primitive.CalcBitLenDigitLen.digitLen_int_128;
 import static com.decimal128.java.internal.primitive.PrimitiveTables.pow10_256_dw0;
@@ -132,7 +132,7 @@ final class D128PowFixedPoint {
             lnCore(v, m);
             lneg = m[3] < 0;
             if (lneg) {
-                wordsNegate(m, 4);
+                neg_u64Array(m, 4);
             }
         }
         boolean neg = lneg != yneg;
@@ -154,7 +154,7 @@ final class D128PowFixedPoint {
         long[] w = new long[11];
         long[] o = new long[5];
         p[0] = 0; // 64 more fraction bits
-        wordsMultiply(p, 1, m, 4, new long[] {ycLo, ycHi}, 2);
+        mul_u64Array(p, 1, m, 4, new long[] {ycLo, ycHi}, 2);
         shift += 64;
         if (yq >= 0) {
             long[] t = new long[4];
@@ -167,21 +167,21 @@ final class D128PowFixedPoint {
                 t[2] = pow10_256_dw2(yq - 39);
                 t[3] = pow10_256_dw3(yq - 39);
             }
-            wordsMultiply(w, 0, p, 7, t, 4);
+            mul_u64Array(w, 0, p, 7, t, 4);
         } else {
             int j = (15 - yq) >> 4;
             long[] tens = {p10lo(16 * j + yq)};
             long[] s = new long[7];
-            wordsMultiply(w, 0, p, 7, tens, 1);
+            mul_u64Array(w, 0, p, 7, tens, 1);
             // The lowest word is 0, and the highest too: m yc < 2^240 2^113, and 10^15 more fits.
             for (int i = 0; i < 7; i++) {
                 s[i] = w[i + 1];
             }
             shift -= 64;
-            wordsMultiply(w, 0, s, 7, FIXED_P10[j], 4);
+            mul_u64Array(w, 0, s, 7, FIXED_P10[j], 4);
             shift += FIXED_P10_SHIFT[j];
         }
-        wordsShiftRight(o, 5, w, 11, shift - 256);
+        shr_u64Array(o, 5, w, 11, shift - 256);
 
         ExpFixedResult r = expFixed(o, neg, 0, false, 42);
         if (r == null) {

@@ -25,8 +25,8 @@ import static com.decimal128.java.internal.core.Round05Up.round05Up_finish_ctxnu
 import static com.decimal128.java.internal.core.U256Sqrt.isqrtFloor;
 import static com.decimal128.java.internal.math.FixedPointExpLog.p10lo;
 import static com.decimal128.java.internal.math.FixedPointExpLog.pow10Words;
-import static com.decimal128.java.internal.math.FixedPointExpLog.wordsMultiply;
-import static com.decimal128.java.internal.math.FixedPointExpLog.wordsSquare;
+import static com.decimal128.java.internal.math.FixedPointExpLog.mul_u64Array;
+import static com.decimal128.java.internal.math.FixedPointExpLog.sqr_u64Array;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.WORD_STRING_MAX_WORDS;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.divideWordStrings;
 import static com.decimal128.java.internal.primitive.CalcBitLenDigitLen.digitLen_int_128;
@@ -141,7 +141,7 @@ public final class D128RSqrt {
         int m1 = (m > 77) ? 77 : m, m2 = m - m1;
         pow10Words(m1, t1);
         pow10Words(m2, t2);
-        wordsMultiply(n, 0, t1, 4, t2, 4);
+        mul_u64Array(n, 0, t1, 4, t2, 4);
         int nn = wordCount(n, 8), nc = wordCount(c, 2);
         // R = floor(N / c), below 10^76 < 2^253, and whether anything is left over.
         long[] quotient = new long[WORD_STRING_MAX_WORDS];
@@ -152,7 +152,7 @@ public final class D128RSqrt {
         // rem = R - s^2, at most 2s
         long[] sq = new long[8], rem = new long[4];
         long b = 0;
-        wordsSquare(sq, 0, s, 4);
+        sqr_u64Array(sq, 0, s, 4);
         for (int i = 0; i < 4; i++) {
             long v = r[i] - sq[i] - b;
             b = borrowOut(r[i], sq[i], v);
@@ -176,7 +176,7 @@ public final class D128RSqrt {
         } else {
             // N mod c = N - R c, below c < 2^117; 4 (N mod c) against c.
             long[] rc = new long[6];
-            wordsMultiply(rc, 0, r, 4, c, 2);
+            mul_u64Array(rc, 0, r, 4, c, 2);
             long left0 = n[0] - rc[0];
             long borrow = borrowOut(n[0], rc[0], left0);
             long left1 = n[1] - rc[1] - borrow;
