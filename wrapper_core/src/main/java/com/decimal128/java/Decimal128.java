@@ -319,68 +319,64 @@ public value class Decimal128 {
 
     // ----- Predicates -----
 
-    public static boolean d128_isNegative(Decimal128 x) {
+    public static boolean d128_isSignMinus(Decimal128 x) {
         return d128_signFlag(x);
     }
 
     // Whether `x` is infinite or NaN.
-    public static boolean d128_isNonFinite(Decimal128 x) {
+    public static boolean d128_isNotFinite(Decimal128 x) {
         return ushr_64_64(x.ubdHi64, 60) == 7;
     }
 
     public static boolean d128_isFinite(Decimal128 x) {
-        return ushr_64_64(x.ubdHi64, 60) != 7;
-    }
-
-    public static boolean d128_isFIN(Decimal128 x) {
         long hi64 = x.ubdHi64;
         long top4 = ushr_64_64(hi64, 60);
         return top4 != 7;
     }
 
     // Whether `x` is zero: a finite value whose coefficient is zero.
-    public static boolean d128_isZER(Decimal128 x) {
+    public static boolean d128_isZero(Decimal128 x) {
         return ((x.ubdHi64 << 15) | x.ubdLo64) == 0;
     }
 
-    public static boolean d128_isNotZER(Decimal128 x) {
+    public static boolean d128_isNotZero(Decimal128 x) {
         return ((x.ubdHi64 << 15) | x.ubdLo64) != 0;
     }
 
-    public static boolean d128_isFNZ(Decimal128 x) {
-        return d128_isFinite(x) && !d128_isZER(x);
+    public static boolean d128_isFiniteNonzero(Decimal128 x) {
+        return d128_isFinite(x) && !d128_isZero(x);
     }
 
-    public static boolean d128_isINF(Decimal128 x) {
+    public static boolean d128_isInfinite(Decimal128 x) {
         return ushr_64_64(x.ubdHi64, 59) == 14;
     }
 
-    public static boolean d128_isNAN(Decimal128 x) {
+    public static boolean d128_isNaN(Decimal128 x) {
         return ushr_64_64(x.ubdHi64, 59) == 15;
     }
 
-    public static boolean d128_isNotNAN(Decimal128 x) {
+    public static boolean d128_isNotNaN(Decimal128 x) {
         return ushr_64_64(x.ubdHi64, 59) != 15;
     }
 
-    public static boolean d128_isQNAN(Decimal128 x) {
+    public static boolean d128_isQuietNaN(Decimal128 x) {
         return ushr_64_64(x.ubdHi64, 58) == 30;
     }
 
-    public static boolean d128_isSNAN(Decimal128 x) {
+    public static boolean d128_isSignaling(Decimal128 x) {
         return ushr_64_64(x.ubdHi64, 58) == 31;
     }
 
-    public static boolean d128_isNotSNAN(Decimal128 x) {
+    public static boolean d128_isNotSignaling(Decimal128 x) {
         return ushr_64_64(x.ubdHi64, 58) != 31;
     }
 
     public static boolean d128_isSubnormal(Decimal128 x) {
-        return d128_isFNZ(x) && d128_sciExp(x) < -6143;
+        return d128_isFiniteNonzero(x) && d128_sciExp(x) < -6143;
     }
 
     public static boolean d128_isNormal(Decimal128 x) {
-        return d128_isFNZ(x) && d128_sciExp(x) >= -6143;
+        return d128_isFiniteNonzero(x) && d128_sciExp(x) >= -6143;
     }
 
     // Whether x is a canonical encoding (IEEE 754-2019 Section 3.5.2).
@@ -389,7 +385,7 @@ public value class Decimal128 {
     }
 
     public static boolean d128_bothFinite(Decimal128 x, Decimal128 y) {
-        return d128_isFIN(x) && d128_isFIN(y);
+        return d128_isFinite(x) && d128_isFinite(y);
     }
 
     // IEEE 754-2019 §5.7.2 class codes returned by d128_ieeeClass. These are the
@@ -406,22 +402,22 @@ public value class Decimal128 {
     public static final int CLASS_POSITIVE_INFINITY = 9;
 
     public static int d128_ieeeClass(Decimal128 x) {
-        if (d128_isSNAN(x)) {
+        if (d128_isSignaling(x)) {
             return CLASS_SIGNALING_NAN;
         }
-        if (d128_isQNAN(x)) {
+        if (d128_isQuietNaN(x)) {
             return CLASS_QUIET_NAN;
         }
-        if (d128_isINF(x)) {
-            return (d128_isNegative(x)) ? CLASS_NEGATIVE_INFINITY : CLASS_POSITIVE_INFINITY;
+        if (d128_isInfinite(x)) {
+            return (d128_isSignMinus(x)) ? CLASS_NEGATIVE_INFINITY : CLASS_POSITIVE_INFINITY;
         }
-        if (d128_isZER(x)) {
-            return (d128_isNegative(x)) ? CLASS_NEGATIVE_ZERO : CLASS_POSITIVE_ZERO;
+        if (d128_isZero(x)) {
+            return (d128_isSignMinus(x)) ? CLASS_NEGATIVE_ZERO : CLASS_POSITIVE_ZERO;
         }
         if (d128_isSubnormal(x)) {
-            return (d128_isNegative(x)) ? CLASS_NEGATIVE_SUBNORMAL : CLASS_POSITIVE_SUBNORMAL;
+            return (d128_isSignMinus(x)) ? CLASS_NEGATIVE_SUBNORMAL : CLASS_POSITIVE_SUBNORMAL;
         }
-        return (d128_isNegative(x)) ? CLASS_NEGATIVE_NORMAL : CLASS_POSITIVE_NORMAL;
+        return (d128_isSignMinus(x)) ? CLASS_NEGATIVE_NORMAL : CLASS_POSITIVE_NORMAL;
     }
 
     // ----- Non-finite factories -----
@@ -504,7 +500,7 @@ public value class Decimal128 {
     public static final Decimal128 D128_ZERO = ZEROS_CACHE[0];
 
     public static U128 d128_nanPayload(Decimal128 x) {
-        if (!d128_isNAN(x)) {
+        if (!d128_isNaN(x)) {
             return new U128(0, 0);
         }
         long ubdHi = x.ubdHi64;
@@ -517,7 +513,7 @@ public value class Decimal128 {
     }
 
     public static Decimal128 d128_quieted(Decimal128 x) {
-        verify("", () -> d128_isNAN(x));
+        verify("", () -> d128_isNaN(x));
         return new Decimal128(x.ubdLo64, x.ubdHi64 & ~(1L << 58));
     }
 
@@ -614,12 +610,12 @@ public value class Decimal128 {
 
     /** {@code true} if this value is a quiet or signaling NaN. */
     public boolean isNaN() {
-        return d128_isNAN(this);
+        return d128_isNaN(this);
     }
 
     /** {@code true} if this value is a signaling NaN. */
     public boolean isSignalingNaN() {
-        return d128_isSNAN(this);
+        return d128_isSignaling(this);
     }
 
     /** {@code true} if this value is finite (neither infinite nor NaN). */
@@ -629,17 +625,17 @@ public value class Decimal128 {
 
     /** {@code true} if this value is positive or negative infinity. */
     public boolean isInfinite() {
-        return d128_isINF(this);
+        return d128_isInfinite(this);
     }
 
     /** {@code true} if this value is positive or negative zero. */
     public boolean isZero() {
-        return d128_isZER(this);
+        return d128_isZero(this);
     }
 
     /** {@code true} if the sign of this value is negative. NaN and zero carry a sign like any other value. */
     public boolean isNegative() {
-        return d128_isNegative(this);
+        return d128_isSignMinus(this);
     }
 
     /** {@code true} if this value is finite, nonzero, and not subnormal. */
@@ -1249,7 +1245,7 @@ public value class Decimal128 {
      */
     @Override
     public boolean equals(Object other) {
-        return (other instanceof Decimal128 o) && (d128_isEqual(this, o) || (d128_isNAN(this) && d128_isNAN(o)));
+        return (other instanceof Decimal128 o) && (d128_isEqual(this, o) || (d128_isNaN(this) && d128_isNaN(o)));
     }
 
     /**

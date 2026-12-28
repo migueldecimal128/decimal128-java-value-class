@@ -13,11 +13,11 @@ import static com.decimal128.java.Decimal128.d128_bothFinite;
 import static com.decimal128.java.Decimal128.d128_digitLen;
 import static com.decimal128.java.Decimal128.d128_hi49;
 import static com.decimal128.java.Decimal128.d128_infinity;
-import static com.decimal128.java.Decimal128.d128_isFIN;
-import static com.decimal128.java.Decimal128.d128_isINF;
-import static com.decimal128.java.Decimal128.d128_isNAN;
-import static com.decimal128.java.Decimal128.d128_isNotZER;
-import static com.decimal128.java.Decimal128.d128_isZER;
+import static com.decimal128.java.Decimal128.d128_isFinite;
+import static com.decimal128.java.Decimal128.d128_isInfinite;
+import static com.decimal128.java.Decimal128.d128_isNaN;
+import static com.decimal128.java.Decimal128.d128_isNotZero;
+import static com.decimal128.java.Decimal128.d128_isZero;
 import static com.decimal128.java.Decimal128.d128_qExp;
 import static com.decimal128.java.Decimal128.d128_signFlag;
 import static com.decimal128.java.Decimal128.d128_u128;
@@ -480,25 +480,25 @@ public final class D128ArithDiv {
         }
         boolean resultSign = d128_signFlag(x) != d128_signFlag(y);
         if (d128_bothFinite(x, y)) {
-            if (d128_isNotZER(x) && d128_isNotZER(y)) {
+            if (d128_isNotZero(x) && d128_isNotZero(y)) {
                 return divFnzFnz_rnd_ctx(x, y, resultSign, rounding, ctxnull);
             }
-            if (d128_isZER(x) && d128_isZER(y)) {
+            if (d128_isZero(x) && d128_isZero(y)) {
                 return ctxSignalInvalidOperation_ctxnull(ctxnull, DIV_ZERO_BY_ZERO);
             }
-            if (d128_isZER(x)) {
+            if (d128_isZero(x)) {
                 return d128_zero(resultSign, d128_qExp(x) - d128_qExp(y));
             }
             return ctxSignalDivByZero_ctxnull(ctxnull, resultSign);
         }
-        if (d128_isNAN(x) || d128_isNAN(y)) {
+        if (d128_isNaN(x) || d128_isNaN(y)) {
             return ctxNanOperand2_ctxnull(ctxnull, x, y);
         }
-        verify("", () -> d128_isINF(x) || d128_isINF(y));
-        if (d128_isINF(x) && d128_isINF(y)) {
+        verify("", () -> d128_isInfinite(x) || d128_isInfinite(y));
+        if (d128_isInfinite(x) && d128_isInfinite(y)) {
             return ctxSignalInvalidOperation_ctxnull(ctxnull, DIV_INF_BY_INF);
         }
-        if (d128_isINF(y)) {
+        if (d128_isInfinite(y)) {
             return d128_zero(resultSign, -6176);
         }
         return d128_infinity(resultSign);
@@ -516,18 +516,18 @@ public final class D128ArithDiv {
 
     public static Decimal128 d128_remainderTrunc_ctxnull(Decimal128 x, Decimal128 y, Context ctxnull) {
         if (d128_bothFinite(x, y)) {
-            if (d128_isNotZER(x) && d128_isNotZER(y)) {
+            if (d128_isNotZero(x) && d128_isNotZero(y)) {
                 return remainderTruncFnzFnz(x, y);
             }
-            if (d128_isZER(x) && d128_isNotZER(y)) {
+            if (d128_isZero(x) && d128_isNotZero(y)) {
                 return d128_zero(d128_signFlag(x), Math.min(d128_qExp(x), d128_qExp(y)));
             }
             return ctxSignalInvalidOperation_ctxnull(ctxnull, DIV_BY_ZERO_IN_REMAINDER_OP);
         }
-        if (d128_isNAN(x) || d128_isNAN(y)) {
+        if (d128_isNaN(x) || d128_isNaN(y)) {
             return ctxNanOperand2_ctxnull(ctxnull, x, y);
         }
-        if (d128_isINF(x)) {
+        if (d128_isInfinite(x)) {
             return ctxSignalInvalidOperation_ctxnull(ctxnull, INF_NUMERATOR_IN_REMAINDER_OP);
         }
         return x; // x finite, y INF -> remainder is x
@@ -543,18 +543,18 @@ public final class D128ArithDiv {
 
     public static Decimal128 d128_remainderNear_ctxnull(Decimal128 x, Decimal128 y, Context ctxnull) {
         if (d128_bothFinite(x, y)) {
-            if (d128_isNotZER(x) && d128_isNotZER(y)) {
+            if (d128_isNotZero(x) && d128_isNotZero(y)) {
                 return remainderNearFnzFnz(x, y);
             }
-            if (d128_isZER(x) && d128_isNotZER(y)) {
+            if (d128_isZero(x) && d128_isNotZero(y)) {
                 return d128_zero(d128_signFlag(x), Math.min(d128_qExp(x), d128_qExp(y)));
             }
             return ctxSignalInvalidOperation_ctxnull(ctxnull, DIV_BY_ZERO_IN_REMAINDER_OP);
         }
-        if (d128_isNAN(x) || d128_isNAN(y)) {
+        if (d128_isNaN(x) || d128_isNaN(y)) {
             return ctxNanOperand2_ctxnull(ctxnull, x, y);
         }
-        if (d128_isINF(x)) {
+        if (d128_isInfinite(x)) {
             return ctxSignalInvalidOperation_ctxnull(ctxnull, INF_NUMERATOR_IN_REMAINDER_OP);
         }
         return x;
@@ -562,27 +562,27 @@ public final class D128ArithDiv {
 
     public static Decimal128 d128_divideInteger_ctxnull(Decimal128 x, Decimal128 y, Context ctxnull) {
         if (d128_bothFinite(x, y)) {
-            if (d128_isNotZER(x) && d128_isNotZER(y)) {
+            if (d128_isNotZero(x) && d128_isNotZero(y)) {
                 return divIntFnzFnz_rnd_ctx(x, y, ctxnull);
             }
             boolean resultSign = d128_signFlag(x) != d128_signFlag(y);
-            if (d128_isZER(x) && d128_isZER(y)) {
+            if (d128_isZero(x) && d128_isZero(y)) {
                 return ctxSignalInvalidOperation_ctxnull(ctxnull, DIV_ZERO_BY_ZERO);
             }
-            if (d128_isZER(x)) {
+            if (d128_isZero(x)) {
                 return d128_zero(resultSign, 0); // 0 / y -> 0 (canonical integer)
             }
             return ctxSignalDivByZero_ctxnull(ctxnull, resultSign);
         }
-        if (d128_isNAN(x) || d128_isNAN(y)) {
+        if (d128_isNaN(x) || d128_isNaN(y)) {
             return ctxNanOperand2_ctxnull(ctxnull, x, y);
         }
         boolean resultSign = d128_signFlag(x) != d128_signFlag(y);
-        verify("", () -> d128_isINF(x) || d128_isINF(y));
-        if (d128_isINF(x) && d128_isINF(y)) {
+        verify("", () -> d128_isInfinite(x) || d128_isInfinite(y));
+        if (d128_isInfinite(x) && d128_isInfinite(y)) {
             return ctxSignalInvalidOperation_ctxnull(ctxnull, DIV_INF_BY_INF);
         }
-        if (d128_isINF(x)) {
+        if (d128_isInfinite(x)) {
             return d128_infinity(resultSign);
         }
         return d128_zero(resultSign, 0); // finite / INF -> 0
@@ -676,16 +676,16 @@ public final class D128ArithDiv {
 
     private static Decimal128 divIntFnzFnz_rnd_ctx(Decimal128 x, Decimal128 y, Context ctxnull) {
         Decimal128 q1 = d128_divide_rnd_ctxnull(x, y, ROUND_TOWARD_ZERO, null); // quiet
-        verify("", () -> d128_isFIN(q1));
+        verify("", () -> d128_isFinite(q1));
         // Round to integral toward zero (drop the fractional part).
         Decimal128 q2 = d128_roundToIntegralTowardZeroSignalInexact_ctxnull(q1, null);
-        verify("", () -> d128_isFIN(q2));
+        verify("", () -> d128_isFinite(q2));
         int q2Q = d128_qExp(q2);
         verify("", () -> q2Q >= 0);
         if (q2Q == 0) {
             return q2;
         }
-        if (d128_isZER(q2)) {
+        if (d128_isZero(q2)) {
             return d128_zero(d128_signFlag(q2), 0);
         }
         int zQ = q2Q;

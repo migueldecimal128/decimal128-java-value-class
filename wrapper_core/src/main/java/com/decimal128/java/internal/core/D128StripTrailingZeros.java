@@ -7,9 +7,9 @@ import com.decimal128.java.Decimal128;
 
 import static com.decimal128.java.internal.core.Context.ctxNanOperand1_ctxnull;
 import static com.decimal128.java.Decimal128.d128_hi49;
-import static com.decimal128.java.Decimal128.d128_isINF;
-import static com.decimal128.java.Decimal128.d128_isNAN;
-import static com.decimal128.java.Decimal128.d128_isZER;
+import static com.decimal128.java.Decimal128.d128_isInfinite;
+import static com.decimal128.java.Decimal128.d128_isNaN;
+import static com.decimal128.java.Decimal128.d128_isZero;
 import static com.decimal128.java.Decimal128.d128_qExp;
 import static com.decimal128.java.Decimal128.d128_signFlag;
 import static com.decimal128.java.Decimal128.d128_zero;
@@ -47,13 +47,13 @@ public final class D128StripTrailingZeros {
 
     // Shared implementation. `ctx == nil` for Quiet, non-nil for ctx-aware.
     static Decimal128 stripTrailingZerosImpl(Decimal128 x, int maxToStrip, Context ctxnull) {
-        if (d128_isNAN(x)) {
+        if (d128_isNaN(x)) {
             return ctxNanOperand1_ctxnull(null, x);
         }
-        if (d128_isINF(x)) {
+        if (d128_isInfinite(x)) {
             return x;
         }
-        if (d128_isZER(x)) {
+        if (d128_isZero(x)) {
             return d128_zero(d128_signFlag(x), 0);
         }
         if (maxToStrip <= 0) {

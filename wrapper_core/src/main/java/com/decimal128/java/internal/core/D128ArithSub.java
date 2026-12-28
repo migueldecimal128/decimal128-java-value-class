@@ -8,10 +8,10 @@ import com.decimal128.java.Decimal128;
 
 import static com.decimal128.java.internal.core.Context.ctxNanOperand2_ctxnull;
 import static com.decimal128.java.Decimal128.d128_hi49;
-import static com.decimal128.java.Decimal128.d128_isFNZ;
-import static com.decimal128.java.Decimal128.d128_isNAN;
-import static com.decimal128.java.Decimal128.d128_isNonFinite;
-import static com.decimal128.java.Decimal128.d128_isZER;
+import static com.decimal128.java.Decimal128.d128_isFiniteNonzero;
+import static com.decimal128.java.Decimal128.d128_isNaN;
+import static com.decimal128.java.Decimal128.d128_isNotFinite;
+import static com.decimal128.java.Decimal128.d128_isZero;
 import static com.decimal128.java.Decimal128.d128_qExp;
 import static com.decimal128.java.Decimal128.d128_qExpAndSignBit;
 import static com.decimal128.java.Decimal128.d128_signFlag;
@@ -147,18 +147,18 @@ public final class D128ArithSub {
             }
         }
         // The NaN, non-finite, zero and general cases.
-        if (d128_isNAN(x) || d128_isNAN(y)) {
+        if (d128_isNaN(x) || d128_isNaN(y)) {
             return ctxNanOperand2_ctxnull(ctxnull, x, y);
         }
         boolean yNegSign = !d128_signFlag(y);
-        if (d128_isNonFinite(x) || d128_isNonFinite(y) || d128_isZER(x) || d128_isZER(y)) {
+        if (d128_isNotFinite(x) || d128_isNotFinite(y) || d128_isZero(x) || d128_isZero(y)) {
             return d128_add_slow_rnd_ctxnull(x, yNegSign, y, rounding, ctxnull);
         }
         return addFnzFnz_rnd_ctxnull(x, yNegSign, y, rounding, ctxnull);
     }
 
     static Decimal128 subMagUnalignedFnzFnz_rnd_ctxnull(boolean zSign, Decimal128 m, Decimal128 s, int rounding, Context ctxnull) {
-        verify("", () -> d128_isFNZ(m) && d128_isFNZ(s));
+        verify("", () -> d128_isFiniteNonzero(m) && d128_isFiniteNonzero(s));
         verify("", () -> d128_qExp(m) != d128_qExp(s));
         verify("", () -> cmpMagFnzFnz(m, s) > 0);
         int mQ = d128_qExp(m);

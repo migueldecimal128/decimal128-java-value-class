@@ -6,8 +6,8 @@ import static com.decimal128.java.internal.core.Comparison754.CMP754_EQ;
 import static com.decimal128.java.internal.core.Comparison754.CMP754_LT;
 import static com.decimal128.java.Decimal128.d128_bitwiseEQ;
 import static com.decimal128.java.Decimal128.d128_fromInt64;
-import static com.decimal128.java.Decimal128.d128_isNAN;
-import static com.decimal128.java.Decimal128.d128_isSNAN;
+import static com.decimal128.java.Decimal128.d128_isNaN;
+import static com.decimal128.java.Decimal128.d128_isSignaling;
 import static com.decimal128.java.Decimal128.d128_quieted;
 import static com.decimal128.java.internal.core.D128ArithCompare.d128_comparePartial;
 import static com.decimal128.java.internal.core.D128LogBScaleB.d128_quantumInt_ctxnull;
@@ -30,7 +30,7 @@ final class RosettaIntelNormalize {
     /// `expected` actually equaling Intel's pick, so non-divergent cases pass
     /// through untouched.
     static Decimal128 nanBinary(Decimal128 op1, Decimal128 op2, Decimal128 expected) {
-        if (!(d128_isNAN(expected) && d128_isNAN(op1) && d128_isNAN(op2))) {
+        if (!(d128_isNaN(expected) && d128_isNaN(op1) && d128_isNaN(op2))) {
             return expected;
         }
 
@@ -40,10 +40,10 @@ final class RosettaIntelNormalize {
         }
 
         // GDAS: sNaN-prefers, quieted in place.
-        if (d128_isSNAN(op1)) {
+        if (d128_isSignaling(op1)) {
             return d128_quieted(op1);
         }
-        if (d128_isSNAN(op2)) {
+        if (d128_isSignaling(op2)) {
             return d128_quieted(op2);
         }
         return d128_quieted(op1);
@@ -52,10 +52,10 @@ final class RosettaIntelNormalize {
     /// Ternary (fma) NaN payload: Intel first-NaN-wins → GDAS sNaN-prefers,
     /// scanning op1, op2, op3 left to right.
     static Decimal128 nanTernary(Decimal128 op1, Decimal128 op2, Decimal128 op3, Decimal128 expected) {
-        if (!d128_isNAN(expected)) {
+        if (!d128_isNaN(expected)) {
             return expected;
         }
-        boolean anyNaN = d128_isNAN(op1) || d128_isNAN(op2) || d128_isNAN(op3);
+        boolean anyNaN = d128_isNaN(op1) || d128_isNaN(op2) || d128_isNaN(op3);
         if (!anyNaN) {
             return expected;
         }
@@ -64,10 +64,10 @@ final class RosettaIntelNormalize {
         // op1 wins), then quiet only the chosen one — selecting before quieting
         // matters since op3 may be finite and d128_quieted requires a NaN input.
         Decimal128 src = op3;
-        if (d128_isNAN(op2)) {
+        if (d128_isNaN(op2)) {
             src = op2;
         }
-        if (d128_isNAN(op1)) {
+        if (d128_isNaN(op1)) {
             src = op1;
         }
         Decimal128 intelChoice = d128_quieted(src);
@@ -75,19 +75,19 @@ final class RosettaIntelNormalize {
             return expected;
         }
 
-        if (d128_isSNAN(op1)) {
+        if (d128_isSignaling(op1)) {
             return d128_quieted(op1);
         }
-        if (d128_isSNAN(op2)) {
+        if (d128_isSignaling(op2)) {
             return d128_quieted(op2);
         }
-        if (d128_isSNAN(op3)) {
+        if (d128_isSignaling(op3)) {
             return d128_quieted(op3);
         }
-        if (d128_isNAN(op1)) {
+        if (d128_isNaN(op1)) {
             return d128_quieted(op1);
         }
-        if (d128_isNAN(op2)) {
+        if (d128_isNaN(op2)) {
             return d128_quieted(op2);
         }
         return d128_quieted(op3);
@@ -124,14 +124,14 @@ final class RosettaIntelNormalize {
     /// operand. (B) equal-value, different-cohort tie on finite nonzero operands
     /// → recompute GDAS's sign-asymmetric cohort pick.
     static Decimal128 number(Decimal128 op1, Decimal128 op2, Decimal128 expected, boolean isMax) {
-        boolean xNaN = d128_isNAN(op1);
-        boolean yNaN = d128_isNAN(op2);
+        boolean xNaN = d128_isNaN(op1);
+        boolean yNaN = d128_isNaN(op2);
 
-        if (xNaN != yNaN && d128_isNAN(expected)) {
-            if (xNaN && d128_isSNAN(op1)) {
+        if (xNaN != yNaN && d128_isNaN(expected)) {
+            if (xNaN && d128_isSignaling(op1)) {
                 return op2;
             }
-            if (yNaN && d128_isSNAN(op2)) {
+            if (yNaN && d128_isSignaling(op2)) {
                 return op1;
             }
         }

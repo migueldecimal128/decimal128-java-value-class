@@ -4,9 +4,9 @@ package com.decimal128.java.internal.math;
 
 import static com.decimal128.java.Decimal128.D128_POS_INFINITY;
 import static com.decimal128.java.Decimal128.d128_fromInt64;
-import static com.decimal128.java.Decimal128.d128_isINF;
-import static com.decimal128.java.Decimal128.d128_isNAN;
-import static com.decimal128.java.Decimal128.d128_isZER;
+import static com.decimal128.java.Decimal128.d128_isInfinite;
+import static com.decimal128.java.Decimal128.d128_isNaN;
+import static com.decimal128.java.Decimal128.d128_isZero;
 import static com.decimal128.java.Decimal128.d128_qExp;
 import static com.decimal128.java.Decimal128.d128_signFlag;
 import static com.decimal128.java.Decimal128.d128_zero;
@@ -61,18 +61,18 @@ public final class D128Powr {
             return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
         }
         // powr(qNaN, y) and powr(x, qNaN) are qNaN; a signaling NaN signals invalid.
-        if (d128_isNAN(x) || d128_isNAN(y)) {
+        if (d128_isNaN(x) || d128_isNaN(y)) {
             return ctxNanOperand2_ctxnull(ctxnull, x, y);
         }
-        boolean xZero = d128_isZER(x), xInf = d128_isINF(x);
+        boolean xZero = d128_isZero(x), xInf = d128_isInfinite(x);
         if (d128_signFlag(x) && !xZero) {
             return powrInvalid(ctxnull); // x < 0, -inf included
         }
-        if (d128_isZER(y)) {
+        if (d128_isZero(y)) {
             // powr(+-0, +-0) and powr(+inf, +-0) are invalid; powr(x, +-0) is 1 for finite x > 0.
             return (xZero || xInf) ? powrInvalid(ctxnull) : d128_fromInt64(1);
         }
-        boolean yNeg = d128_signFlag(y), yInf = d128_isINF(y);
+        boolean yNeg = d128_signFlag(y), yInf = d128_isInfinite(y);
         if (xZero) {
             if (yNeg) {
                 // powr(+-0, -inf) is +inf; powr(+-0, y) for finite y < 0 is +inf, a pole: divideByZero.

@@ -3,11 +3,11 @@
 package com.decimal128.java.internal.math;
 
 import static com.decimal128.java.Decimal128.D128_POS_INFINITY;
-import static com.decimal128.java.Decimal128.d128_isFNZ;
-import static com.decimal128.java.Decimal128.d128_isINF;
-import static com.decimal128.java.Decimal128.d128_isNAN;
-import static com.decimal128.java.Decimal128.d128_isQNAN;
-import static com.decimal128.java.Decimal128.d128_isZER;
+import static com.decimal128.java.Decimal128.d128_isFiniteNonzero;
+import static com.decimal128.java.Decimal128.d128_isInfinite;
+import static com.decimal128.java.Decimal128.d128_isNaN;
+import static com.decimal128.java.Decimal128.d128_isQuietNaN;
+import static com.decimal128.java.Decimal128.d128_isZero;
 import static com.decimal128.java.Decimal128.d128_qExp;
 import static com.decimal128.java.Decimal128.d128_u128;
 import static com.decimal128.java.Decimal128.d128_zero;
@@ -73,7 +73,7 @@ public final class D128Hypot {
             Decimal128 t = d128_hypot_rnd_ctxnull(x, y, ROUND_TOWARD_ZERO, tz);
             return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
         }
-        if (d128_isFNZ(x) && d128_isFNZ(y)) {
+        if (d128_isFiniteNonzero(x) && d128_isFiniteNonzero(y)) {
             return hypotFnzFnz(x, y, rounding, ctxnull);
         }
         return hypotSpecial(x, y, ctxnull);
@@ -83,22 +83,22 @@ public final class D128Hypot {
     // are +inf; a signaling NaN signals invalid; hypot(+-0, +-0) is +0. A zero gives the other
     // operand's magnitude, exactly.
     private static Decimal128 hypotSpecial(Decimal128 x, Decimal128 y, Context ctxnull) {
-        if (d128_isNAN(x) || d128_isNAN(y)) {
-            if ((d128_isINF(x) && d128_isQNAN(y)) || (d128_isQNAN(x) && d128_isINF(y))) {
+        if (d128_isNaN(x) || d128_isNaN(y)) {
+            if ((d128_isInfinite(x) && d128_isQuietNaN(y)) || (d128_isQuietNaN(x) && d128_isInfinite(y))) {
                 return D128_POS_INFINITY;
             }
             return ctxNanOperand2_ctxnull(ctxnull, x, y);
         }
-        if (d128_isINF(x) || d128_isINF(y)) {
+        if (d128_isInfinite(x) || d128_isInfinite(y)) {
             return D128_POS_INFINITY;
         }
         // A zero: the other operand's magnitude, with the smaller of the two exponents, or as near
         // to it as 34 digits allow.
         int qx = d128_qExp(x), qy = d128_qExp(y), low = (qx < qy) ? qx : qy;
-        if (d128_isZER(x) && d128_isZER(y)) {
+        if (d128_isZero(x) && d128_isZero(y)) {
             return d128_zero(false, low);
         }
-        Decimal128 other = d128_isZER(x) ? y : x;
+        Decimal128 other = d128_isZero(x) ? y : x;
         U128 c = d128_u128(other);
         int q = d128_qExp(other), pad = q - low, room = 34 - digitLen_int_128(c.dw0, c.dw1);
         pad = (pad > room) ? room : pad;

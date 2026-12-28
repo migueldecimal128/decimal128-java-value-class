@@ -7,7 +7,7 @@ import com.decimal128.java.Decimal128;
 import static com.decimal128.java.Decimal128.D128_QNAN0;
 import static com.decimal128.java.Decimal128.D128_ZERO;
 import static com.decimal128.java.Decimal128.d128_fromInt64;
-import static com.decimal128.java.Decimal128.d128_isZER;
+import static com.decimal128.java.Decimal128.d128_isZero;
 import static com.decimal128.java.internal.core.D128ArithAdd.d128_add_tte;
 import static com.decimal128.java.internal.core.D128ArithSub.d128_subtract_tte;
 import static com.decimal128.java.internal.core.D128ArithCompare.d128_isGreater;
@@ -58,7 +58,7 @@ public final class BasicFinance {
     // Fixed-rate mortgage / annuity payment: PV * r * (1+r)^n / ((1+r)^n - 1).
     // r = 0 -> PV / n (interest-free loan).
     public static Decimal128 d128_mortgagePayment_tte(Decimal128 principal, Decimal128 periodicRate, int numPayments) {
-        if (d128_isZER(periodicRate)) {
+        if (d128_isZero(periodicRate)) {
             return d128_divide_tte(principal, d128_fromInt64(numPayments));
         }
         Decimal128 factor = d128_compound_tte(periodicRate, numPayments); // (1+r)^n
@@ -91,7 +91,7 @@ public final class BasicFinance {
 
     // Present value of an ordinary annuity: PMT * (1 - (1+r)^-n) / r. r = 0 -> PMT * n.
     public static Decimal128 d128_presentValueAnnuity_tte(Decimal128 payment, Decimal128 periodicRate, int numPeriods) {
-        if (d128_isZER(periodicRate)) {
+        if (d128_isZero(periodicRate)) {
             return d128_multiply_tte(payment, d128_fromInt64(numPeriods));
         }
         Decimal128 discount = d128_divide_tte(FIN_ONE, d128_compound_tte(periodicRate, numPeriods));
@@ -101,7 +101,7 @@ public final class BasicFinance {
 
     // Future value of an ordinary annuity: PMT * ((1+r)^n - 1) / r. r = 0 -> PMT * n.
     public static Decimal128 d128_futureValueAnnuity_tte(Decimal128 payment, Decimal128 periodicRate, int numPeriods) {
-        if (d128_isZER(periodicRate)) {
+        if (d128_isZero(periodicRate)) {
             return d128_multiply_tte(payment, d128_fromInt64(numPeriods));
         }
         Decimal128 growth = d128_subtract_tte(d128_compound_tte(periodicRate, numPeriods), FIN_ONE);
@@ -164,7 +164,7 @@ public final class BasicFinance {
                 divisor = d128_multiply_tte(divisor, onePlusR);
                 t += 1;
             }
-            if (d128_isZER(npvDeriv)) {
+            if (d128_isZero(npvDeriv)) {
                 return D128_QNAN0;
             }
             Decimal128 step = d128_divide_tte(npvVal, npvDeriv);
@@ -195,7 +195,7 @@ public final class BasicFinance {
             t += 1;
         }
         final Decimal128 pvNegFinal = pvNeg;
-        verify("mirr: no negative cash flows found", () -> !d128_isZER(pvNegFinal));
+        verify("mirr: no negative cash flows found", () -> !d128_isZero(pvNegFinal));
         Decimal128 ratio = d128_divide_tte(fvPos, d128_negate(pvNeg));
         return d128_subtract_tte(d128_rootn_tte(ratio, n - 1), FIN_ONE);
     }

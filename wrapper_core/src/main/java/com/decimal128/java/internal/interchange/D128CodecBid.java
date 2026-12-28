@@ -5,10 +5,10 @@ package com.decimal128.java.internal.interchange;
 import com.decimal128.java.Decimal128;
 
 import static com.decimal128.java.Decimal128.d128_infinity;
-import static com.decimal128.java.Decimal128.d128_isFIN;
-import static com.decimal128.java.Decimal128.d128_isINF;
-import static com.decimal128.java.Decimal128.d128_isNAN;
-import static com.decimal128.java.Decimal128.d128_isSNAN;
+import static com.decimal128.java.Decimal128.d128_isFinite;
+import static com.decimal128.java.Decimal128.d128_isInfinite;
+import static com.decimal128.java.Decimal128.d128_isNaN;
+import static com.decimal128.java.Decimal128.d128_isSignaling;
 import static com.decimal128.java.Decimal128.d128_nanPayload;
 import static com.decimal128.java.Decimal128.d128_nan_64x64;
 import static com.decimal128.java.Decimal128.d128_qExp;
@@ -76,12 +76,12 @@ public final class D128CodecBid {
         //   NaN    -> d128_nanPayload(d) (raw 110-bit payload, < 10^33)
         //   Inf    -> 0 (no coefficient bits in T)
         U128 coeff;
-        if (d128_isFIN(d)) {
+        if (d128_isFinite(d)) {
             coeff = d128_u128(d);
-        } else if (d128_isNAN(d)) {
+        } else if (d128_isNaN(d)) {
             coeff = d128_nanPayload(d);
         } else {
-            verify("", () -> d128_isINF(d));
+            verify("", () -> d128_isInfinite(d));
             coeff = new U128(0, 0);
         }
 
@@ -111,7 +111,7 @@ public final class D128CodecBid {
         long signBitLong = (long) d128_signBit(d) << 63;
         int gCombinationField;
 
-        if (d128_isFIN(d)) {
+        if (d128_isFinite(d)) {
             int qExp = d128_qExp(d);
             verify("", () -> qExp >= QTINY_NEG_6176 && qExp <= QMAX_6111);
             int biasedQExp = qExp - QTINY_NEG_6176; // bias is 6176; QTINY is -6176
@@ -119,12 +119,12 @@ public final class D128CodecBid {
             // 11 (that pattern is reserved for non-finite tags).
             verify("", () -> (biasedQExp & 0x3000) != 0x3000);
             gCombinationField = (biasedQExp << 3) | mostSigBits3;
-        } else if (d128_isINF(d)) {
+        } else if (d128_isInfinite(d)) {
             // G[0:4] = 11110
             gCombinationField = 0b11110 << 12;
         } else {
-            verify("", () -> d128_isNAN(d));
-            if (d128_isSNAN(d)) {
+            verify("", () -> d128_isNaN(d));
+            if (d128_isSignaling(d)) {
                 // G[0:5] = 111111
                 gCombinationField = 0b111111 << 11;
             } else {

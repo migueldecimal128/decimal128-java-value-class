@@ -7,7 +7,7 @@ import com.decimal128.java.Decimal128;
 import static com.decimal128.java.internal.core.Context.ctxSignalInvalidOperation_ctxnull;
 import static com.decimal128.java.Decimal128.D128_QNAN0;
 import static com.decimal128.java.Decimal128.d128_infinity;
-import static com.decimal128.java.Decimal128.d128_isNAN;
+import static com.decimal128.java.Decimal128.d128_isNaN;
 import static com.decimal128.java.Decimal128.d128_nan_64x64;
 import static com.decimal128.java.internal.core.D128Constants.ascii_0;
 import static com.decimal128.java.internal.core.D128Constants.ascii_9;
@@ -93,7 +93,7 @@ public final class D128Parse {
         if (r.status() == SUCCESS) {
             return r.value();
         }
-        verify("", () -> d128_isNAN(r.value()));
+        verify("", () -> d128_isNaN(r.value()));
         ctxSignalInvalidOperation_ctxnull(ctxnull, PARSE_MALFORMED);
         return null;
     }

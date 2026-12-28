@@ -3,9 +3,9 @@
 package com.decimal128.java.internal.math;
 
 import static com.decimal128.java.Decimal128.D128_QNAN0;
-import static com.decimal128.java.Decimal128.d128_isINF;
-import static com.decimal128.java.Decimal128.d128_isNAN;
-import static com.decimal128.java.Decimal128.d128_isZER;
+import static com.decimal128.java.Decimal128.d128_isInfinite;
+import static com.decimal128.java.Decimal128.d128_isNaN;
+import static com.decimal128.java.Decimal128.d128_isZero;
 import static com.decimal128.java.Decimal128.d128_qExp;
 import static com.decimal128.java.Decimal128.d128_signFlag;
 import static com.decimal128.java.Decimal128.d128_u128;
@@ -55,14 +55,14 @@ public final class D128Trig {
             Decimal128 t = trig(fn, x, ROUND_TOWARD_ZERO, tz);
             return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
         }
-        if (d128_isNAN(x)) {
+        if (d128_isNaN(x)) {
             return ctxNanOperand1_ctxnull(ctxnull, x);
         }
-        if (d128_isINF(x)) {
+        if (d128_isInfinite(x)) {
             return ctxSignalInvalidOperation_ctxnull(ctxnull, OUTSIDE_DOMAIN, D128_QNAN0);
         }
         boolean neg = d128_signFlag(x);
-        if (d128_isZER(x)) {
+        if (d128_isZero(x)) {
             if (fn == WIDE_COS) {
                 return d128_fromInt64QExp_ctxnull(1, 0, ctxnull);
             }

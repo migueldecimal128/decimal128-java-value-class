@@ -17,7 +17,7 @@ import static com.decimal128.java.internal.finance.BasicFinance.d128_presentValu
 import static com.decimal128.java.internal.finance.BasicFinance.d128_presentValue_tte;
 import static com.decimal128.java.internal.finance.BasicFinance.d128_simpleInterest_tte;
 import static com.decimal128.java.internal.finance.BasicFinance.d128_amortizationSchedule_tte;
-import static com.decimal128.java.Decimal128.d128_isNAN;
+import static com.decimal128.java.Decimal128.d128_isNaN;
 import static com.decimal128.java.internal.core.D128ArithSub.d128_subtract_tte;
 import static com.decimal128.java.internal.core.D128ArithCompare.d128_isLessEqual;
 import static com.decimal128.java.internal.core.D128NonComputational.d128_abs;
@@ -63,7 +63,7 @@ class TestFinance {
         check("npv r=0.20", "-87.96296296296296296296", d128_npv_tte(dec("0.20"), flows), "1e-15");
 
         Decimal128 irrResult = d128_irr_tte(flows, dec("0.1"), dec("1e-10"), 200);
-        assertTrue(!d128_isNAN(irrResult), "IRR did not converge");
+        assertTrue(!d128_isNaN(irrResult), "IRR did not converge");
         check("irr", "0.14332259275356270085", irrResult, "1e-15");
         check("npv at irr", "0", d128_npv_tte(irrResult, flows), "1e-8");
 

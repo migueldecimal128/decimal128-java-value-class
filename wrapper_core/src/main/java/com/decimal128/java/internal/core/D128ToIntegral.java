@@ -11,11 +11,11 @@ import static com.decimal128.java.internal.core.Context.ctxSignalInvalidOperatio
 import static com.decimal128.java.Decimal128.d128_digitLen;
 import static com.decimal128.java.Decimal128.d128_fromInt64;
 import static com.decimal128.java.Decimal128.d128_fromUInt64;
-import static com.decimal128.java.Decimal128.d128_isFIN;
 import static com.decimal128.java.Decimal128.d128_isFinite;
-import static com.decimal128.java.Decimal128.d128_isNAN;
-import static com.decimal128.java.Decimal128.d128_isNegative;
-import static com.decimal128.java.Decimal128.d128_isZER;
+import static com.decimal128.java.Decimal128.d128_isFinite;
+import static com.decimal128.java.Decimal128.d128_isNaN;
+import static com.decimal128.java.Decimal128.d128_isSignMinus;
+import static com.decimal128.java.Decimal128.d128_isZero;
 import static com.decimal128.java.internal.core.D128ArithCompare.d128_isEqual;
 import static com.decimal128.java.internal.core.D128ArithCompare.d128_isLessEqual;
 import static com.decimal128.java.Decimal128.d128_qExp;
@@ -202,15 +202,15 @@ public final class D128ToIntegral {
             round05Up_mergeFlags_ctxnull(tz.flags, ctxnull);
             return r;
         }
-        if (d128_isNAN(x)) {
+        if (d128_isNaN(x)) {
             return ctxNanOperand1_ctxnull(ctxnull, x);
         }
         // Infinities and already-integral finites (qExp >= 0) unchanged.
-        if (!d128_isFIN(x) || d128_qExp(x) >= 0) {
+        if (!d128_isFinite(x) || d128_qExp(x) >= 0) {
             return x;
         }
         boolean xSign = d128_signFlag(x);
-        if (d128_isZER(x)) {
+        if (d128_isZero(x)) {
             return d128_zero(xSign, 0);
         }
 
@@ -345,7 +345,7 @@ public final class D128ToIntegral {
             round05Up_mergeFlags_ctxnull(c05.flags, ctxnull);
             return r;
         }
-        if (d128_isFIN(x)) {
+        if (d128_isFinite(x)) {
             // signMask is 0 (positive) or -1 (negative): (u ^ signMask) - signMask
             // negates u iff sign was set.
             long signMask = d128_signMask(x);
@@ -353,7 +353,7 @@ public final class D128ToIntegral {
             int qExp = d128_qExp(x);
             long dw0 = d128_ubdLo64(x);
 
-            if (d128_isZER(x)) {
+            if (d128_isZero(x)) {
                 return 0;
             }
 
@@ -456,7 +456,7 @@ public final class D128ToIntegral {
         if (!d128_isFinite(x)) {
             return false;
         }
-        boolean nonNegative = (d128_isZER(x) || !d128_isNegative(x));
+        boolean nonNegative = (d128_isZero(x) || !d128_isSignMinus(x));
         // 0xFFFFFFFFFFFFFFFFL == -1L: all bits set, treated as unsigned UINT64_MAX.
         Decimal128 hi = d128_fromUInt64(-1L);
         return (nonNegative && d128_isLessEqual(x, hi));

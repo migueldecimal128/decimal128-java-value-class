@@ -11,11 +11,11 @@ import static com.decimal128.java.internal.core.Context.ctxNanOperand2_ctxnull;
 import static com.decimal128.java.internal.core.Context.ctxSignalInvalidOperation_ctxnull;
 import static com.decimal128.java.Decimal128.d128_digitLen;
 import static com.decimal128.java.Decimal128.d128_hi49;
-import static com.decimal128.java.Decimal128.d128_isFIN;
-import static com.decimal128.java.Decimal128.d128_isNAN;
-import static com.decimal128.java.Decimal128.d128_isNonFinite;
-import static com.decimal128.java.Decimal128.d128_isINF;
-import static com.decimal128.java.Decimal128.d128_isZER;
+import static com.decimal128.java.Decimal128.d128_isFinite;
+import static com.decimal128.java.Decimal128.d128_isNaN;
+import static com.decimal128.java.Decimal128.d128_isNotFinite;
+import static com.decimal128.java.Decimal128.d128_isInfinite;
+import static com.decimal128.java.Decimal128.d128_isZero;
 import static com.decimal128.java.Decimal128.d128_qExp;
 import static com.decimal128.java.Decimal128.d128_qExpAndSignBit;
 import static com.decimal128.java.Decimal128.d128_signFlag;
@@ -461,11 +461,11 @@ public final class D128ArithAdd {
             long resultQExpAndSignBit = d128_qExpAndSignBit(x) ^ ((ds.swap) ? 1 : 0);
             return new Decimal128(resultQExpAndSignBit, new U128(ds.diffDw0, ds.diffDw1));
         }
-        if (d128_isNonFinite(x) || d128_isNonFinite(y)) {
+        if (d128_isNotFinite(x) || d128_isNotFinite(y)) {
             return addNonFinite_rnd_ctx_internal_ctxnull(x, ySign, y, ctxnull);
         }
-        if (d128_isZER(x)) {
-            if (d128_isZER(y)) {
+        if (d128_isZero(x)) {
+            if (d128_isZero(y)) {
                 boolean resultSign =
                     (d128_signFlag(x) && ySign)
                     || (d128_signFlag(x) != ySign && rounding == ROUND_TOWARD_NEGATIVE);
@@ -473,7 +473,7 @@ public final class D128ArithAdd {
             }
             return preferMinimumQExp_exact_internal(ySign, y, d128_qExp(x));
         }
-        if (d128_isZER(y)) {
+        if (d128_isZero(y)) {
             return preferMinimumQExp_exact_internal(d128_signFlag(x), x, d128_qExp(y));
         }
         return addFnzFnz_rnd_ctxnull(x, ySign, y, rounding, ctxnull);
@@ -597,15 +597,15 @@ public final class D128ArithAdd {
     }
 
     private static Decimal128 addNonFinite_rnd_ctxnull(Decimal128 x, Decimal128 y, Context ctxnull) {
-        if (d128_isNAN(x) || d128_isNAN(y)) {
+        if (d128_isNaN(x) || d128_isNaN(y)) {
             return ctxNanOperand2_ctxnull(ctxnull, x, y);
         }
         // at least one is Infinite
-        verify("", () -> d128_isINF(x) || d128_isINF(y));
-        if (d128_isFIN(x)) {
+        verify("", () -> d128_isInfinite(x) || d128_isInfinite(y));
+        if (d128_isFinite(x)) {
             return y;
         }
-        if (d128_isFIN(y)) {
+        if (d128_isFinite(y)) {
             return x;
         }
         if (d128_signFlag(x) == d128_signFlag(y)) {
@@ -615,19 +615,19 @@ public final class D128ArithAdd {
     }
 
     private static Decimal128 addNonFinite_rnd_ctx_internal_ctxnull(Decimal128 x, boolean ySign, Decimal128 y, Context ctxnull) {
-        if (d128_isNAN(x) || d128_isNAN(y)) {
+        if (d128_isNaN(x) || d128_isNaN(y)) {
             return ctxNanOperand2_ctxnull(ctxnull, x, y);
         }
         // at least one is Infinite
-        verify("", () -> d128_isINF(x) || d128_isINF(y));
-        if (d128_isFIN(x)) {
+        verify("", () -> d128_isInfinite(x) || d128_isInfinite(y));
+        if (d128_isFinite(x)) {
             if (ySign == d128_signFlag(y)) {
                 return y;
             } else {
                 return d128_negate(y);
             }
         }
-        if (d128_isFIN(y)) {
+        if (d128_isFinite(y)) {
             return x;
         }
         if (d128_signFlag(x) == ySign) {

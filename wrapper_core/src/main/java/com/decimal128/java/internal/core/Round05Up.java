@@ -5,7 +5,7 @@ package com.decimal128.java.internal.core;
 import com.decimal128.java.Decimal128;
 
 import static com.decimal128.java.Decimal128.d128_hi49;
-import static com.decimal128.java.Decimal128.d128_isFIN;
+import static com.decimal128.java.Decimal128.d128_isFinite;
 import static com.decimal128.java.Decimal128.d128_qExp;
 import static com.decimal128.java.Decimal128.d128_ubdHi64;
 import static com.decimal128.java.Decimal128.d128_ubdLo64;
@@ -49,7 +49,7 @@ public final class Round05Up {
     // inexact is set and the finite result's last digit is 0 or 5; otherwise returns
     // truncated unchanged.
     public static Decimal128 round05Up_fromTowardZero(Decimal128 truncated, boolean inexact) {
-        if (!inexact || !d128_isFIN(truncated)) {
+        if (!inexact || !d128_isFinite(truncated)) {
             return truncated;
         }
         // A last digit of 0 or 5 is a coefficient that is a multiple of 5.

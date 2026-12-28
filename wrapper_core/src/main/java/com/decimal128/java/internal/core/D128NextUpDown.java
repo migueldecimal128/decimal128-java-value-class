@@ -8,12 +8,12 @@ import static com.decimal128.java.internal.core.Context.ctxSignalSNanOperandFoun
 import static com.decimal128.java.internal.core.Context.signalSNanOperandFound_quiet;
 import static com.decimal128.java.Decimal128.d128_digitLen;
 import static com.decimal128.java.Decimal128.d128_infinity;
-import static com.decimal128.java.Decimal128.d128_isFIN;
-import static com.decimal128.java.Decimal128.d128_isFNZ;
-import static com.decimal128.java.Decimal128.d128_isINF;
-import static com.decimal128.java.Decimal128.d128_isNAN;
-import static com.decimal128.java.Decimal128.d128_isQNAN;
-import static com.decimal128.java.Decimal128.d128_isZER;
+import static com.decimal128.java.Decimal128.d128_isFinite;
+import static com.decimal128.java.Decimal128.d128_isFiniteNonzero;
+import static com.decimal128.java.Decimal128.d128_isInfinite;
+import static com.decimal128.java.Decimal128.d128_isNaN;
+import static com.decimal128.java.Decimal128.d128_isQuietNaN;
+import static com.decimal128.java.Decimal128.d128_isZero;
 import static com.decimal128.java.Decimal128.d128_qExp;
 import static com.decimal128.java.Decimal128.d128_signFlag;
 import static com.decimal128.java.Decimal128.d128_u128;
@@ -86,8 +86,8 @@ public final class D128NextUpDown {
 
     static Decimal128 nextUpOrDown_ctxnull(Decimal128 x, boolean isUp, Context ctxnull) {
         boolean signX = d128_signFlag(x);
-        if (d128_isFIN(x)) {
-            if (d128_isZER(x)) {
+        if (d128_isFinite(x)) {
+            if (d128_isZero(x)) {
                 // nextUp(+/-0) -> +minFinite; nextDown(+/-0) -> -minFinite.
                 return minFiniteMagnitude(!isUp);
             }
@@ -98,14 +98,14 @@ public final class D128NextUpDown {
                 return nextFnzAwayFromZero(x);
             }
         }
-        if (d128_isINF(x)) {
+        if (d128_isInfinite(x)) {
             if (signX == isUp) {
                 return maxFiniteMagnitude(signX);
             }
             return x;
         }
-        verify("", () -> d128_isNAN(x));
-        if (d128_isQNAN(x)) {
+        verify("", () -> d128_isNaN(x));
+        if (d128_isQuietNaN(x)) {
             return x;
         }
         if (ctxnull != null) {
@@ -116,7 +116,7 @@ public final class D128NextUpDown {
 
     // Walk one ulp away from zero (increase magnitude).
     static Decimal128 nextFnzAwayFromZero(Decimal128 x) {
-        verify("", () -> d128_isFNZ(x));
+        verify("", () -> d128_isFiniteNonzero(x));
         boolean signX = d128_signFlag(x);
         int qExp = d128_qExp(x);
         U128 coeff = d128_u128(x);
@@ -142,7 +142,7 @@ public final class D128NextUpDown {
 
     // Walk one ulp toward zero (decrease magnitude).
     static Decimal128 nextFnzTowardZero(Decimal128 x) {
-        verify("", () -> d128_isFNZ(x));
+        verify("", () -> d128_isFiniteNonzero(x));
         boolean signX = d128_signFlag(x);
         int qExp = d128_qExp(x);
         U128 coeff = d128_u128(x);

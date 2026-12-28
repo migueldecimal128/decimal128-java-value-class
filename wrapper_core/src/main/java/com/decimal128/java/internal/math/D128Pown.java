@@ -12,11 +12,11 @@ import static com.decimal128.java.internal.core.Context.ctxNanOperand1_ctxnull;
 import static com.decimal128.java.internal.core.Context.ctxSignalDivByZero_ctxnull;
 import static com.decimal128.java.Decimal128.d128_fromInt64;
 import static com.decimal128.java.Decimal128.d128_infinity;
-import static com.decimal128.java.Decimal128.d128_isFIN;
-import static com.decimal128.java.Decimal128.d128_isINF;
-import static com.decimal128.java.Decimal128.d128_isNAN;
-import static com.decimal128.java.Decimal128.d128_isQNAN;
-import static com.decimal128.java.Decimal128.d128_isZER;
+import static com.decimal128.java.Decimal128.d128_isFinite;
+import static com.decimal128.java.Decimal128.d128_isInfinite;
+import static com.decimal128.java.Decimal128.d128_isNaN;
+import static com.decimal128.java.Decimal128.d128_isQuietNaN;
+import static com.decimal128.java.Decimal128.d128_isZero;
 import static com.decimal128.java.Decimal128.d128_qExp;
 import static com.decimal128.java.Decimal128.d128_signFlag;
 import static com.decimal128.java.Decimal128.d128_u128;
@@ -260,14 +260,14 @@ public final class D128Pown {
             Decimal128 t = d128_pown_rnd_ctxnull(x, n, ROUND_TOWARD_ZERO, tz);
             return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
         }
-        if (d128_isNAN(x)) {
+        if (d128_isNaN(x)) {
             // pown(x, 0) is 1 unless x is a signaling NaN (IEEE 754-2019 §9.2).
-            if (n == 0 && d128_isQNAN(x)) {
+            if (n == 0 && d128_isQuietNaN(x)) {
                 return d128_fromInt64(1);
             }
             return ctxNanOperand1_ctxnull(ctxnull, x);
         }
-        if (d128_isFIN(x) && !d128_isZER(x)) {
+        if (d128_isFinite(x) && !d128_isZero(x)) {
             // One correctly rounded operation, whose preferred exponent is pown's
             // n * Q(x): the same result as the evaluation below, without it.
             switch (n) {
@@ -291,7 +291,7 @@ public final class D128Pown {
         UnpackedDecimal dx = unpackedFromD128(x);
         UnroundedResult r = multiPrecisionPown128(dx, n);
         if (r.value.kind == UNPACKED_INFINITY) {
-            if (!d128_isINF(x)) {
+            if (!d128_isInfinite(x)) {
                 return ctxSignalDivByZero_ctxnull(ctxnull, r.value.negative); // 0^(n<0)
             }
             return d128_infinity(r.value.negative); // inf^(n>0)

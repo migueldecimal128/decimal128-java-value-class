@@ -14,11 +14,11 @@ import static com.decimal128.java.internal.core.Comparison754.fromSignum;
 import static com.decimal128.java.internal.core.Context.ctxSignalInvalidOperation_ctxnull;
 import static com.decimal128.java.internal.core.Context.signalInvalidCompare_quiet;
 import static com.decimal128.java.Decimal128.d128_bothFinite;
-import static com.decimal128.java.Decimal128.d128_isFNZ;
-import static com.decimal128.java.Decimal128.d128_isINF;
-import static com.decimal128.java.Decimal128.d128_isNAN;
-import static com.decimal128.java.Decimal128.d128_isSNAN;
-import static com.decimal128.java.Decimal128.d128_isZER;
+import static com.decimal128.java.Decimal128.d128_isFiniteNonzero;
+import static com.decimal128.java.Decimal128.d128_isInfinite;
+import static com.decimal128.java.Decimal128.d128_isNaN;
+import static com.decimal128.java.Decimal128.d128_isSignaling;
+import static com.decimal128.java.Decimal128.d128_isZero;
 import static com.decimal128.java.Decimal128.d128_qExp;
 import static com.decimal128.java.Decimal128.d128_signFlag;
 import static com.decimal128.java.Decimal128.d128_ubdHi64;
@@ -55,7 +55,7 @@ public final class D128ArithCompare {
         if (d128_bothFinite(x, y)) {
             return compareFinFin(x, y);
         }
-        if (d128_isNAN(x) || d128_isNAN(y)) {
+        if (d128_isNaN(x) || d128_isNaN(y)) {
             return CMP754_UNORDERED;
         }
         return compareNonFinite(x, y);
@@ -67,7 +67,7 @@ public final class D128ArithCompare {
         if (d128_bothFinite(x, y)) {
             return compareFinFin(x, y);
         }
-        if (d128_isNAN(x) || d128_isNAN(y)) {
+        if (d128_isNaN(x) || d128_isNaN(y)) {
             signalInvalidCompare_quiet();
             return CMP754_UNORDERED;
         }
@@ -190,7 +190,7 @@ public final class D128ArithCompare {
     // Magnitude compare of two finite-nonzero values: -1 / 0 / +1. Shared with the
     // add and subtract cores.
     public static int cmpMagFnzFnz(Decimal128 x, Decimal128 y) {
-        verify("", () -> d128_isFNZ(x) && d128_isFNZ(y));
+        verify("", () -> d128_isFiniteNonzero(x) && d128_isFiniteNonzero(y));
         int qDelta = d128_qExp(x) - d128_qExp(y);
         if (qDelta >= 34) { return 1; }
         if (qDelta <= -34) { return -1; }
@@ -357,13 +357,13 @@ public final class D128ArithCompare {
 
     private static int compareFinFin(Decimal128 x, Decimal128 y) {
         verify("", () -> d128_bothFinite(x, y));
-        if (d128_isZER(x)) {
-            if (d128_isZER(y)) {
+        if (d128_isZero(x)) {
+            if (d128_isZero(y)) {
                 return CMP754_EQ;
             }
             return (d128_signFlag(y)) ? CMP754_GT : CMP754_LT;
         }
-        if (d128_isZER(y)) {
+        if (d128_isZero(y)) {
             return (d128_signFlag(x)) ? CMP754_LT : CMP754_GT;
         }
         // both FNZ
@@ -380,15 +380,15 @@ public final class D128ArithCompare {
     }
 
     private static int compareNonFinite(Decimal128 x, Decimal128 y) {
-        verify("", () -> !d128_isNAN(x) && !d128_isNAN(y));
-        verify("", () -> d128_isINF(x) || d128_isINF(y));
-        if (d128_isINF(x) && d128_isINF(y)) {
+        verify("", () -> !d128_isNaN(x) && !d128_isNaN(y));
+        verify("", () -> d128_isInfinite(x) || d128_isInfinite(y));
+        if (d128_isInfinite(x) && d128_isInfinite(y)) {
             if (d128_signFlag(x) == d128_signFlag(y)) {
                 return CMP754_EQ;
             }
             return (d128_signFlag(x)) ? CMP754_LT : CMP754_GT;
         }
-        if (d128_isINF(x)) {
+        if (d128_isInfinite(x)) {
             return (d128_signFlag(x)) ? CMP754_LT : CMP754_GT;
         }
         return (d128_signFlag(y)) ? CMP754_GT : CMP754_LT;
@@ -400,8 +400,8 @@ public final class D128ArithCompare {
         if (d128_bothFinite(x, y)) {
             return compareFinFin(x, y);
         }
-        if (d128_isNAN(x) || d128_isNAN(y)) {
-            if (d128_isSNAN(x) || d128_isSNAN(y)) {
+        if (d128_isNaN(x) || d128_isNaN(y)) {
+            if (d128_isSignaling(x) || d128_isSignaling(y)) {
                 ctxSignalInvalidOperation_ctxnull(ctx, SNAN_OPERAND);
             }
             return CMP754_UNORDERED;
@@ -413,8 +413,8 @@ public final class D128ArithCompare {
         if (d128_bothFinite(x, y)) {
             return compareFinFin(x, y);
         }
-        if (d128_isNAN(x) || d128_isNAN(y)) {
-            int cause = (d128_isSNAN(x) || d128_isSNAN(y)) ? SNAN_OPERAND : NAN_OPERAND;
+        if (d128_isNaN(x) || d128_isNaN(y)) {
+            int cause = (d128_isSignaling(x) || d128_isSignaling(y)) ? SNAN_OPERAND : NAN_OPERAND;
             ctxSignalInvalidOperation_ctxnull(ctx, cause);
             return CMP754_UNORDERED;
         }

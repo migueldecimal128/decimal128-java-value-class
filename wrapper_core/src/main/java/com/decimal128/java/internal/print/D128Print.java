@@ -4,9 +4,9 @@ package com.decimal128.java.internal.print;
 
 import com.decimal128.java.Decimal128;
 
-import static com.decimal128.java.Decimal128.d128_isFIN;
-import static com.decimal128.java.Decimal128.d128_isINF;
-import static com.decimal128.java.Decimal128.d128_isNotSNAN;
+import static com.decimal128.java.Decimal128.d128_isFinite;
+import static com.decimal128.java.Decimal128.d128_isInfinite;
+import static com.decimal128.java.Decimal128.d128_isNotSignaling;
 import static com.decimal128.java.Decimal128.d128_nanPayload;
 import static com.decimal128.java.Decimal128.d128_qExp;
 import static com.decimal128.java.Decimal128.d128_signBit;
@@ -60,7 +60,7 @@ public final class D128Print {
         AsciiBuffer ascii = new AsciiBuffer();
         // a minus sign is always written; routines overwrite it for non-negatives
         ascii.set(0, ascii_minus);
-        if (d128_isFIN(x)) {
+        if (d128_isFinite(x)) {
             return toFiniteString(d128_signFlag(x), d128_qExp(x), d128_u128(x), formatStyle, ascii);
         }
         if (formatStyle == FORMAT_INTEL_LIBBID) {
@@ -81,10 +81,10 @@ public final class D128Print {
 
     private static String toNonFiniteString(Decimal128 x, AsciiBuffer ascii) {
         int signBit = d128_signBit(x);
-        if (d128_isINF(x)) {
+        if (d128_isInfinite(x)) {
             return SPECIAL_VALUE_STRINGS[signBit];
         }
-        int snanBit = (d128_isNotSNAN(x)) ? 0 : 1;
+        int snanBit = (d128_isNotSignaling(x)) ? 0 : 1;
         int nanIndex = 2 + (snanBit << 1);
         String nanStr = SPECIAL_VALUE_STRINGS[nanIndex + signBit];
         U128 nanPayload = d128_nanPayload(x);
@@ -341,7 +341,7 @@ public final class D128Print {
     // payload is not shown, as bid128_to_string does not show it.
     private static String toIntelLibbidNonFinite(Decimal128 x) {
         int signBit = d128_signBit(x);
-        int index = (d128_isINF(x)) ? 0 : ((d128_isNotSNAN(x)) ? 2 : 4);
+        int index = (d128_isInfinite(x)) ? 0 : ((d128_isNotSignaling(x)) ? 2 : 4);
         return INTEL_LIBBID_SPECIAL_STRINGS[index + signBit];
     }
 }

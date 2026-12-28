@@ -7,9 +7,9 @@ import com.decimal128.java.Decimal128;
 import static com.decimal128.java.Decimal128.D128_NEG_INFINITY;
 import static com.decimal128.java.Decimal128.D128_POS_INFINITY;
 import static com.decimal128.java.Decimal128.D128_QNAN0;
-import static com.decimal128.java.Decimal128.d128_isNAN;
-import static com.decimal128.java.Decimal128.d128_isQNAN;
-import static com.decimal128.java.Decimal128.d128_isSNAN;
+import static com.decimal128.java.Decimal128.d128_isNaN;
+import static com.decimal128.java.Decimal128.d128_isQuietNaN;
+import static com.decimal128.java.Decimal128.d128_isSignaling;
 import static com.decimal128.java.Decimal128.d128_quieted;
 import static com.decimal128.java.internal.core.Exception754.EXC754_DIVISION_BY_ZERO;
 import static com.decimal128.java.internal.core.Exception754.EXC754_INEXACT;
@@ -169,8 +169,8 @@ public final class Context {
     // The operand must be a NaN; callers pass one only when an operand was
     // signaling.
     public static Decimal128 ctxSignalSNanOperandFound_ctxnull(Context ctxnull, Decimal128 nan) {
-        verify("", () -> d128_isNAN(nan));
-        Decimal128 quietedNaN = (d128_isSNAN(nan)) ? d128_quieted(nan) : nan;
+        verify("", () -> d128_isNaN(nan));
+        Decimal128 quietedNaN = (d128_isSignaling(nan)) ? d128_quieted(nan) : nan;
         if (ctxnull != null) {
             ctxnull.flags.set(EXC754_INVALID_OPERATION);
         }
@@ -181,11 +181,11 @@ public final class Context {
     // y is a NaN or only y is signaling. If either operand is signaling, the
     // result is quieted and invalidOperation is signaled.
     public static Decimal128 ctxNanOperand2_ctxnull(Context ctxnull, Decimal128 x, Decimal128 y) {
-        verify("", () -> d128_isNAN(x) || d128_isNAN(y));
-        boolean takeY = !d128_isNAN(x) || (d128_isSNAN(y) && !d128_isSNAN(x));
+        verify("", () -> d128_isNaN(x) || d128_isNaN(y));
+        boolean takeY = !d128_isNaN(x) || (d128_isSignaling(y) && !d128_isSignaling(x));
         Decimal128 theNaN = (takeY) ? y : x;
-        verify("", () -> d128_isNAN(theNaN));
-        boolean isSignaling = d128_isSNAN(x) || d128_isSNAN(y);
+        verify("", () -> d128_isNaN(theNaN));
+        boolean isSignaling = d128_isSignaling(x) || d128_isSignaling(y);
         if (!isSignaling) {
             return theNaN;
         }
@@ -195,8 +195,8 @@ public final class Context {
     // Propagates a single NaN operand: a quiet NaN unchanged; a signaling NaN
     // quieted, with invalidOperation signaled.
     public static Decimal128 ctxNanOperand1_ctxnull(Context ctxnull, Decimal128 x) {
-        verify("", () -> d128_isNAN(x));
-        if (d128_isQNAN(x)) {
+        verify("", () -> d128_isNaN(x));
+        if (d128_isQuietNaN(x)) {
             return x;
         }
         return ctxSignalSNanOperandFound_ctxnull(ctxnull, x);
@@ -220,7 +220,7 @@ public final class Context {
     }
 
     public static Decimal128 signalSNanOperandFound_quiet(Decimal128 theNaN) {
-        verify("", () -> d128_isNAN(theNaN));
+        verify("", () -> d128_isNaN(theNaN));
         return d128_quieted(theNaN);
     }
 }

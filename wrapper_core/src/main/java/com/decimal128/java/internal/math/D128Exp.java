@@ -5,10 +5,10 @@ package com.decimal128.java.internal.math;
 import static com.decimal128.java.Decimal128.D128_POS_INFINITY;
 import static com.decimal128.java.Decimal128.D128_ZERO;
 import static com.decimal128.java.Decimal128.d128_fromInt64;
-import static com.decimal128.java.Decimal128.d128_isFIN;
-import static com.decimal128.java.Decimal128.d128_isINF;
-import static com.decimal128.java.Decimal128.d128_isNAN;
-import static com.decimal128.java.Decimal128.d128_isZER;
+import static com.decimal128.java.Decimal128.d128_isFinite;
+import static com.decimal128.java.Decimal128.d128_isInfinite;
+import static com.decimal128.java.Decimal128.d128_isNaN;
+import static com.decimal128.java.Decimal128.d128_isZero;
 import static com.decimal128.java.Decimal128.d128_signFlag;
 import static com.decimal128.java.internal.core.Context.ctxNanOperand1_ctxnull;
 import static com.decimal128.java.internal.core.Round.ROUND_TIES_TO_EVEN;
@@ -118,8 +118,8 @@ public final class D128Exp {
     }
 
     private static Decimal128 expDispatch(Decimal128 x, int base, int rounding, Context ctxnull) {
-        if (d128_isFIN(x)) {
-            if (d128_isZER(x)) {
+        if (d128_isFinite(x)) {
+            if (d128_isZero(x)) {
                 return d128_fromInt64(1); // exp(+/-0) = 1 exactly
             }
             // |x| >= 10^6: the result overflows (x > 0) or underflows to 0 (x < 0).
@@ -160,10 +160,10 @@ public final class D128Exp {
             }
             return roundUnroundedResult_ctxnull(r, rounding, ctxnull);
         }
-        if (d128_isNAN(x)) {
+        if (d128_isNaN(x)) {
             return ctxNanOperand1_ctxnull(ctxnull, x);
         }
-        verify("", () -> d128_isINF(x));
+        verify("", () -> d128_isInfinite(x));
         if (d128_signFlag(x)) {
             return D128_ZERO; // exp(-inf) = +0
         }

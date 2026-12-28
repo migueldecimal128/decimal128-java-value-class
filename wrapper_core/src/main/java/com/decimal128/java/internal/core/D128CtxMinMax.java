@@ -4,7 +4,7 @@ package com.decimal128.java.internal.core;
 
 import com.decimal128.java.Decimal128;
 
-import static com.decimal128.java.Decimal128.d128_isSNAN;
+import static com.decimal128.java.Decimal128.d128_isSignaling;
 import static com.decimal128.java.internal.core.D128MinMax.d128_maximum;
 import static com.decimal128.java.internal.core.D128MinMax.d128_maximumMagnitude;
 import static com.decimal128.java.internal.core.D128MinMax.d128_maximumMagnitudeNumber;
@@ -26,56 +26,56 @@ public final class D128CtxMinMax {
     }
 
     public static Decimal128 d128_minimum_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        if (d128_isSNAN(x) || d128_isSNAN(y)) {
+        if (d128_isSignaling(x) || d128_isSignaling(y)) {
             ctx.flags.set(EXC754_INVALID_OPERATION);
         }
         return d128_minimum(x, y);
     }
 
     public static Decimal128 d128_maximum_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        if (d128_isSNAN(x) || d128_isSNAN(y)) {
+        if (d128_isSignaling(x) || d128_isSignaling(y)) {
             ctx.flags.set(EXC754_INVALID_OPERATION);
         }
         return d128_maximum(x, y);
     }
 
     public static Decimal128 d128_minimumNumber_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        if (d128_isSNAN(x) || d128_isSNAN(y)) {
+        if (d128_isSignaling(x) || d128_isSignaling(y)) {
             ctx.flags.set(EXC754_INVALID_OPERATION);
         }
         return d128_minimumNumber(x, y);
     }
 
     public static Decimal128 d128_maximumNumber_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        if (d128_isSNAN(x) || d128_isSNAN(y)) {
+        if (d128_isSignaling(x) || d128_isSignaling(y)) {
             ctx.flags.set(EXC754_INVALID_OPERATION);
         }
         return d128_maximumNumber(x, y);
     }
 
     public static Decimal128 d128_minimumMagnitude_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        if (d128_isSNAN(x) || d128_isSNAN(y)) {
+        if (d128_isSignaling(x) || d128_isSignaling(y)) {
             ctx.flags.set(EXC754_INVALID_OPERATION);
         }
         return d128_minimumMagnitude(x, y);
     }
 
     public static Decimal128 d128_maximumMagnitude_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        if (d128_isSNAN(x) || d128_isSNAN(y)) {
+        if (d128_isSignaling(x) || d128_isSignaling(y)) {
             ctx.flags.set(EXC754_INVALID_OPERATION);
         }
         return d128_maximumMagnitude(x, y);
     }
 
     public static Decimal128 d128_minimumMagnitudeNumber_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        if (d128_isSNAN(x) || d128_isSNAN(y)) {
+        if (d128_isSignaling(x) || d128_isSignaling(y)) {
             ctx.flags.set(EXC754_INVALID_OPERATION);
         }
         return d128_minimumMagnitudeNumber(x, y);
     }
 
     public static Decimal128 d128_maximumMagnitudeNumber_ctx(Decimal128 x, Decimal128 y, Context ctx) {
-        if (d128_isSNAN(x) || d128_isSNAN(y)) {
+        if (d128_isSignaling(x) || d128_isSignaling(y)) {
             ctx.flags.set(EXC754_INVALID_OPERATION);
         }
         return d128_maximumMagnitudeNumber(x, y);

@@ -11,11 +11,11 @@ import static com.decimal128.java.internal.core.Context.ctxSignalDivByZero_ctxnu
 import static com.decimal128.java.internal.core.Context.ctxSignalInvalidOperation_ctxnull;
 import static com.decimal128.java.Decimal128.D128_POS_INFINITY;
 import static com.decimal128.java.Decimal128.d128_infinity;
-import static com.decimal128.java.Decimal128.d128_isFIN;
-import static com.decimal128.java.Decimal128.d128_isFNZ;
-import static com.decimal128.java.Decimal128.d128_isINF;
-import static com.decimal128.java.Decimal128.d128_isNAN;
-import static com.decimal128.java.Decimal128.d128_isZER;
+import static com.decimal128.java.Decimal128.d128_isFinite;
+import static com.decimal128.java.Decimal128.d128_isFiniteNonzero;
+import static com.decimal128.java.Decimal128.d128_isInfinite;
+import static com.decimal128.java.Decimal128.d128_isNaN;
+import static com.decimal128.java.Decimal128.d128_isZero;
 import static com.decimal128.java.Decimal128.d128_qExp;
 import static com.decimal128.java.Decimal128.d128_sciExp;
 import static com.decimal128.java.Decimal128.d128_signFlag;
@@ -75,13 +75,13 @@ public final class D128LogBScaleB {
     // | qNaN            | NaN (propagates, no flag)                 |
     // | sNaN            | NaN, signals `invalidOperation`           |
     public static Decimal128 d128_logB_ctxnull(Decimal128 x, Context ctxnull) {
-        if (d128_isZER(x)) {
+        if (d128_isZero(x)) {
             return ctxSignalDivByZero_ctxnull(ctxnull, true);
         }
-        if (d128_isFNZ(x)) {
+        if (d128_isFiniteNonzero(x)) {
             return d128_fromInt64(d128_sciExp(x));
         }
-        if (d128_isINF(x)) {
+        if (d128_isInfinite(x)) {
             return D128_POS_INFINITY;
         }
         // NaN: qNaN propagates, sNaN signals invalid_operation
@@ -114,7 +114,7 @@ public final class D128LogBScaleB {
     //
     // Infinities pass through unchanged; sNaNs signal `invalid_operation`.
     public static Decimal128 d128_scaleB_ctxnull(Decimal128 x, int pow10Delta, Context ctxnull) {
-        if (d128_isFIN(x)) {
+        if (d128_isFinite(x)) {
             int pow10DeltaCapped = Math.max(Math.min(pow10Delta, 100_000), -100_000);
             int qNew = d128_qExp(x) + pow10DeltaCapped;
             int rounding = ctxnull != (null) ? ctxnull.round : ROUND_TIES_TO_EVEN;
@@ -128,7 +128,7 @@ public final class D128LogBScaleB {
             }
             return finalize_128_ctxnull(d128_signFlag(x), qNew, coeff, RESIDUE_EXACT, rounding, ctxnull);
         }
-        if (d128_isINF(x)) {
+        if (d128_isInfinite(x)) {
             return x;
         }
         return ctxNanOperand1_ctxnull(ctxnull, x);
@@ -142,19 +142,19 @@ public final class D128LogBScaleB {
     // equal. For non-finite values: two infinities share a quantum; a NaN
     // shares a quantum only with another NaN.
     public static boolean d128_isSameQuantum(Decimal128 x, Decimal128 other) {
-        if (d128_isFIN(x)) {
-            return d128_isFIN(other) && d128_qExp(x) == d128_qExp(other);
+        if (d128_isFinite(x)) {
+            return d128_isFinite(other) && d128_qExp(x) == d128_qExp(other);
         }
-        if (d128_isINF(x)) {
-            return d128_isINF(other);
+        if (d128_isInfinite(x)) {
+            return d128_isInfinite(other);
         }
-        return d128_isNAN(other);
+        return d128_isNaN(other);
     }
 
     // The quantum (encoded exponent) of a finite x. A non-finite x signals
     // invalidOperation and returns the minimum integer as a sentinel.
     public static int d128_quantumInt_ctxnull(Decimal128 x, Context ctxnull) {
-        if (d128_isFIN(x)) {
+        if (d128_isFinite(x)) {
             return d128_qExp(x);
         }
         ctxSignalInvalidOperation_ctxnull(ctxnull, QUANTUM_OF_NON_FINITE, x);
@@ -283,11 +283,11 @@ public final class D128LogBScaleB {
             Decimal128 t = d128_quantize_general_rnd_ctxnull(x, y, ROUND_TOWARD_ZERO, tz);
             return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
         }
-        if (d128_isNAN(x) || d128_isNAN(y)) {
+        if (d128_isNaN(x) || d128_isNaN(y)) {
             return ctxNanOperand2_ctxnull(ctxnull, x, y);
         }
-        boolean xInf = d128_isINF(x);
-        boolean yInf = d128_isINF(y);
+        boolean xInf = d128_isInfinite(x);
+        boolean yInf = d128_isInfinite(y);
         if (xInf || yInf) {
             if (xInf && yInf) {
                 return d128_infinity(d128_signFlag(x));

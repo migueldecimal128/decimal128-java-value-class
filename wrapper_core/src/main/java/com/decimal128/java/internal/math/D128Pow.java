@@ -13,12 +13,12 @@ import static com.decimal128.java.Decimal128.D128_ZERO;
 import static com.decimal128.java.Decimal128.d128_digitLen;
 import static com.decimal128.java.Decimal128.d128_fromInt64;
 import static com.decimal128.java.Decimal128.d128_infinity;
-import static com.decimal128.java.Decimal128.d128_isFIN;
-import static com.decimal128.java.Decimal128.d128_isFNZ;
-import static com.decimal128.java.Decimal128.d128_isINF;
-import static com.decimal128.java.Decimal128.d128_isNAN;
-import static com.decimal128.java.Decimal128.d128_isQNAN;
-import static com.decimal128.java.Decimal128.d128_isZER;
+import static com.decimal128.java.Decimal128.d128_isFinite;
+import static com.decimal128.java.Decimal128.d128_isFiniteNonzero;
+import static com.decimal128.java.Decimal128.d128_isInfinite;
+import static com.decimal128.java.Decimal128.d128_isNaN;
+import static com.decimal128.java.Decimal128.d128_isQuietNaN;
+import static com.decimal128.java.Decimal128.d128_isZero;
 import static com.decimal128.java.Decimal128.d128_qExp;
 import static com.decimal128.java.Decimal128.d128_sciExp;
 import static com.decimal128.java.Decimal128.d128_signFlag;
@@ -92,9 +92,9 @@ public final class D128Pow {
         }
 
         // NaN operands (y is not an exact integer here).
-        if (d128_isNAN(x) || d128_isNAN(y)) {
+        if (d128_isNaN(x) || d128_isNaN(y)) {
             // pow(1, qNaN) = 1 with no exception (IEEE 754-2019 §9.2).
-            if (d128_isFNZ(x) && !d128_signFlag(x) && d128_isQNAN(y)
+            if (d128_isFiniteNonzero(x) && !d128_signFlag(x) && d128_isQuietNaN(y)
                 && cmpMagFnzFnz(x, D128_POW_ONE) == 0) {
                 return d128_fromInt64(1);
             }
@@ -102,20 +102,20 @@ public final class D128Pow {
         }
 
         // x, y finite or infinite; y is non-integer (so y may be inf).
-        if (d128_isZER(x)) {
-            if (d128_isINF(y)) {
+        if (d128_isZero(x)) {
+            if (d128_isInfinite(y)) {
                 // pow(+-0, +-inf): y > 0 -> +0, y < 0 -> +inf (no divideByZero).
                 return (d128_signFlag(y)) ? D128_POS_INFINITY : D128_ZERO;
             }
             return powZerFnz(y, ctxnull);
         }
-        if (d128_isINF(x)) {
-            if (d128_isINF(y)) {
+        if (d128_isInfinite(x)) {
+            if (d128_isInfinite(y)) {
                 return powFnzInf(x, y);
             }
             return powInfFnz(y);
         }
-        if (d128_isINF(y)) {
+        if (d128_isInfinite(y)) {
             return powFnzInf(x, y);
         }
         return powFnzFnz(x, y, rounding, ctxnull);
@@ -126,18 +126,18 @@ public final class D128Pow {
     /// A finite non-zero |x| != 1 is computed in multiple precision, as Go's math/decimal
     /// does: by pown for |y| < 2^62, else as e^(y ln |x|).
     private static Decimal128 powHugeIntegerY(Decimal128 x, Decimal128 y, int rounding, Context ctxnull) {
-        if (d128_isNAN(x)) {
+        if (d128_isNaN(x)) {
             return ctxNanOperand2_ctxnull(ctxnull, x, y);
         }
         boolean neg = d128_signFlag(x) && d128_isOddIntegral(y);
         boolean yNeg = d128_signFlag(y);
-        if (d128_isZER(x)) {
+        if (d128_isZero(x)) {
             if (yNeg) {
                 return ctxSignalDivByZero_ctxnull(ctxnull, neg);    // ±∞, divideByZero
             }
             return d128_zero(neg, d128_qExp(x) * 9999);              // pownZER's cohort (clamped)
         }
-        if (d128_isINF(x)) {
+        if (d128_isInfinite(x)) {
             return (yNeg) ? d128_zero(neg, 0) : d128_infinity(neg);
         }
         // |x| == 1: pown's cohort, clamp(y·Q(x), −33, 0); |y| >= 2^31 and Q(x) <= 0.
@@ -170,10 +170,10 @@ public final class D128Pow {
 
     // pow(x, +/-inf), x finite non-zero or +/-inf.
     private static Decimal128 powFnzInf(Decimal128 x, Decimal128 y) {
-        if (d128_isFNZ(x) && cmpMagFnzFnz(x, D128_POW_ONE) == 0) {
+        if (d128_isFiniteNonzero(x) && cmpMagFnzFnz(x, D128_POW_ONE) == 0) {
             return d128_fromInt64(1);
         }
-        boolean xLessThanOne = d128_isFNZ(x) && d128_sciExp(x) < 0;
+        boolean xLessThanOne = d128_isFiniteNonzero(x) && d128_sciExp(x) < 0;
         boolean yNeg = d128_signFlag(y);
         return (xLessThanOne != yNeg) ? D128_ZERO : D128_POS_INFINITY;
     }
@@ -201,10 +201,10 @@ public final class D128Pow {
 
     // True iff x is an exact integer (a finite value with no fractional part).
     static boolean d128_isExactIntegral(Decimal128 x) {
-        if (!d128_isFIN(x)) {
+        if (!d128_isFinite(x)) {
             return false;
         }
-        if (d128_isZER(x)) {
+        if (d128_isZero(x)) {
             return true;
         }
         int q = d128_qExp(x);

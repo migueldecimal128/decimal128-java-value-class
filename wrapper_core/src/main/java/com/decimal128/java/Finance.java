@@ -15,7 +15,7 @@ import static com.decimal128.java.internal.finance.BasicFinance.d128_npv_tte;
 import static com.decimal128.java.internal.finance.BasicFinance.d128_presentValueAnnuity_tte;
 import static com.decimal128.java.internal.finance.BasicFinance.d128_presentValue_tte;
 import static com.decimal128.java.internal.finance.BasicFinance.d128_simpleInterest_tte;
-import static com.decimal128.java.Decimal128.d128_isNAN;
+import static com.decimal128.java.Decimal128.d128_isNaN;
 
 import java.util.List;
 import java.util.Optional;
@@ -143,7 +143,7 @@ public final class Finance {
      */
     public static Optional<Decimal128> irr(List<Decimal128> cashFlows, Decimal128 guess, Decimal128 tolerance, int maxIter) {
         Decimal128 result = d128_irr_tte(cores(cashFlows), guess, tolerance, maxIter);
-        return (d128_isNAN(result)) ? Optional.empty() : Optional.of(result);
+        return (d128_isNaN(result)) ? Optional.empty() : Optional.of(result);
     }
 
     /**

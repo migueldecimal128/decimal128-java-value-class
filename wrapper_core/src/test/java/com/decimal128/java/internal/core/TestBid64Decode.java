@@ -6,11 +6,11 @@ import com.decimal128.java.Decimal128;
 
 import static com.decimal128.java.Decimal128.d128_bitwiseEQ;
 import static com.decimal128.java.Decimal128.d128_infinity;
-import static com.decimal128.java.Decimal128.d128_isFNZ;
-import static com.decimal128.java.Decimal128.d128_isINF;
-import static com.decimal128.java.Decimal128.d128_isNAN;
-import static com.decimal128.java.Decimal128.d128_isSNAN;
-import static com.decimal128.java.Decimal128.d128_isZER;
+import static com.decimal128.java.Decimal128.d128_isFiniteNonzero;
+import static com.decimal128.java.Decimal128.d128_isInfinite;
+import static com.decimal128.java.Decimal128.d128_isNaN;
+import static com.decimal128.java.Decimal128.d128_isSignaling;
+import static com.decimal128.java.Decimal128.d128_isZero;
 import static com.decimal128.java.Decimal128.d128_nan_64x64;
 import static com.decimal128.java.Decimal128.d128_nanPayload;
 import static com.decimal128.java.Decimal128.d128_qExp;
@@ -87,15 +87,15 @@ class TestBid64Decode {
         for (TC tc : TEST_CASES) {
             Decimal128 decoded = d128_from_bid64(tc.bid64());
             assertTrue(d128_bitwiseEQ(decoded, tc.expected()), "bid64 decode mismatch for " + tc.name());
-            assertEquals(d128_isNAN(tc.expected()), d128_isNAN(decoded), "isNAN " + tc.name());
-            assertEquals(d128_isSNAN(tc.expected()), d128_isSNAN(decoded), "isSNAN " + tc.name());
-            assertEquals(d128_isINF(tc.expected()), d128_isINF(decoded), "isINF " + tc.name());
-            assertEquals(d128_isZER(tc.expected()), d128_isZER(decoded), "isZER " + tc.name());
+            assertEquals(d128_isNaN(tc.expected()), d128_isNaN(decoded), "isNaN " + tc.name());
+            assertEquals(d128_isSignaling(tc.expected()), d128_isSignaling(decoded), "isSignaling " + tc.name());
+            assertEquals(d128_isInfinite(tc.expected()), d128_isInfinite(decoded), "isInfinite " + tc.name());
+            assertEquals(d128_isZero(tc.expected()), d128_isZero(decoded), "isZero " + tc.name());
             assertEquals(d128_signFlag(tc.expected()), d128_signFlag(decoded), "signFlag " + tc.name());
-            if (d128_isFNZ(tc.expected())) {
+            if (d128_isFiniteNonzero(tc.expected())) {
                 assertEquals(d128_qExp(tc.expected()), d128_qExp(decoded), "qExp " + tc.name());
             }
-            if (d128_isNAN(tc.expected())) {
+            if (d128_isNaN(tc.expected())) {
                 assertEquals(d128_nanPayload(tc.expected()), d128_nanPayload(decoded), "payload " + tc.name());
             }
         }

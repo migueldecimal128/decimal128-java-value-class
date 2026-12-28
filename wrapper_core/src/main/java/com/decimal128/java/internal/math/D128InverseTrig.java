@@ -3,9 +3,9 @@
 package com.decimal128.java.internal.math;
 
 import static com.decimal128.java.Decimal128.D128_QNAN0;
-import static com.decimal128.java.Decimal128.d128_isINF;
-import static com.decimal128.java.Decimal128.d128_isNAN;
-import static com.decimal128.java.Decimal128.d128_isZER;
+import static com.decimal128.java.Decimal128.d128_isInfinite;
+import static com.decimal128.java.Decimal128.d128_isNaN;
+import static com.decimal128.java.Decimal128.d128_isZero;
 import static com.decimal128.java.Decimal128.d128_qExp;
 import static com.decimal128.java.Decimal128.d128_signFlag;
 import static com.decimal128.java.Decimal128.d128_u128;
@@ -214,14 +214,14 @@ public final class D128InverseTrig {
             Decimal128 t = arcTangent(pi, x, ROUND_TOWARD_ZERO, tz);
             return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
         }
-        if (d128_isNAN(x)) {
+        if (d128_isNaN(x)) {
             return ctxNanOperand1_ctxnull(ctxnull, x);
         }
         boolean neg = d128_signFlag(x);
-        if (d128_isINF(x)) { // 9.2.1
+        if (d128_isInfinite(x)) { // 9.2.1
             return pi ? exact(neg, 5, -1, ctxnull) : halfPi(neg, rounding, ctxnull);
         }
-        if (d128_isZER(x)) {
+        if (d128_isZero(x)) {
             return d128_zero(neg, 0);
         }
         U128 cx = d128_u128(x);
@@ -243,14 +243,14 @@ public final class D128InverseTrig {
             Decimal128 t = arcSineCosine(acos, pi, x, ROUND_TOWARD_ZERO, tz);
             return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
         }
-        if (d128_isNAN(x)) {
+        if (d128_isNaN(x)) {
             return ctxNanOperand1_ctxnull(ctxnull, x);
         }
-        if (d128_isINF(x)) {
+        if (d128_isInfinite(x)) {
             return ctxSignalInvalidOperation_ctxnull(ctxnull, OUTSIDE_DOMAIN, D128_QNAN0);
         }
         boolean neg = d128_signFlag(x);
-        if (d128_isZER(x)) {
+        if (d128_isZero(x)) {
             if (!acos) {
                 return d128_zero(neg, 0);
             }
@@ -320,12 +320,12 @@ public final class D128InverseTrig {
             Decimal128 t = arcTangent2(pi, y, x, ROUND_TOWARD_ZERO, tz);
             return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
         }
-        if (d128_isNAN(y) || d128_isNAN(x)) {
+        if (d128_isNaN(y) || d128_isNaN(x)) {
             return ctxNanOperand2_ctxnull(ctxnull, y, x);
         }
         boolean neg = d128_signFlag(y), left = d128_signFlag(x);
-        boolean yinf = d128_isINF(y), xinf = d128_isINF(x), yzero = !yinf && d128_isZER(y),
-                xzero = !xinf && d128_isZER(x);
+        boolean yinf = d128_isInfinite(y), xinf = d128_isInfinite(x), yzero = !yinf && d128_isZero(y),
+                xzero = !xinf && d128_isZero(x);
         // 9.2.1's special cases: constants, inexact unless 0 in radians, exact in half-revolutions
         if (yzero) {
             if (!left) {

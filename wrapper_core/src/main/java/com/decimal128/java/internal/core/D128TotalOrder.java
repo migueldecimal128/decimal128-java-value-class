@@ -4,11 +4,11 @@ package com.decimal128.java.internal.core;
 
 import com.decimal128.java.Decimal128;
 
-import static com.decimal128.java.Decimal128.d128_isFNZ;
-import static com.decimal128.java.Decimal128.d128_isINF;
-import static com.decimal128.java.Decimal128.d128_isNAN;
-import static com.decimal128.java.Decimal128.d128_isSNAN;
-import static com.decimal128.java.Decimal128.d128_isZER;
+import static com.decimal128.java.Decimal128.d128_isFiniteNonzero;
+import static com.decimal128.java.Decimal128.d128_isInfinite;
+import static com.decimal128.java.Decimal128.d128_isNaN;
+import static com.decimal128.java.Decimal128.d128_isSignaling;
+import static com.decimal128.java.Decimal128.d128_isZero;
 import static com.decimal128.java.Decimal128.d128_nanPayload;
 import static com.decimal128.java.Decimal128.d128_qExp;
 import static com.decimal128.java.Decimal128.d128_signMask;
@@ -52,8 +52,8 @@ public final class D128TotalOrder {
     }
 
     public static int d128_compareTotalMag(Decimal128 x, Decimal128 y) {
-        boolean xNaN = d128_isNAN(x);
-        boolean yNaN = d128_isNAN(y);
+        boolean xNaN = d128_isNaN(x);
+        boolean yNaN = d128_isNaN(y);
         if (!xNaN && !yNaN) {
             return compareTotalMagNonNaN(x, y);
         }
@@ -61,23 +61,23 @@ public final class D128TotalOrder {
     }
 
     private static int compareTotalMagNonNaN(Decimal128 x, Decimal128 y) {
-        if (d128_isFNZ(x) && d128_isFNZ(y)) {
+        if (d128_isFiniteNonzero(x) && d128_isFiniteNonzero(y)) {
             return compareTotalMagFnzFnz(x, y);
         }
-        if (d128_isINF(x)) {
-            return (d128_isINF(y)) ? 0 : 1;
+        if (d128_isInfinite(x)) {
+            return (d128_isInfinite(y)) ? 0 : 1;
         }
-        if (d128_isINF(y)) {
+        if (d128_isInfinite(y)) {
             return -1;
         }
         // No INF, no NaN. FNZ has greater magnitude than ZER.
-        if (d128_isFNZ(x)) {
+        if (d128_isFiniteNonzero(x)) {
             return 1;
         }
-        if (d128_isFNZ(y)) {
+        if (d128_isFiniteNonzero(y)) {
             return -1;
         }
-        verify("", () -> d128_isZER(x) && d128_isZER(y));
+        verify("", () -> d128_isZero(x) && d128_isZero(y));
         return cmpInt(d128_qExp(x), d128_qExp(y));
     }
 
@@ -99,8 +99,8 @@ public final class D128TotalOrder {
             return 1;
         }
         // Both NaN. sNaN sorts after qNaN in the positive half.
-        boolean xSNAN = d128_isSNAN(x);
-        boolean ySNAN = d128_isSNAN(y);
+        boolean xSNAN = d128_isSignaling(x);
+        boolean ySNAN = d128_isSignaling(y);
         if (xSNAN != ySNAN) {
             return (xSNAN) ? -1 : 1;
         }

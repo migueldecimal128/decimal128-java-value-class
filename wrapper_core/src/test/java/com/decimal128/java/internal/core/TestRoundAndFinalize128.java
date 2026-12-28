@@ -4,7 +4,7 @@ package com.decimal128.java.internal.core;
 
 import com.decimal128.java.Decimal128;
 
-import static com.decimal128.java.Decimal128.d128_isINF;
+import static com.decimal128.java.Decimal128.d128_isInfinite;
 import static com.decimal128.java.Decimal128.d128_qExp;
 import static com.decimal128.java.Decimal128.d128_signFlag;
 import static com.decimal128.java.Decimal128.d128_u128;
@@ -54,7 +54,7 @@ class TestRoundAndFinalize128 {
     }
 
     static String render(Decimal128 d) {
-        if (d128_isINF(d)) {
+        if (d128_isInfinite(d)) {
             return (d128_signFlag(d) ? "-" : "") + "Infinity";
         }
         U128 c = d128_u128(d);

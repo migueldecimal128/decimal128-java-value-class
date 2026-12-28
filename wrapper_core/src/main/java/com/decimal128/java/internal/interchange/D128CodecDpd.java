@@ -5,10 +5,10 @@ package com.decimal128.java.internal.interchange;
 import com.decimal128.java.Decimal128;
 
 import static com.decimal128.java.Decimal128.d128_infinity;
-import static com.decimal128.java.Decimal128.d128_isFIN;
-import static com.decimal128.java.Decimal128.d128_isINF;
-import static com.decimal128.java.Decimal128.d128_isNAN;
-import static com.decimal128.java.Decimal128.d128_isSNAN;
+import static com.decimal128.java.Decimal128.d128_isFinite;
+import static com.decimal128.java.Decimal128.d128_isInfinite;
+import static com.decimal128.java.Decimal128.d128_isNaN;
+import static com.decimal128.java.Decimal128.d128_isSignaling;
 import static com.decimal128.java.Decimal128.d128_nanPayload;
 import static com.decimal128.java.Decimal128.d128_nan_64x64;
 import static com.decimal128.java.Decimal128.d128_qExp;
@@ -167,12 +167,12 @@ public final class D128CodecDpd {
         // Pick the source coefficient based on classification (finite/NaN/Inf);
         // after this dispatch, a single finite-style declet split handles all.
         U128 coeff;
-        if (d128_isFIN(d)) {
+        if (d128_isFinite(d)) {
             coeff = d128_u128(d);
-        } else if (d128_isNAN(d)) {
+        } else if (d128_isNaN(d)) {
             coeff = d128_nanPayload(d);
         } else {
-            verify("", () -> d128_isINF(d));
+            verify("", () -> d128_isInfinite(d));
             coeff = new U128(0, 0);
         }
         final U128 coeffF = coeff;
@@ -231,7 +231,7 @@ public final class D128CodecDpd {
         int sBit = d128_signBit(d);
         int gField;
 
-        if (d128_isFIN(d)) {
+        if (d128_isFinite(d)) {
             // Both zero and finite-non-zero take the same encoding path.
             verify("", () -> mostSigBcd4 >= 0 && mostSigBcd4 <= 9);
             int biasedQExp = d128_qExp(d) + 6176;
@@ -247,13 +247,13 @@ public final class D128CodecDpd {
                 gPrefix = 0b11000 | (expMSB << 1) | (mostSigBcd4 & 0x1);
             }
             gField = (gPrefix << 12) | expLSB;
-        } else if (d128_isINF(d)) {
+        } else if (d128_isInfinite(d)) {
             // G0-G4 = 11110
             gField = 0b11110 << 12;
         } else {
             // NaN
-            verify("", () -> d128_isNAN(d));
-            int isSignaling = (d128_isSNAN(d)) ? 1 : 0;
+            verify("", () -> d128_isNaN(d));
+            int isSignaling = (d128_isSignaling(d)) ? 1 : 0;
             gField = (0b11111 << 12) | (isSignaling << 11);
         }
         return (sBit << 17) | gField;

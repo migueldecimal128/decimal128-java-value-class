@@ -5,11 +5,11 @@ package com.decimal128.java.internal.core;
 import com.decimal128.java.Decimal128;
 
 import static com.decimal128.java.Decimal128.d128_bitwiseEQ;
-import static com.decimal128.java.Decimal128.d128_isFNZ;
-import static com.decimal128.java.Decimal128.d128_isINF;
-import static com.decimal128.java.Decimal128.d128_isNAN;
-import static com.decimal128.java.Decimal128.d128_isSNAN;
-import static com.decimal128.java.Decimal128.d128_isZER;
+import static com.decimal128.java.Decimal128.d128_isFiniteNonzero;
+import static com.decimal128.java.Decimal128.d128_isInfinite;
+import static com.decimal128.java.Decimal128.d128_isNaN;
+import static com.decimal128.java.Decimal128.d128_isSignaling;
+import static com.decimal128.java.Decimal128.d128_isZero;
 import static com.decimal128.java.Decimal128.d128_nanPayload;
 import static com.decimal128.java.Decimal128.d128_qExp;
 import static com.decimal128.java.Decimal128.d128_signFlag;
@@ -136,15 +136,15 @@ class TestDpd128RoundTrip {
             Decimal128 decoded = d128_from_dpd128(dpd);
 
             assertTrue(d128_bitwiseEQ(decoded, original), "Round-trip mismatch for " + tc.name());
-            assertEquals(d128_isNAN(original), d128_isNAN(decoded), "isNAN mismatch in " + tc.name());
-            assertEquals(d128_isSNAN(original), d128_isSNAN(decoded), "isSNAN mismatch in " + tc.name());
-            assertEquals(d128_isINF(original), d128_isINF(decoded), "isINF mismatch in " + tc.name());
-            assertEquals(d128_isZER(original), d128_isZER(decoded), "isZER mismatch in " + tc.name());
+            assertEquals(d128_isNaN(original), d128_isNaN(decoded), "isNaN mismatch in " + tc.name());
+            assertEquals(d128_isSignaling(original), d128_isSignaling(decoded), "isSignaling mismatch in " + tc.name());
+            assertEquals(d128_isInfinite(original), d128_isInfinite(decoded), "isInfinite mismatch in " + tc.name());
+            assertEquals(d128_isZero(original), d128_isZero(decoded), "isZero mismatch in " + tc.name());
             assertEquals(d128_signFlag(original), d128_signFlag(decoded), "signFlag mismatch in " + tc.name());
-            if (d128_isFNZ(original)) {
+            if (d128_isFiniteNonzero(original)) {
                 assertEquals(d128_qExp(original), d128_qExp(decoded), "qExp mismatch in " + tc.name());
             }
-            if (d128_isNAN(original)) {
+            if (d128_isNaN(original)) {
                 assertEquals(d128_nanPayload(original), d128_nanPayload(decoded), "NaN payload mismatch in " + tc.name());
             }
         }

@@ -8,14 +8,14 @@ import static com.decimal128.java.internal.core.Comparison754.CMP754_LT;
 import static com.decimal128.java.internal.core.Comparison754.CMP754_UNORDERED;
 import static com.decimal128.java.Decimal128.d128_ieeeClass;
 import static com.decimal128.java.Decimal128.d128_isFinite;
-import static com.decimal128.java.Decimal128.d128_isINF;
-import static com.decimal128.java.Decimal128.d128_isNAN;
-import static com.decimal128.java.Decimal128.d128_isNegative;
+import static com.decimal128.java.Decimal128.d128_isInfinite;
+import static com.decimal128.java.Decimal128.d128_isNaN;
+import static com.decimal128.java.Decimal128.d128_isSignMinus;
 import static com.decimal128.java.Decimal128.d128_isNormal;
-import static com.decimal128.java.Decimal128.d128_isQNAN;
-import static com.decimal128.java.Decimal128.d128_isSNAN;
+import static com.decimal128.java.Decimal128.d128_isQuietNaN;
+import static com.decimal128.java.Decimal128.d128_isSignaling;
 import static com.decimal128.java.Decimal128.d128_isSubnormal;
-import static com.decimal128.java.Decimal128.d128_isZER;
+import static com.decimal128.java.Decimal128.d128_isZero;
 import static com.decimal128.java.internal.core.D128ArithAdd.d128_add_ctx;
 import static com.decimal128.java.internal.core.D128ArithSub.d128_subtract_ctx;
 import static com.decimal128.java.internal.core.D128ArithCompare.d128_comparePartialSignaling_ctx;
@@ -218,7 +218,7 @@ final class RosettaDispatch {
     /// 754-2019 §6.3 leaves a NaN result's sign unspecified, and the corpus
     /// expects the operand's).
     static Decimal128 fmsAddend(Decimal128 c) {
-        return d128_isNAN(c) ? c : d128_negate(c);
+        return d128_isNaN(c) ? c : d128_negate(c);
     }
 
     private static DispatchResult decTernary(RosettaCase tc, Decimal128 observed, Decimal128 x, Decimal128 y, Decimal128 z) {
@@ -297,13 +297,13 @@ final class RosettaDispatch {
         String t = RosettaText.trim(s);
         if (RosettaText.hasPrefix(t, "#")) {
             Decimal128 d = RosettaDialect.decodeExpectedDec(t, Source.DECTEST);
-            if (d128_isNAN(d)) {
+            if (d128_isNaN(d)) {
                 return CMP754_UNORDERED;
             }
-            if (d128_isZER(d)) {
+            if (d128_isZero(d)) {
                 return CMP754_EQ;
             }
-            return d128_isNegative(d) ? CMP754_LT : CMP754_GT;
+            return d128_isSignMinus(d) ? CMP754_LT : CMP754_GT;
         }
         switch (t) {
             case "-1":
@@ -359,14 +359,14 @@ final class RosettaDispatch {
 
             // Unary predicates → Bool (no ctx; quiet)
             case d128_isFinite -> boolResult(tc, d128_isFinite(op(tc, ctx, 0)));
-            case d128_isInf -> boolResult(tc, d128_isINF(op(tc, ctx, 0)));
-            case d128_isNaN -> boolResult(tc, d128_isNAN(op(tc, ctx, 0)));
-            case d128_isQNaN -> boolResult(tc, d128_isQNAN(op(tc, ctx, 0)));
+            case d128_isInf -> boolResult(tc, d128_isInfinite(op(tc, ctx, 0)));
+            case d128_isNaN -> boolResult(tc, d128_isNaN(op(tc, ctx, 0)));
+            case d128_isQNaN -> boolResult(tc, d128_isQuietNaN(op(tc, ctx, 0)));
             case d128_isNormal -> boolResult(tc, d128_isNormal(op(tc, ctx, 0)));
-            case d128_isSignaling -> boolResult(tc, d128_isSNAN(op(tc, ctx, 0)));
-            case d128_isSigned -> boolResult(tc, d128_isNegative(op(tc, ctx, 0)));
+            case d128_isSignaling -> boolResult(tc, d128_isSignaling(op(tc, ctx, 0)));
+            case d128_isSigned -> boolResult(tc, d128_isSignMinus(op(tc, ctx, 0)));
             case d128_isSubnormal -> boolResult(tc, d128_isSubnormal(op(tc, ctx, 0)));
-            case d128_isZero -> boolResult(tc, d128_isZER(op(tc, ctx, 0)));
+            case d128_isZero -> boolResult(tc, d128_isZero(op(tc, ctx, 0)));
 
             // Binary compare predicates → Bool (ctx; quiet + signaling)
             case d128_isEqual_ctx -> boolResult(tc, d128_isEqual_ctx(op(tc, ctx, 0), op(tc, ctx, 1), ctx));

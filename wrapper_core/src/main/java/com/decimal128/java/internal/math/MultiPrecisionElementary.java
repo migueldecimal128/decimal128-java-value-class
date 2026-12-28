@@ -2,7 +2,7 @@
 
 package com.decimal128.java.internal.math;
 
-import static com.decimal128.java.Decimal128.d128_isINF;
+import static com.decimal128.java.Decimal128.d128_isInfinite;
 import static com.decimal128.java.Decimal128.d128_qExp;
 import static com.decimal128.java.Decimal128.d128_signFlag;
 import static com.decimal128.java.Decimal128.d128_u128;
@@ -2759,7 +2759,7 @@ final class MultiPrecisionElementary {
     /// unpackedFromD128 returns the finite or infinite x unpacked.
     static UnpackedDecimal unpackedFromD128(Decimal128 x) {
         boolean neg = d128_signFlag(x);
-        if (d128_isINF(x)) {
+        if (d128_isInfinite(x)) {
             return new UnpackedDecimal(UNPACKED_INFINITY, neg, UNSIGNED_ZERO, 0);
         }
         U128 c = d128_u128(x);

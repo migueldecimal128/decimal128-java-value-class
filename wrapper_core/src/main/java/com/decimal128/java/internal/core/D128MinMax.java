@@ -6,11 +6,11 @@ import com.decimal128.java.Decimal128;
 
 import static com.decimal128.java.internal.core.Context.signalInvalidCompare_quiet;
 import static com.decimal128.java.Decimal128.d128_bothFinite;
-import static com.decimal128.java.Decimal128.d128_isFNZ;
-import static com.decimal128.java.Decimal128.d128_isINF;
-import static com.decimal128.java.Decimal128.d128_isNAN;
-import static com.decimal128.java.Decimal128.d128_isSNAN;
-import static com.decimal128.java.Decimal128.d128_isZER;
+import static com.decimal128.java.Decimal128.d128_isFiniteNonzero;
+import static com.decimal128.java.Decimal128.d128_isInfinite;
+import static com.decimal128.java.Decimal128.d128_isNaN;
+import static com.decimal128.java.Decimal128.d128_isSignaling;
+import static com.decimal128.java.Decimal128.d128_isZero;
 import static com.decimal128.java.Decimal128.d128_quieted;
 import static com.decimal128.java.Decimal128.d128_signFlag;
 import static com.decimal128.java.internal.core.D128ArithCompare.cmpMagFnzFnz;
@@ -77,7 +77,7 @@ public final class D128MinMax {
     private static final int MAX_MAG_NUM_OP = MAX_MASK | MAG_MASK | NUM_MASK;
 
     private static Decimal128 minMaxImpl(Decimal128 x, Decimal128 y, int op) {
-        if (!d128_isNAN(x) && !d128_isNAN(y)) {
+        if (!d128_isNaN(x) && !d128_isNaN(y)) {
             return minMaxNonNaN(x, y, op);
         }
         return minMaxNaN(x, y, op);
@@ -99,17 +99,17 @@ public final class D128MinMax {
     }
 
     private static Decimal128 minMaxNaN(Decimal128 x, Decimal128 y, int op) {
-        verify("", () -> d128_isNAN(x) || d128_isNAN(y));
+        verify("", () -> d128_isNaN(x) || d128_isNaN(y));
         if ((op & NUM_MASK) != 0) {
             // numeric variant: NaN treated as missing operand
-            if (!d128_isNAN(x)) {
-                if (d128_isSNAN(y)) {
+            if (!d128_isNaN(x)) {
+                if (d128_isSignaling(y)) {
                     signalInvalidCompare_quiet();
                 }
                 return x;
             }
-            if (!d128_isNAN(y)) {
-                if (d128_isSNAN(x)) {
+            if (!d128_isNaN(y)) {
+                if (d128_isSignaling(x)) {
                     signalInvalidCompare_quiet();
                 }
                 return y;
@@ -120,14 +120,14 @@ public final class D128MinMax {
     }
 
     private static Decimal128 propagateNaN(Decimal128 x, Decimal128 y) {
-        verify("", () -> d128_isNAN(x) || d128_isNAN(y));
-        if (d128_isSNAN(x)) {
+        verify("", () -> d128_isNaN(x) || d128_isNaN(y));
+        if (d128_isSignaling(x)) {
             return d128_quieted(x);
         }
-        if (d128_isSNAN(y)) {
+        if (d128_isSignaling(y)) {
             return d128_quieted(y);
         }
-        if (d128_isNAN(x)) {
+        if (d128_isNaN(x)) {
             return d128_quieted(x);
         }
         return d128_quieted(y);
@@ -136,15 +136,15 @@ public final class D128MinMax {
     // Signed numeric compare for min/max. Returns -1/0/1. Assumes no NaN.
     // Treats +0 == -0. Cohort differences yield 0.
     private static int compareNumericSigned(Decimal128 x, Decimal128 y) {
-        verify("", () -> !d128_isNAN(x) && !d128_isNAN(y));
+        verify("", () -> !d128_isNaN(x) && !d128_isNaN(y));
         if (d128_bothFinite(x, y)) {
-            if (d128_isZER(x) && d128_isZER(y)) {
+            if (d128_isZero(x) && d128_isZero(y)) {
                 return 0;
             }
-            if (d128_isZER(x)) {
+            if (d128_isZero(x)) {
                 return (d128_signFlag(y)) ? 1 : -1;
             }
-            if (d128_isZER(y)) {
+            if (d128_isZero(y)) {
                 return (d128_signFlag(x)) ? -1 : 1;
             }
             boolean xSignFlag = d128_signFlag(x);
@@ -154,13 +154,13 @@ public final class D128MinMax {
             int cmpMag = cmpMagFnzFnz(x, y);
             return (xSignFlag) ? -cmpMag : cmpMag;
         }
-        if (d128_isINF(x) && d128_isINF(y)) {
+        if (d128_isInfinite(x) && d128_isInfinite(y)) {
             if (d128_signFlag(x) == d128_signFlag(y)) {
                 return 0;
             }
             return (d128_signFlag(x)) ? -1 : 1;
         }
-        if (d128_isINF(x)) {
+        if (d128_isInfinite(x)) {
             return (d128_signFlag(x)) ? -1 : 1;
         }
         return (d128_signFlag(y)) ? 1 : -1;
@@ -168,14 +168,14 @@ public final class D128MinMax {
 
     // Unsigned magnitude compare for min/max. Returns -1/0/1. Assumes no NaN.
     private static int compareNumericMagnitude(Decimal128 x, Decimal128 y) {
-        verify("", () -> !d128_isNAN(x) && !d128_isNAN(y));
-        if (d128_isFNZ(x) && d128_isFNZ(y)) {
+        verify("", () -> !d128_isNaN(x) && !d128_isNaN(y));
+        if (d128_isFiniteNonzero(x) && d128_isFiniteNonzero(y)) {
             return cmpMagFnzFnz(x, y);
         }
-        int xInf = (d128_isINF(x)) ? 1 : 0;
-        int yInf = (d128_isINF(y)) ? 1 : 0;
-        int xZer = (d128_isZER(x)) ? 1 : 0;
-        int yZer = (d128_isZER(y)) ? 1 : 0;
+        int xInf = (d128_isInfinite(x)) ? 1 : 0;
+        int yInf = (d128_isInfinite(y)) ? 1 : 0;
+        int xZer = (d128_isZero(x)) ? 1 : 0;
+        int yZer = (d128_isZero(y)) ? 1 : 0;
         return (xInf - yInf) | (yZer - xZer);
     }
 }

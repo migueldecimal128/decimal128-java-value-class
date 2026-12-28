@@ -11,9 +11,9 @@ import static com.decimal128.java.internal.core.Context.ctxSignalDivByZero_ctxnu
 import static com.decimal128.java.internal.core.Context.ctxSignalInvalidOperation_ctxnull;
 import static com.decimal128.java.Decimal128.D128_POS_INFINITY;
 import static com.decimal128.java.Decimal128.d128_fromInt64;
-import static com.decimal128.java.Decimal128.d128_isINF;
-import static com.decimal128.java.Decimal128.d128_isNAN;
-import static com.decimal128.java.Decimal128.d128_isQNAN;
+import static com.decimal128.java.Decimal128.d128_isInfinite;
+import static com.decimal128.java.Decimal128.d128_isNaN;
+import static com.decimal128.java.Decimal128.d128_isQuietNaN;
 import static com.decimal128.java.internal.core.InvalidCause.COMPOUND_X_LT_NEG_ONE;
 import static com.decimal128.java.internal.core.Round.ROUND_TIES_TO_EVEN;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.UNPACKED_INFINITY;
@@ -58,9 +58,9 @@ public final class D128Compound {
             Decimal128 t = d128_compound_rnd_ctxnull(x, n, ROUND_TOWARD_ZERO, tz);
             return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
         }
-        if (d128_isNAN(x)) {
+        if (d128_isNaN(x)) {
             // compound(x, 0) is 1 for a quiet NaN (IEEE 754-2019 Section 9.2).
-            if (n == 0 && d128_isQNAN(x)) {
+            if (n == 0 && d128_isQuietNaN(x)) {
                 return d128_fromInt64(1);
             }
             return ctxNanOperand1_ctxnull(ctxnull, x);
@@ -70,7 +70,7 @@ public final class D128Compound {
             return ctxSignalInvalidOperation_ctxnull(ctxnull, COMPOUND_X_LT_NEG_ONE);
         }
         if (r.value.kind == UNPACKED_INFINITY) {
-            if (!d128_isINF(x)) {
+            if (!d128_isInfinite(x)) {
                 return ctxSignalDivByZero_ctxnull(ctxnull, false); // (1 + -1)^(n<0)
             }
             return D128_POS_INFINITY; // (1 + inf)^(n>0)

@@ -6,7 +6,7 @@ import com.decimal128.java.Decimal128;
 
 import static com.decimal128.java.Decimal128.d128_hi49;
 import static com.decimal128.java.Decimal128.d128_isFinite;
-import static com.decimal128.java.Decimal128.d128_isNAN;
+import static com.decimal128.java.Decimal128.d128_isNaN;
 import static com.decimal128.java.Decimal128.d128_qExp;
 import static com.decimal128.java.Decimal128.d128_signBit;
 import static com.decimal128.java.Decimal128.d128_ubdLo64;
@@ -51,7 +51,7 @@ public final class D128HashKey {
     public static HashKey d128_hashKey(Decimal128 x) {
         // The compares are unsigned (Long.compareUnsigned).
         if (!d128_isFinite(x)) {
-            if (d128_isNAN(x)) {
+            if (d128_isNaN(x)) {
                 return new HashKey(0, 0, 0, HASHKEY_NAN);
             }
             return new HashKey(0, 0, 0, HASHKEY_POS_INF + d128_signBit(x));
