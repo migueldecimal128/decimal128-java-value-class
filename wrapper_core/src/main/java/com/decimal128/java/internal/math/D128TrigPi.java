@@ -25,11 +25,11 @@ import static com.decimal128.java.internal.math.FixedPointExpLog.p10hi;
 import static com.decimal128.java.internal.math.FixedPointExpLog.p10lo;
 import static com.decimal128.java.internal.math.FixedPointTrig.fixedFractionOfTen;
 import static com.decimal128.java.internal.math.FixedPointTrig.fixedPointTrigPi;
-import static com.decimal128.java.internal.math.WidePrecisionKernel.WIDE_COS_PI;
-import static com.decimal128.java.internal.math.WidePrecisionKernel.WIDE_COT_PI;
-import static com.decimal128.java.internal.math.WidePrecisionKernel.WIDE_SIN_PI;
-import static com.decimal128.java.internal.math.WidePrecisionKernel.WIDE_TAN_PI;
-import static com.decimal128.java.internal.math.WidePrecisionKernel.widePrecisionTrigPi;
+import static com.decimal128.java.internal.math.Base2FloatKernel.TRIG_PI_FUNCTION_COS;
+import static com.decimal128.java.internal.math.Base2FloatKernel.TRIG_PI_FUNCTION_COT;
+import static com.decimal128.java.internal.math.Base2FloatKernel.TRIG_PI_FUNCTION_SIN;
+import static com.decimal128.java.internal.math.Base2FloatKernel.TRIG_PI_FUNCTION_TAN;
+import static com.decimal128.java.internal.math.Base2FloatKernel.base2FloatTrigPi;
 import static com.decimal128.java.internal.primitive.CalcBitLenDigitLen.digitLen_int_128;
 
 import com.decimal128.java.Decimal128;
@@ -47,8 +47,8 @@ import com.decimal128.java.internal.primitive.U128;
 // of a revolution (2 half-revolutions; 1 for tanPi) is N / 10^k, which the symmetries fold to g in
 // (0, 1/4], and the result is sin, cos, tan or cot of pi g. An integer x (k at most 0) and the
 // folds that land on 0, 1/4 or 1/2 are the exact results; the rest go to the fixed-point kernels
-// (FixedPointTrig) or, when their error bound does not decide the rounding, to the wide-precision
-// kernel (WidePrecisionKernel).
+// (FixedPointTrig) or, when their error bound does not decide the rounding, to the base-2 float
+// kernel (Base2FloatKernel).
 public final class D128TrigPi {
 
     private D128TrigPi() {
@@ -61,7 +61,7 @@ public final class D128TrigPi {
 
     private static Decimal128 kernel(int fn, boolean neg, long nLo, long nHi, int k, int a, int rounding,
                                      Context ctxnull) {
-        if ((fn == WIDE_COS_PI) && (digitLen_int_128(nLo, nHi) - k <= -18)) {
+        if ((fn == TRIG_PI_FUNCTION_COS) && (digitLen_int_128(nLo, nHi) - k <= -18)) {
             // cos pi g = 1 - (pi g)^2/2 + ..., g below 10^-18: less than a tenth of a unit below 1
             return fixedNudge(neg, 1, 0, 0, false, rounding, ctxnull);
         }
@@ -69,7 +69,7 @@ public final class D128TrigPi {
         if (r != null) {
             return r;
         }
-        return widePrecisionTrigPi(fn, neg, nLo, nHi, k, a, rounding, ctxnull);
+        return base2FloatTrigPi(fn, neg, nLo, nHi, k, a, rounding, ctxnull);
     }
 
     private static Decimal128 one(boolean neg, Context ctxnull) {
@@ -105,7 +105,7 @@ public final class D128TrigPi {
             return d128_zero((fn == TRIG_TAN_PI) ? (xneg != odd) : xneg, 0); // 9.2.1
         }
         if (k > 34) { // |x| below 1/10
-            int kn = (fn == TRIG_SIN_PI) ? WIDE_SIN_PI : (fn == TRIG_COS_PI) ? WIDE_COS_PI : WIDE_TAN_PI;
+            int kn = (fn == TRIG_SIN_PI) ? TRIG_PI_FUNCTION_SIN : (fn == TRIG_COS_PI) ? TRIG_PI_FUNCTION_COS : TRIG_PI_FUNCTION_TAN;
             return kernel(kn, (fn == TRIG_COS_PI) ? false : xneg, cLo, cHi, k, 0, rounding, ctxnull);
         }
         // |x| = m + lo / 10^k, m odd or even
@@ -138,11 +138,11 @@ public final class D128TrigPi {
                 return one(neg, ctxnull);
             }
             if (isBelow128(lo4Lo, lo4Hi, dLo, dHi)) {
-                return kernel(WIDE_TAN_PI, neg, lo, hi, k, 0, rounding, ctxnull);
+                return kernel(TRIG_PI_FUNCTION_TAN, neg, lo, hi, k, 0, rounding, ctxnull);
             }
             // tan pi f = cot pi (1/2 - f)
             long gLo = dLo - lo2Lo, gHi = dHi - lo2Hi - ((Long.compareUnsigned(dLo, lo2Lo) < 0) ? 1 : 0);
-            return kernel(WIDE_COT_PI, neg, gLo, gHi, k, 1, rounding, ctxnull);
+            return kernel(TRIG_PI_FUNCTION_COT, neg, gLo, gHi, k, 1, rounding, ctxnull);
         }
         // sin pi (m + f) = (-1)^m sin pi f, cos pi (m + f) = (-1)^m cos pi f
         boolean neg = (fn == TRIG_SIN_PI) ? (xneg != odd) : odd;
@@ -161,7 +161,7 @@ public final class D128TrigPi {
         }
         long lo4Lo = lo2Lo << 1, lo4Hi = (lo2Hi << 1) | (lo2Lo >>> 63);
         boolean near = !isBelow128(dLo, dHi, lo4Lo, lo4Hi); // f at most 1/4: the kernel of the function itself
-        int kn = ((fn == TRIG_SIN_PI) == near) ? WIDE_SIN_PI : WIDE_COS_PI;
+        int kn = ((fn == TRIG_SIN_PI) == near) ? TRIG_PI_FUNCTION_SIN : TRIG_PI_FUNCTION_COS;
         if (near) {
             return kernel(kn, neg, lo, hi, k, 0, rounding, ctxnull);
         }

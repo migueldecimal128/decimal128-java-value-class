@@ -11,12 +11,12 @@ import static com.decimal128.java.internal.math.FixedPointExpLog.p10lo;
 import static com.decimal128.java.internal.math.FixedPointExpLog.wordsMultiply;
 import static com.decimal128.java.internal.math.FixedPointExpLog.wordsNegate;
 import static com.decimal128.java.internal.math.FixedPointExpLog.wordsShiftRight;
-import static com.decimal128.java.internal.math.WidePrecisionArithmetic.W12;
-import static com.decimal128.java.internal.math.WidePrecisionArithmetic.W6;
-import static com.decimal128.java.internal.math.WidePrecisionTables.WIDE_INV_PI;
-import static com.decimal128.java.internal.math.WidePrecisionTables.WIDE_INV_PI_WORDS;
-import static com.decimal128.java.internal.math.WidePrecisionTables.WIDE_LN2;
-import static com.decimal128.java.internal.math.WidePrecisionTables.WIDE_PI;
+import static com.decimal128.java.internal.math.Base2FloatArithmetic.BASE2_FLOAT_768;
+import static com.decimal128.java.internal.math.Base2FloatArithmetic.BASE2_FLOAT_384;
+import static com.decimal128.java.internal.math.Base2FloatTables.BASE2_FLOAT_INV_PI;
+import static com.decimal128.java.internal.math.Base2FloatTables.BASE2_FLOAT_INV_PI_WORDS;
+import static com.decimal128.java.internal.math.Base2FloatTables.BASE2_FLOAT_LN2;
+import static com.decimal128.java.internal.math.Base2FloatTables.BASE2_FLOAT_PI;
 import static com.decimal128.java.internal.primitive.Residue.RESIDUE_GT_HALF;
 import static com.decimal128.java.internal.primitive.Residue.RESIDUE_LT_HALF;
 import static com.decimal128.java.internal.primitive.U128Arith.fromLoHi_128_64x64;
@@ -25,68 +25,70 @@ import static com.decimal128.java.internal.primitive.DivPow10WordReciprocal.udiv
 
 import com.decimal128.java.Decimal128;
 import com.decimal128.java.internal.core.Context;
-import com.decimal128.java.internal.math.WidePrecisionArithmetic.WideFloat;
+import com.decimal128.java.internal.math.Base2FloatArithmetic.Base2Float;
 import com.decimal128.java.internal.primitive.U128;
 import java.util.Arrays;
 
-// The wide-precision kernel: binary floating point of 6, then 12, 64-bit words, for the results
-// the fixed-point paths cannot decide. Slow, simple and right: ported from decimal128-c's
-// WidePrecisionKernel.c and WidePrecisionKernelBody.h, themselves from decimal128-c-libbid 648b420
-// (src/bid_wide.c, src/bid_wide_impl.h), which checks it against a 20,000-bit oracle: exp, ln, the
-// rounding test, the hyperbolic functions, its trig functions and its inverse trig functions
-// (angle), to which the half-revolution forms are added.
-// Each operation is right to a few last bits; wideSafe leaves 80 bits for all of them.
+// The base-2 float kernel: Base2Float384, then Base2Float768, for the results the fixed-point paths
+// cannot decide. Slow, simple and right: ported from decimal128-c's Base2FloatKernel.c and
+// Base2FloatKernelBody.h, themselves from decimal128-c-libbid 648b420 (src/bid_wide.c,
+// src/bid_wide_impl.h), which checks it against a 20,000-bit oracle: exp, ln, the rounding test,
+// the hyperbolic functions, its trig functions and its inverse trig functions (angle), to which the
+// half-revolution forms are added.
+// Each operation is right to a few last bits; base2FloatSafeBitCount leaves 80 bits for all of
+// them.
 //
-// In Java: the C's BN-word functions name_wBN take the WidePrecisionArithmetic of their word
-// count (W6 or W12) as their first argument; the C's WideHyperbolic, WideTrigPi, WideTrig and
-// WideArc enums are the int WIDE_* constants; a function that returns a bool and a D128 through
-// out returns the result, or null; turns returns its outputs in a Turns record.
-final class WidePrecisionKernel {
+// In Java: the C's functions name_base2Float<bits> take the Base2FloatArithmetic of their width
+// (BASE2_FLOAT_384 or BASE2_FLOAT_768) as their first argument; the C's HyperbolicFunction,
+// TrigPiFunction, TrigFunction and ArcFunction enums are int constants with the C enum constants'
+// names; a function that returns a bool and a D128 through out returns the result, or null; turns
+// returns its outputs in a Turns record.
+final class Base2FloatKernel {
 
-    private WidePrecisionKernel() {
+    private Base2FloatKernel() {
     }
 
-    // The functions (the C's WideHyperbolic).
-    static final int WIDE_SINH = 0;
-    static final int WIDE_COSH = 1;
-    static final int WIDE_TANH = 2;
-    static final int WIDE_ASINH = 3;
-    static final int WIDE_ACOSH = 4;
-    static final int WIDE_ATANH = 5;
+    // The functions (the C's HyperbolicFunction).
+    static final int HYPERBOLIC_FUNCTION_SINH = 0;
+    static final int HYPERBOLIC_FUNCTION_COSH = 1;
+    static final int HYPERBOLIC_FUNCTION_TANH = 2;
+    static final int HYPERBOLIC_FUNCTION_ASINH = 3;
+    static final int HYPERBOLIC_FUNCTION_ACOSH = 4;
+    static final int HYPERBOLIC_FUNCTION_ATANH = 5;
 
     // The half-revolution kernels: sin, cos, tan and cot of pi g, for g in (0, 1/4] after the exact
-    // reduction of D128TrigPi (the C's WideTrigPi).
-    static final int WIDE_SIN_PI = 0;
-    static final int WIDE_COS_PI = 1;
-    static final int WIDE_TAN_PI = 2;
-    static final int WIDE_COT_PI = 3;
+    // reduction of D128TrigPi (the C's TrigPiFunction).
+    static final int TRIG_PI_FUNCTION_SIN = 0;
+    static final int TRIG_PI_FUNCTION_COS = 1;
+    static final int TRIG_PI_FUNCTION_TAN = 2;
+    static final int TRIG_PI_FUNCTION_COT = 3;
 
-    // The C's WideTrig.
-    static final int WIDE_SIN = 0;
-    static final int WIDE_COS = 1;
-    static final int WIDE_TAN = 2;
+    // The C's TrigFunction.
+    static final int TRIG_FUNCTION_SIN = 0;
+    static final int TRIG_FUNCTION_COS = 1;
+    static final int TRIG_FUNCTION_TAN = 2;
 
-    // The C's WideArc.
-    static final int WIDE_ATAN2 = 0;
-    static final int WIDE_ASIN = 1;
-    static final int WIDE_ACOS = 2;
+    // The C's ArcFunction.
+    static final int ARC_FUNCTION_ATAN2 = 0;
+    static final int ARC_FUNCTION_ASIN = 1;
+    static final int ARC_FUNCTION_ACOS = 2;
 
-    /// The C's WIDE_SAFE.
-    private static int wideSafe(WidePrecisionArithmetic w) {
+    /// The C's BASE2_FLOAT_SAFE_BIT_COUNT.
+    private static int base2FloatSafeBitCount(Base2FloatArithmetic w) {
         return 64 * w.bn - 80;
     }
 
-    private static WideFloat exp(WidePrecisionArithmetic w, WideFloat a) { // |a| below 2^20
+    private static Base2Float exp(Base2FloatArithmetic w, Base2Float a) { // |a| below 2^20
         if (w.isZero(a) || (a.e() < -64 * w.bn)) {
             return w.add(w.of(1), a);
         }
         int k = (int) Math.floor(w.toDouble((a.e() < -900) ? w.of(0) : a) * 1.4426950408889634 + 0.5);
-        WideFloat r = w.sub(a, w.scale(w.mulw(w.load(WIDE_LN2, 0), (k < 0) ? -k : k), 0));
+        Base2Float r = w.sub(a, w.scale(w.mulw(w.load(BASE2_FLOAT_LN2, 0), (k < 0) ? -k : k), 0));
         if (k < 0) {
-            r = w.add(a, w.mulw(w.load(WIDE_LN2, 0), -k));
+            r = w.add(a, w.mulw(w.load(BASE2_FLOAT_LN2, 0), -k));
         }
         r = r.withExponent(r.e() - 12);
-        WideFloat s = w.of(1);
+        Base2Float s = w.of(1);
         for (int n = 64 * w.bn / 12; n >= 1; n--) {
             s = w.add(w.of(1), w.divw(w.mul(s, r), n));
         }
@@ -96,22 +98,22 @@ final class WidePrecisionKernel {
         return w.scale(s, k);
     }
 
-    private static WideFloat ln(WidePrecisionArithmetic w, WideFloat a) { // a > 0
+    private static Base2Float ln(Base2FloatArithmetic w, Base2Float a) { // a > 0
         int k = a.e();
         a = a.withExponent(0);
         if (w.toDouble(a) < 0.7) {
             a = a.withExponent(1);
             k--;
         }
-        WideFloat y = w.ofDouble(Math.log(w.toDouble(a)));
-        WideFloat t = w.sub(w.mul(a, exp(w, w.negate(y))), w.of(1)), s = w.of(0);
+        Base2Float y = w.ofDouble(Math.log(w.toDouble(a)));
+        Base2Float t = w.sub(w.mul(a, exp(w, w.negate(y))), w.of(1)), s = w.of(0);
         if (!w.isZero(t)) {
             for (int n = 64 * w.bn / -t.e() + 2; n >= 1; n--) {
                 s = w.sub(w.divw(w.of(1), n), w.mul(t, s));
             }
             s = w.mul(s, t);
         }
-        WideFloat l = w.mulw(w.load(WIDE_LN2, 0), (k < 0) ? -k : k);
+        Base2Float l = w.mulw(w.load(BASE2_FLOAT_LN2, 0), (k < 0) ? -k : k);
         l = l.withSign(k < 0);
         // Near 1, where they would cancel, k is 0.
         return w.add(l, w.add(y, s));
@@ -119,7 +121,7 @@ final class WidePrecisionKernel {
 
     /// Rounds v, whose error is below 2^(v.e - safe). null when undecided; 12 words take the
     /// result as it is.
-    private static Decimal128 round(WidePrecisionArithmetic w, WideFloat v, int safe, int rounding,
+    private static Decimal128 round(Base2FloatArithmetic w, Base2Float v, int safe, int rounding,
                                     Context ctxnull) {
         int bn = w.bn;
         if (w.isZero(v) || ((safe < 130) && (bn != 12))) {
@@ -129,7 +131,7 @@ final class WidePrecisionKernel {
         v = v.withSign(false);
         int d = (int) Math.floor(((double) v.e() - 1) * 0.30102999566398120);
         for (int tries = 0; tries < 4; tries++) {
-            WideFloat y = w.pow10(v, 33 - d);
+            Base2Float y = w.pow10(v, 33 - d);
             if ((y.e() < 100) || (y.e() > 127)) { // y is near 10^33 to 10^34
                 return null;
             }
@@ -167,16 +169,16 @@ final class WidePrecisionKernel {
     }
 
     /// |x| = c 10^q, below 10^5 for sinh and cosh.
-    private static Decimal128 hyperbolic(WidePrecisionArithmetic w, int fn, boolean neg, long cLo, long cHi, int q,
+    private static Decimal128 hyperbolic(Base2FloatArithmetic w, int fn, boolean neg, long cLo, long cHi, int q,
                                          int rounding, Context ctxnull) {
-        WideFloat x = w.pow10(w.of128(cLo, cHi), q), one = w.of(1), v;
-        int safe = wideSafe(w);
-        if ((fn == WIDE_SINH) || (fn == WIDE_COSH) || (fn == WIDE_TANH)) {
-            WideFloat e = exp(w, x), i = w.inv(e), sum = w.add(e, i), diff = w.sub(e, i);
-            if (fn != WIDE_COSH) { // for a small x
+        Base2Float x = w.pow10(w.of128(cLo, cHi), q), one = w.of(1), v;
+        int safe = base2FloatSafeBitCount(w);
+        if ((fn == HYPERBOLIC_FUNCTION_SINH) || (fn == HYPERBOLIC_FUNCTION_COSH) || (fn == HYPERBOLIC_FUNCTION_TANH)) {
+            Base2Float e = exp(w, x), i = w.inv(e), sum = w.add(e, i), diff = w.sub(e, i);
+            if (fn != HYPERBOLIC_FUNCTION_COSH) { // for a small x
                 safe -= e.e() - diff.e();
             }
-            v = (fn == WIDE_TANH) ? w.div(diff, sum) : w.scale((fn == WIDE_SINH) ? diff : sum, -1);
+            v = (fn == HYPERBOLIC_FUNCTION_TANH) ? w.div(diff, sum) : w.scale((fn == HYPERBOLIC_FUNCTION_SINH) ? diff : sum, -1);
         } else {
             // |x - 1| exactly, for x near 1
             long unitLo = 0, unitHi = 0;
@@ -184,7 +186,7 @@ final class WidePrecisionKernel {
                 unitLo = p10lo(-q);
                 unitHi = p10hi(-q);
             }
-            WideFloat less;
+            Base2Float less;
             if ((unitLo | unitHi) != 0) {
                 long dLo, dHi;
                 if (isBelow128(unitLo, unitHi, cLo, cHi)) {
@@ -199,10 +201,10 @@ final class WidePrecisionKernel {
                 less = w.sub(x, one);
             }
             less = less.withSign(false);
-            if (fn == WIDE_ATANH) {
+            if (fn == HYPERBOLIC_FUNCTION_ATANH) {
                 v = w.scale(ln(w, w.div(w.add(one, x), less)), -1);
             } else {
-                WideFloat sq = (fn == WIDE_ACOSH) ? w.mul(less, w.add(x, one)) : w.add(w.sqr(x), one);
+                Base2Float sq = (fn == HYPERBOLIC_FUNCTION_ACOSH) ? w.mul(less, w.add(x, one)) : w.add(w.sqr(x), one);
                 v = ln(w, w.add(x, w.sqrt(sq)));
             }
             if (v.e() < 0) { // the logarithm of a value near 1
@@ -214,8 +216,8 @@ final class WidePrecisionKernel {
     }
 
     /// sin a, for 0 <= a <= pi/2
-    private static WideFloat sin(WidePrecisionArithmetic w, WideFloat a) {
-        WideFloat q = w.sqr(a), s = w.of(1);
+    private static Base2Float sin(Base2FloatArithmetic w, Base2Float a) {
+        Base2Float q = w.sqr(a), s = w.of(1);
         for (int n = 12 * w.bn + 12; n >= 1; n--) {
             s = w.sub(w.of(1), w.divw(w.mul(q, s), (long) (2 * n * (2 * n + 1))));
         }
@@ -223,32 +225,32 @@ final class WidePrecisionKernel {
     }
 
     /// fn of pi g, g = n 10^-k / 2^a in (0, 1/4]: sin pi g, and cos pi g as sin pi (1/2 - g).
-    private static Decimal128 trigPi(WidePrecisionArithmetic w, int fn, boolean neg, long nLo, long nHi, int k, int a,
+    private static Decimal128 trigPi(Base2FloatArithmetic w, int fn, boolean neg, long nLo, long nHi, int k, int a,
                                      int rounding, Context ctxnull) {
-        WideFloat g = w.scale(w.pow10(w.of128(nLo, nHi), -k), -a), pi = w.load(WIDE_PI, 2);
-        WideFloat sn = sin(w, w.mul(pi, g)), v = sn;
-        if (fn != WIDE_SIN_PI) {
-            WideFloat cs = sin(w, w.mul(pi, w.sub(w.scale(w.of(1), -1), g)));
-            v = (fn == WIDE_COS_PI) ? cs : (fn == WIDE_TAN_PI) ? w.div(sn, cs) : w.div(cs, sn);
+        Base2Float g = w.scale(w.pow10(w.of128(nLo, nHi), -k), -a), pi = w.load(BASE2_FLOAT_PI, 2);
+        Base2Float sn = sin(w, w.mul(pi, g)), v = sn;
+        if (fn != TRIG_PI_FUNCTION_SIN) {
+            Base2Float cs = sin(w, w.mul(pi, w.sub(w.scale(w.of(1), -1), g)));
+            v = (fn == TRIG_PI_FUNCTION_COS) ? cs : (fn == TRIG_PI_FUNCTION_TAN) ? w.div(sn, cs) : w.div(cs, sn);
         }
         v = v.withSign(neg);
-        return round(w, v, wideSafe(w), rounding, ctxnull);
+        return round(w, v, base2FloatSafeBitCount(w), rounding, ctxnull);
     }
 
     /// The outputs of turns: f's distance to the nearest integer, whether k is odd, whether f is
     /// above 1/2, and 1/2 less that distance.
-    private record Turns(WideFloat d, boolean odd, boolean above, WideFloat toHalf) {
+    private record Turns(Base2Float d, boolean odd, boolean above, Base2Float toHalf) {
     }
 
     /// x / pi, plus 1/2 if asked, is k + f. Returns f's distance to the nearest integer, whether k is
     /// odd, whether f is above 1/2, and 1/2 less that distance. |x| = c 10^q at least 10^-21. The 7
     /// words beyond BN cover 126 bits that a distance can lose, 70 for a small x, and c's 113.
-    private static Turns turns(WidePrecisionArithmetic w, long cLo, long cHi, int q, boolean plusHalf) {
+    private static Turns turns(Base2FloatArithmetic w, long cLo, long cHi, int q, boolean plusHalf) {
         long[] cw = {cLo, cHi};
         int n = w.bn + 7 + ((q > 0) ? q * 10 / 192 + 1 : 0); // log2(10) / 64 is below 10 / 192
         long[] v = new long[n + 2];
-        // the C's words_mul(w, WIDE_INV_PI + WIDE_INV_PI_WORDS - n, n, cw, 2)
-        wordsMultiply(v, 0, Arrays.copyOfRange(WIDE_INV_PI, WIDE_INV_PI_WORDS - n, WIDE_INV_PI_WORDS), n, cw, 2);
+        // the C's words_mul(w, BASE2_FLOAT_INV_PI + BASE2_FLOAT_INV_PI_WORDS - n, n, cw, 2)
+        wordsMultiply(v, 0, Arrays.copyOfRange(BASE2_FLOAT_INV_PI, BASE2_FLOAT_INV_PI_WORDS - n, BASE2_FLOAT_INV_PI_WORDS), n, cw, 2);
         for (; q < 0; q += 19) {
             int k = (q > -19) ? -q : 19;
             long t = p10lo(k), r = 0;
@@ -279,39 +281,39 @@ final class WidePrecisionKernel {
         if (above) {
             wordsNegate(v, n);
         }
-        WideFloat d = w.norm(v, n, 0, false);
+        Base2Float d = w.norm(v, n, 0, false);
         wordsNegate(v, n);
         v[n - 1] ^= Long.MIN_VALUE;
         return new Turns(d, odd, above, w.norm(v, n, 0, false));
     }
 
     /// sin, cos or tan of x = (-1)^xneg c 10^q: decimal128-c-libbid's trig.
-    private static Decimal128 trig(WidePrecisionArithmetic w, int fn, boolean xneg, long cLo, long cHi, int q,
+    private static Decimal128 trig(Base2FloatArithmetic w, int fn, boolean xneg, long cLo, long cHi, int q,
                                    int rounding, Context ctxnull) {
-        Turns t = turns(w, cLo, cHi, q, fn == WIDE_COS);
-        WideFloat pi = w.load(WIDE_PI, 2), v = sin(w, w.mul(pi, t.d()));
-        if (fn == WIDE_TAN) {
+        Turns t = turns(w, cLo, cHi, q, fn == TRIG_FUNCTION_COS);
+        Base2Float pi = w.load(BASE2_FLOAT_PI, 2), v = sin(w, w.mul(pi, t.d()));
+        if (fn == TRIG_FUNCTION_TAN) {
             v = w.div(v, sin(w, w.mul(pi, t.toHalf())));
         }
-        v = v.withSign((fn == WIDE_SIN) ? (xneg != t.odd()) : (fn == WIDE_COS) ? t.odd() : (xneg != t.above()));
-        return round(w, v, wideSafe(w), rounding, ctxnull);
+        v = v.withSign((fn == TRIG_FUNCTION_SIN) ? (xneg != t.odd()) : (fn == TRIG_FUNCTION_COS) ? t.odd() : (xneg != t.above()));
+        return round(w, v, base2FloatSafeBitCount(w), rounding, ctxnull);
     }
 
     /// atan t, for 0 <= t <= 1: y + atan((t cos y - sin y) / (cos y + t sin y)), y = atan t in double.
     /// A t below 2^-64 BN is its own arctangent to more than BN words (atan t = t - t^3/3 + ...).
-    private static WideFloat atan(WidePrecisionArithmetic w, WideFloat t) {
+    private static Base2Float atan(Base2FloatArithmetic w, Base2Float t) {
         if (w.isZero(t) || (t.e() < -64 * w.bn)) {
             return t;
         }
-        WideFloat y = w.ofDouble(Math.atan(w.toDouble(t)));
+        Base2Float y = w.ofDouble(Math.atan(w.toDouble(t)));
         if (!w.isZero(y)) {
-            WideFloat sn = sin(w, y), cs = sin(w, w.sub(w.load(WIDE_PI, 1), y));
+            Base2Float sn = sin(w, y), cs = sin(w, w.sub(w.load(BASE2_FLOAT_PI, 1), y));
             t = w.div(w.sub(w.mul(t, cs), sn), w.add(cs, w.mul(t, sn)));
         }
         if (w.isZero(t)) {
             return y;
         }
-        WideFloat q = w.sqr(t), s = w.of(0); // t is below 2^-45
+        Base2Float q = w.sqr(t), s = w.of(0); // t is below 2^-45
         for (int n = 64 * w.bn / (-2 * t.e()) + 2; n >= 0; n--) {
             s = w.sub(w.divw(w.of(1), 2 * n + 1), w.mul(q, s));
         }
@@ -322,53 +324,53 @@ final class WidePrecisionKernel {
     /// or divided by pi if pi. Not both are 0. For asin and acos, where one of them is at most 1 (the
     /// other's c and q are not used), the other is the root of 1 less its square, which is exact for
     /// an argument near 1.
-    private static Decimal128 angle(WidePrecisionArithmetic w, int fn, boolean pi, boolean neg, boolean left,
+    private static Decimal128 angle(Base2FloatArithmetic w, int fn, boolean pi, boolean neg, boolean left,
                                     long ycLo, long ycHi, int yq, long xcLo, long xcHi, int xq, int rounding,
                                     Context ctxnull) {
-        WideFloat y = w.pow10(w.of128(ycLo, ycHi), yq), x = w.pow10(w.of128(xcLo, xcHi), xq), one = w.of(1);
-        if (fn != WIDE_ATAN2) {
-            WideFloat a = (fn == WIDE_ASIN) ? y : x;
-            long cLo = (fn == WIDE_ASIN) ? ycLo : xcLo, cHi = (fn == WIDE_ASIN) ? ycHi : xcHi;
-            int q = (fn == WIDE_ASIN) ? yq : xq;
-            WideFloat less = w.sub(one, a);
+        Base2Float y = w.pow10(w.of128(ycLo, ycHi), yq), x = w.pow10(w.of128(xcLo, xcHi), xq), one = w.of(1);
+        if (fn != ARC_FUNCTION_ATAN2) {
+            Base2Float a = (fn == ARC_FUNCTION_ASIN) ? y : x;
+            long cLo = (fn == ARC_FUNCTION_ASIN) ? ycLo : xcLo, cHi = (fn == ARC_FUNCTION_ASIN) ? ycHi : xcHi;
+            int q = (fn == ARC_FUNCTION_ASIN) ? yq : xq;
+            Base2Float less = w.sub(one, a);
             if ((q <= 0) && (q >= -34)) { // exact, near 1
                 long tLo = p10lo(-q), tHi = p10hi(-q);
                 long dLo = tLo - cLo, dHi = tHi - cHi - ((Long.compareUnsigned(tLo, cLo) < 0) ? 1 : 0);
                 less = w.pow10(w.of128(dLo, dHi), q);
             }
-            WideFloat root = w.sqrt(w.mul(less, w.add(one, a)));
-            if (fn == WIDE_ASIN) {
+            Base2Float root = w.sqrt(w.mul(less, w.add(one, a)));
+            if (fn == ARC_FUNCTION_ASIN) {
                 x = root;
             } else {
                 y = root;
             }
         }
-        WideFloat d = w.sub(x, y), v, half = w.load(WIDE_PI, 1);
+        Base2Float d = w.sub(x, y), v, half = w.load(BASE2_FLOAT_PI, 1);
         if (d.neg()) {
             v = w.sub(half, atan(w, w.div(x, y)));
         } else {
             v = atan(w, w.div(y, x));
         }
         if (left) {
-            v = w.sub(w.load(WIDE_PI, 2), v);
+            v = w.sub(w.load(BASE2_FLOAT_PI, 2), v);
         }
         if (pi) {
-            v = w.div(v, w.load(WIDE_PI, 2));
+            v = w.div(v, w.load(BASE2_FLOAT_PI, 2));
         }
         v = v.withSign(neg);
-        return round(w, v, wideSafe(w), rounding, ctxnull);
+        return round(w, v, base2FloatSafeBitCount(w), rounding, ctxnull);
     }
 
     /// fn of x = (-1)^neg c 10^q, correctly rounded, with every flag. |x| below 10^5 for sinh
     /// and cosh; not 0, and inside the domain (acosh: x > 1; atanh: |x| < 1); not an exact
     /// result.
-    static Decimal128 widePrecisionHyperbolic(int fn, boolean neg, long cLo, long cHi, int q, int rounding,
+    static Decimal128 base2FloatHyperbolic(int fn, boolean neg, long cLo, long cHi, int q, int rounding,
                                               Context ctxnull) {
-        Decimal128 r = hyperbolic(W6, fn, neg, cLo, cHi, q, rounding, ctxnull);
+        Decimal128 r = hyperbolic(BASE2_FLOAT_384, fn, neg, cLo, cHi, q, rounding, ctxnull);
         if (r != null) {
             return r;
         }
-        r = hyperbolic(W12, fn, neg, cLo, cHi, q, rounding, ctxnull);
+        r = hyperbolic(BASE2_FLOAT_768, fn, neg, cLo, cHi, q, rounding, ctxnull);
         if (r != null) {
             return r;
         }
@@ -379,13 +381,13 @@ final class WidePrecisionKernel {
     /// fn of pi g, g = n 10^-k / 2^a (n nonzero, k at least 1, a 0 or 1) in (0, 1/4], with the sign
     /// neg, correctly rounded, with every flag. Never an exact result (D128TrigPi takes those), and
     /// for cos, g at least 10^-18 (D128TrigPi nudges 1 below that).
-    static Decimal128 widePrecisionTrigPi(int fn, boolean neg, long nLo, long nHi, int k, int a, int rounding,
+    static Decimal128 base2FloatTrigPi(int fn, boolean neg, long nLo, long nHi, int k, int a, int rounding,
                                           Context ctxnull) {
-        Decimal128 r = trigPi(W6, fn, neg, nLo, nHi, k, a, rounding, ctxnull);
+        Decimal128 r = trigPi(BASE2_FLOAT_384, fn, neg, nLo, nHi, k, a, rounding, ctxnull);
         if (r != null) {
             return r;
         }
-        r = trigPi(W12, fn, neg, nLo, nHi, k, a, rounding, ctxnull);
+        r = trigPi(BASE2_FLOAT_768, fn, neg, nLo, nHi, k, a, rounding, ctxnull);
         if (r != null) {
             return r;
         }
@@ -395,13 +397,13 @@ final class WidePrecisionKernel {
 
     /// sin, cos or tan of x = (-1)^xneg c 10^q, c nonzero and |x| at least 10^-21, correctly
     /// rounded, with every flag.
-    static Decimal128 widePrecisionTrig(int fn, boolean xneg, long cLo, long cHi, int q, int rounding,
+    static Decimal128 base2FloatTrig(int fn, boolean xneg, long cLo, long cHi, int q, int rounding,
                                         Context ctxnull) {
-        Decimal128 r = trig(W6, fn, xneg, cLo, cHi, q, rounding, ctxnull);
+        Decimal128 r = trig(BASE2_FLOAT_384, fn, xneg, cLo, cHi, q, rounding, ctxnull);
         if (r != null) {
             return r;
         }
-        r = trig(W12, fn, xneg, cLo, cHi, q, rounding, ctxnull);
+        r = trig(BASE2_FLOAT_768, fn, xneg, cLo, cHi, q, rounding, ctxnull);
         if (r != null) {
             return r;
         }
@@ -414,13 +416,13 @@ final class WidePrecisionKernel {
     /// atan2(y, 1)); for asin, y = c 10^q is the argument and x the root of 1 - y^2; for acos, x is
     /// |argument| and y the root of 1 - x^2. Not both of x and y are 0; asin and acos of an argument
     /// below 1 in magnitude; never an exact result.
-    static Decimal128 widePrecisionAngle(int fn, boolean pi, boolean neg, boolean left, long ycLo, long ycHi, int yq,
+    static Decimal128 base2FloatAngle(int fn, boolean pi, boolean neg, boolean left, long ycLo, long ycHi, int yq,
                                          long xcLo, long xcHi, int xq, int rounding, Context ctxnull) {
-        Decimal128 r = angle(W6, fn, pi, neg, left, ycLo, ycHi, yq, xcLo, xcHi, xq, rounding, ctxnull);
+        Decimal128 r = angle(BASE2_FLOAT_384, fn, pi, neg, left, ycLo, ycHi, yq, xcLo, xcHi, xq, rounding, ctxnull);
         if (r != null) {
             return r;
         }
-        r = angle(W12, fn, pi, neg, left, ycLo, ycHi, yq, xcLo, xcHi, xq, rounding, ctxnull);
+        r = angle(BASE2_FLOAT_768, fn, pi, neg, left, ycLo, ycHi, yq, xcLo, xcHi, xq, rounding, ctxnull);
         if (r != null) {
             return r;
         }

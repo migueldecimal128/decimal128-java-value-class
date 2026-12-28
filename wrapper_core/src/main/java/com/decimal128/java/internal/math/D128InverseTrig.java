@@ -40,10 +40,10 @@ import static com.decimal128.java.internal.math.FixedPointTrigTables.TRIG_DEC_PI
 import static com.decimal128.java.internal.math.FixedPointTrigTables.TRIG_DEC_PI_OVER_4_ABOVE_HALF;
 import static com.decimal128.java.internal.math.FixedPointTrigTables.TRIG_DEC_PI_OVER_4_HI;
 import static com.decimal128.java.internal.math.FixedPointTrigTables.TRIG_DEC_PI_OVER_4_LO;
-import static com.decimal128.java.internal.math.WidePrecisionKernel.WIDE_ACOS;
-import static com.decimal128.java.internal.math.WidePrecisionKernel.WIDE_ASIN;
-import static com.decimal128.java.internal.math.WidePrecisionKernel.WIDE_ATAN2;
-import static com.decimal128.java.internal.math.WidePrecisionKernel.widePrecisionAngle;
+import static com.decimal128.java.internal.math.Base2FloatKernel.ARC_FUNCTION_ACOS;
+import static com.decimal128.java.internal.math.Base2FloatKernel.ARC_FUNCTION_ASIN;
+import static com.decimal128.java.internal.math.Base2FloatKernel.ARC_FUNCTION_ATAN2;
+import static com.decimal128.java.internal.math.Base2FloatKernel.base2FloatAngle;
 import static com.decimal128.java.internal.primitive.CalcBitLenDigitLen.digitLen_int_128;
 import static com.decimal128.java.internal.primitive.Residue.RESIDUE_GT_HALF;
 import static com.decimal128.java.internal.primitive.Residue.RESIDUE_LT_HALF;
@@ -65,7 +65,7 @@ import com.decimal128.java.internal.primitive.U128;
 // A port of decimal128-c's D128InverseTrig.c, after decimal128-c-libbid 648b420
 // (src/bid128_trig.c, arc, atan, atan2) for the special values and the tiny arguments, with the
 // half-revolution forms added: the angle of a point, in fixed point (FixedPointTrig) or, when its
-// error bound does not decide the rounding, in the wide-precision kernel (WidePrecisionKernel).
+// error bound does not decide the rounding, in the base-2 float kernel (Base2FloatKernel).
 // Tiny arguments: asin x = x + x^3/6 + ... is x nudged away from zero, atan x = x - x^3/3 + ...
 // toward it; a tiny y/x makes atan2 a nudge of y/x, of pi or of pi/2.
 public final class D128InverseTrig {
@@ -186,7 +186,7 @@ public final class D128InverseTrig {
             if ((r = fixedPointAngle(true, neg, false, ycLo, ycHi, xcLo, xcHi, q, e10, rounding, ctxnull)) != null) {
                 return r;
             }
-            return widePrecisionAngle(WIDE_ATAN2, true, neg, false, ycLo, ycHi, yq, xcLo, xcHi, xq, rounding,
+            return base2FloatAngle(ARC_FUNCTION_ATAN2, true, neg, false, ycLo, ycHi, yq, xcLo, xcHi, xq, rounding,
                                       ctxnull);
         }
         if ((r = fixedPointAngle(pi, neg, left, ycLo, ycHi, xcLo, xcHi, yq - xq, 0, rounding, ctxnull)) != null) {
@@ -204,7 +204,7 @@ public final class D128InverseTrig {
                 return quotientRounded(neg, z.zLo(), z.zHi(), z.e(), true, rounding, ctxnull);
             }
         }
-        return widePrecisionAngle(WIDE_ATAN2, pi, neg, left, ycLo, ycHi, yq, xcLo, xcHi, xq, rounding, ctxnull);
+        return base2FloatAngle(ARC_FUNCTION_ATAN2, pi, neg, left, ycLo, ycHi, yq, xcLo, xcHi, xq, rounding, ctxnull);
     }
 
     /// atan or atanPi
@@ -287,7 +287,7 @@ public final class D128InverseTrig {
             if ((r = fixedPointAngle(true, neg, false, cLo, cHi, 1, 0, qs, e10, rounding, ctxnull)) != null) {
                 return r;
             }
-            return widePrecisionAngle(WIDE_ASIN, true, neg, false, cLo, cHi, q, 0, 0, 0, rounding, ctxnull);
+            return base2FloatAngle(ARC_FUNCTION_ASIN, true, neg, false, cLo, cHi, q, 0, 0, 0, rounding, ctxnull);
         }
         if ((r = fixedPointArcSinCos(acos, pi, neg, cLo, cHi, q, rounding, ctxnull)) != null) {
             return r;
@@ -297,9 +297,9 @@ public final class D128InverseTrig {
             return r;
         }
         if (acos) {
-            return widePrecisionAngle(WIDE_ACOS, pi, false, neg, 0, 0, 0, cLo, cHi, q, rounding, ctxnull);
+            return base2FloatAngle(ARC_FUNCTION_ACOS, pi, false, neg, 0, 0, 0, cLo, cHi, q, rounding, ctxnull);
         }
-        return widePrecisionAngle(WIDE_ASIN, pi, neg, false, cLo, cHi, q, 0, 0, 0, rounding, ctxnull);
+        return base2FloatAngle(ARC_FUNCTION_ASIN, pi, neg, false, cLo, cHi, q, 0, 0, 0, rounding, ctxnull);
     }
 
     /// c 10^k, below 10^34, into out {low, high}

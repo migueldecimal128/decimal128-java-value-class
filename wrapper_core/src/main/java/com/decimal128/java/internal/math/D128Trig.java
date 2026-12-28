@@ -22,10 +22,10 @@ import static com.decimal128.java.internal.core.Round05Up.round05Up_finish_ctxnu
 import static com.decimal128.java.internal.math.FixedPointElementary.fixedNudge;
 import static com.decimal128.java.internal.math.FixedPointTrig.fixedPointTrig;
 import static com.decimal128.java.internal.math.FixedPointTrig.fixedPointTrigNearZero;
-import static com.decimal128.java.internal.math.WidePrecisionKernel.WIDE_COS;
-import static com.decimal128.java.internal.math.WidePrecisionKernel.WIDE_SIN;
-import static com.decimal128.java.internal.math.WidePrecisionKernel.WIDE_TAN;
-import static com.decimal128.java.internal.math.WidePrecisionKernel.widePrecisionTrig;
+import static com.decimal128.java.internal.math.Base2FloatKernel.TRIG_FUNCTION_COS;
+import static com.decimal128.java.internal.math.Base2FloatKernel.TRIG_FUNCTION_SIN;
+import static com.decimal128.java.internal.math.Base2FloatKernel.TRIG_FUNCTION_TAN;
+import static com.decimal128.java.internal.math.Base2FloatKernel.base2FloatTrig;
 import static com.decimal128.java.internal.primitive.CalcBitLenDigitLen.digitLen_int_128;
 
 import com.decimal128.java.Decimal128;
@@ -42,7 +42,7 @@ import com.decimal128.java.internal.primitive.U128;
 // (sin, x - x^3/6) or away from it (tan, x + x^3/3), and 1 nudged down (cos, 1 - x^2/2). The rest
 // in fixed point (FixedPointTrig) for |x| below 10^38, with a 4-word series behind it for |x|
 // below 10^-3, and otherwise, or when its error bound does not decide the rounding, in the
-// wide-precision kernel (WidePrecisionKernel), whose reduction takes any exponent: correctly
+// base-2 float kernel (Base2FloatKernel), whose reduction takes any exponent: correctly
 // rounded.
 public final class D128Trig {
 
@@ -64,7 +64,7 @@ public final class D128Trig {
         }
         boolean neg = d128_signFlag(x);
         if (d128_isZero(x)) {
-            if (fn == WIDE_COS) {
+            if (fn == TRIG_FUNCTION_COS) {
                 return d128_fromInt64QExp_ctxnull(1, 0, ctxnull);
             }
             return d128_zero(neg, 0);
@@ -74,10 +74,10 @@ public final class D128Trig {
         int q = d128_qExp(x);
         int n = digitLen_int_128(cLo, cHi);
         if (q + n <= -20) { // 1 - x^2/2, or x and a term in x^3
-            if (fn == WIDE_COS) {
+            if (fn == TRIG_FUNCTION_COS) {
                 return fixedNudge(false, 1, 0, 0, false, rounding, ctxnull);
             }
-            return fixedNudge(neg, cLo, cHi, q, fn == WIDE_TAN, rounding, ctxnull);
+            return fixedNudge(neg, cLo, cHi, q, fn == TRIG_FUNCTION_TAN, rounding, ctxnull);
         }
         Decimal128 r;
         if ((q + n <= 38) && ((r = fixedPointTrig(fn, neg, cLo, cHi, q, rounding, ctxnull)) != null)) {
@@ -86,54 +86,54 @@ public final class D128Trig {
         if ((q + n <= -3) && ((r = fixedPointTrigNearZero(fn, neg, cLo, cHi, q, rounding, ctxnull)) != null)) {
             return r;
         }
-        return widePrecisionTrig(fn, neg, cLo, cHi, q, rounding, ctxnull);
+        return base2FloatTrig(fn, neg, cLo, cHi, q, rounding, ctxnull);
     }
 
     public static Decimal128 d128_sin_rnd_ctxnull(Decimal128 x, int rounding, Context ctxnull) {
-        return trig(WIDE_SIN, x, rounding, ctxnull);
+        return trig(TRIG_FUNCTION_SIN, x, rounding, ctxnull);
     }
 
     public static Decimal128 d128_sin_tte(Decimal128 x) {
-        return trig(WIDE_SIN, x, ROUND_TIES_TO_EVEN, null);
+        return trig(TRIG_FUNCTION_SIN, x, ROUND_TIES_TO_EVEN, null);
     }
 
     public static Decimal128 d128_sin_rnd(Decimal128 x, int rnd) {
-        return trig(WIDE_SIN, x, rnd, null);
+        return trig(TRIG_FUNCTION_SIN, x, rnd, null);
     }
 
     public static Decimal128 d128_sin_ctx(Decimal128 x, Context ctx) {
-        return trig(WIDE_SIN, x, ctx.round, ctx);
+        return trig(TRIG_FUNCTION_SIN, x, ctx.round, ctx);
     }
 
     public static Decimal128 d128_cos_rnd_ctxnull(Decimal128 x, int rounding, Context ctxnull) {
-        return trig(WIDE_COS, x, rounding, ctxnull);
+        return trig(TRIG_FUNCTION_COS, x, rounding, ctxnull);
     }
 
     public static Decimal128 d128_cos_tte(Decimal128 x) {
-        return trig(WIDE_COS, x, ROUND_TIES_TO_EVEN, null);
+        return trig(TRIG_FUNCTION_COS, x, ROUND_TIES_TO_EVEN, null);
     }
 
     public static Decimal128 d128_cos_rnd(Decimal128 x, int rnd) {
-        return trig(WIDE_COS, x, rnd, null);
+        return trig(TRIG_FUNCTION_COS, x, rnd, null);
     }
 
     public static Decimal128 d128_cos_ctx(Decimal128 x, Context ctx) {
-        return trig(WIDE_COS, x, ctx.round, ctx);
+        return trig(TRIG_FUNCTION_COS, x, ctx.round, ctx);
     }
 
     public static Decimal128 d128_tan_rnd_ctxnull(Decimal128 x, int rounding, Context ctxnull) {
-        return trig(WIDE_TAN, x, rounding, ctxnull);
+        return trig(TRIG_FUNCTION_TAN, x, rounding, ctxnull);
     }
 
     public static Decimal128 d128_tan_tte(Decimal128 x) {
-        return trig(WIDE_TAN, x, ROUND_TIES_TO_EVEN, null);
+        return trig(TRIG_FUNCTION_TAN, x, ROUND_TIES_TO_EVEN, null);
     }
 
     public static Decimal128 d128_tan_rnd(Decimal128 x, int rnd) {
-        return trig(WIDE_TAN, x, rnd, null);
+        return trig(TRIG_FUNCTION_TAN, x, rnd, null);
     }
 
     public static Decimal128 d128_tan_ctx(Decimal128 x, Context ctx) {
-        return trig(WIDE_TAN, x, ctx.round, ctx);
+        return trig(TRIG_FUNCTION_TAN, x, ctx.round, ctx);
     }
 }

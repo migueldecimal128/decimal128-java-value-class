@@ -3,30 +3,30 @@
 
 package com.decimal128.java.internal.math;
 
-// Constants of the wide-precision kernel, 12 words, least significant first, the top bit of the
-// last word set: decimal128-c's WidePrecisionTables.h, from decimal128-c-libbid 648b420
+// Constants of the base-2 float kernel, 12 words, least significant first, the top bit of the
+// last word set: decimal128-c's Base2FloatTables.h, from decimal128-c-libbid 648b420
 // src/bid_wide_tables.h (make_wide_tables.py), transcribed by a script. No caller writes an element.
-final class WidePrecisionTables {
+final class Base2FloatTables {
 
-    private WidePrecisionTables() {
+    private Base2FloatTables() {
     }
 
     // ln 2, 768 fraction bits
-    static final long[] WIDE_LN2 = {
+    static final long[] BASE2_FLOAT_LN2 = {
         0x256fa0ec7657f74bL, 0xb9ea9bc3b136603bL, 0x1acbda11317c387eL, 0x3e96ca16224ae8c5L,
         0x27573b291169b825L, 0xed2eae35c1382144L, 0x559552fb4afa1b10L, 0xe7b876206debac98L,
         0x8a0d175b8baafa2bL, 0x40f343267298b62dL, 0xc9e3b39803f2f6afL, 0xb17217f7d1cf79abL};
 
     // pi / 4, 768 fraction bits (pi with the exponent 2)
-    static final long[] WIDE_PI = {
+    static final long[] BASE2_FLOAT_PI = {
         0xee386bfb5a899fa6L, 0x0bff5cb6f406b7edL, 0xf44c42e9a637ed6bL, 0xe485b576625e7ec6L,
         0x4fe1356d6d51c245L, 0x302b0a6df25f1437L, 0xef9519b3cd3a431bL, 0x514a08798e3404ddL,
         0x020bbea63b139b22L, 0x29024e088a67cc74L, 0xc4c6628b80dc1cd1L, 0xc90fdaa22168c234L
     };
 
-    static final int WIDE_INV_PI_WORDS = 338;
+    static final int BASE2_FLOAT_INV_PI_WORDS = 338;
 
-    static final long[] WIDE_INV_PI = {
+    static final long[] BASE2_FLOAT_INV_PI = {
         0xb8f15baad4c53e00L, 0xaa99f8531eda1cccL, 0xc93a49a71c05497bL, 0x3c71553b2867f0aaL,
         0x7e4fd2fb951c4e34L, 0x1361183878020a09L, 0x42cb4bb595648fc5L, 0x8f0de886da69c34fL,
         0x405005b95188ae2fL, 0x5325ee01615f09dfL, 0xcac711a49bcc1afaL, 0xb0f11bf8d1104f7fL,

@@ -18,25 +18,25 @@ import static com.decimal128.java.internal.math.FixedPointExpLog.lnCore;
 import static com.decimal128.java.internal.math.FixedPointExpLog.p10hi;
 import static com.decimal128.java.internal.math.FixedPointExpLog.p10lo;
 import static com.decimal128.java.internal.math.FixedPointExpLog.toFixed;
-import static com.decimal128.java.internal.math.WidePrecisionArithmetic.W4;
-import static com.decimal128.java.internal.math.WidePrecisionKernel.WIDE_ACOSH;
-import static com.decimal128.java.internal.math.WidePrecisionKernel.WIDE_ASINH;
-import static com.decimal128.java.internal.math.WidePrecisionKernel.WIDE_COSH;
-import static com.decimal128.java.internal.math.WidePrecisionKernel.WIDE_SINH;
-import static com.decimal128.java.internal.math.WidePrecisionKernel.WIDE_TANH;
+import static com.decimal128.java.internal.math.Base2FloatArithmetic.BASE2_FLOAT_256;
+import static com.decimal128.java.internal.math.Base2FloatKernel.HYPERBOLIC_FUNCTION_ACOSH;
+import static com.decimal128.java.internal.math.Base2FloatKernel.HYPERBOLIC_FUNCTION_ASINH;
+import static com.decimal128.java.internal.math.Base2FloatKernel.HYPERBOLIC_FUNCTION_COSH;
+import static com.decimal128.java.internal.math.Base2FloatKernel.HYPERBOLIC_FUNCTION_SINH;
+import static com.decimal128.java.internal.math.Base2FloatKernel.HYPERBOLIC_FUNCTION_TANH;
 import static com.decimal128.java.internal.primitive.CalcBitLenDigitLen.digitLen_int_128;
 
 import com.decimal128.java.Decimal128;
 import com.decimal128.java.internal.core.Context;
 import com.decimal128.java.internal.math.FixedPointExpLog.ExpFixedResult;
-import com.decimal128.java.internal.math.WidePrecisionArithmetic.WideFloat;
+import com.decimal128.java.internal.math.Base2FloatArithmetic.Base2Float;
 
-// sinh, cosh and tanh on the fixed-point e^x of FixedPointExpLog (expCore), asinh, acosh and
-// atanh on its ln(1 + v) (lnCore), with short series near 0 and a 4-word binary floating point
-// (WidePrecisionArithmetic.W4) between them. Like FixedPointElementary's functions, each returns
-// the correctly rounded result, with its flags in ctxnull, when its error bound decides the
-// rounding, and null, with no flags, when it does not; the caller then takes the wide-precision
-// kernel (WidePrecisionKernel). A port of decimal128-c's FixedPointHyperbolic.c.
+// sinh, cosh and tanh on the fixed-point e^x of FixedPointExpLog (expCore), asinh, acosh and atanh
+// on its ln(1 + v) (lnCore), with short series near 0 and a 4-word binary floating point
+// (Base2FloatArithmetic.BASE2_FLOAT_256) between them. Like FixedPointElementary's functions, each
+// returns the correctly rounded result, with its flags in ctxnull, when its error bound decides the
+// rounding, and null, with no flags, when it does not; the caller then takes the base-2 float
+// kernel (Base2FloatKernel). A port of decimal128-c's FixedPointHyperbolic.c.
 //
 // Error bounds. A value v with a relative error below 2^-R, rounded to 34 digits (v below 10^34
 // units, 10^34 < 2^113), is off by less than 2^(113 - R) of a unit: fixedDecimal's window is R -
@@ -48,7 +48,7 @@ final class FixedPointHyperbolic {
     private FixedPointHyperbolic() {
     }
 
-    private static final WidePrecisionArithmetic W = W4;
+    private static final Base2FloatArithmetic W = BASE2_FLOAT_256;
 
     private static int bitLen(long w) {
         return 64 - Long.numberOfLeadingZeros(w);
@@ -56,18 +56,18 @@ final class FixedPointHyperbolic {
 
     /// |x| = c 10^q as a 4-word number, from c times or divided by 19 digits at a time: |q| at
     /// most 76.
-    private static WideFloat decimalValue(long cLo, long cHi, int q) {
+    private static Base2Float decimalValue(long cLo, long cHi, int q) {
         return W.pow10(W.of128(cLo, cHi), q);
     }
 
     /// y 10^k from expCore: y has 188 fraction bits.
-    private static WideFloat expValue(long[] y, int k) {
+    private static Base2Float expValue(long[] y, int k) {
         long[] w = {0, 0, y[0], y[1], y[2]};
         return W.pow10(W.norm(w, 5, 4, false), k);
     }
 
     /// v, at least 10^-42 and below 2^128, rounded, its error being below 2^-window of a unit.
-    private static Decimal128 roundValue(WideFloat v, int window, boolean neg, int rounding, Context ctxnull) {
+    private static Decimal128 roundValue(Base2Float v, int window, boolean neg, int rounding, Context ctxnull) {
         if (window < 20) {
             return null;
         }
@@ -82,7 +82,7 @@ final class FixedPointHyperbolic {
     }
 
     /// s = ln v, for v at least 1: 192 fraction bits and a whole word.
-    private static void lnOfValue(WideFloat v, long[] s) {
+    private static void lnOfValue(Base2Float v, long[] s) {
         long[] vw = v.w();
         // v = 2^(e - 1) (1 + f), f being the 192 bits after the first
         long[] f = {(vw[1] << 1) | (vw[0] >>> 63), (vw[2] << 1) | (vw[1] >>> 63), (vw[3] << 1) | (vw[2] >>> 63)};
@@ -145,8 +145,8 @@ final class FixedPointHyperbolic {
 
     /// The odd series near 0, for |x| below 2^-16: seven terms leave out less than 2^-224 of it.
     /// sinh x / x = 1 + x^2/3! + x^4/5! + ...
-    private static WideFloat sinhOverX(WideFloat x2) {
-        WideFloat one = W.of(1), s = one;
+    private static Base2Float sinhOverX(Base2Float x2) {
+        Base2Float one = W.of(1), s = one;
         for (long n = 7; n >= 1; n--) {
             s = W.add(one, W.divw(W.mul(x2, s), (2 * n) * (2 * n + 1)));
         }
@@ -154,8 +154,8 @@ final class FixedPointHyperbolic {
     }
 
     /// cosh x = 1 + x^2/2! + x^4/4! + ...
-    private static WideFloat coshSeries(WideFloat x2) {
-        WideFloat one = W.of(1), s = one;
+    private static Base2Float coshSeries(Base2Float x2) {
+        Base2Float one = W.of(1), s = one;
         for (long n = 7; n >= 1; n--) {
             s = W.add(one, W.divw(W.mul(x2, s), (2 * n - 1) * (2 * n)));
         }
@@ -164,8 +164,8 @@ final class FixedPointHyperbolic {
 
     /// asinh x / x = 1 - x^2/6 + 3x^4/40 - ..., the ratio of the terms being -x^2 (2n - 1)^2 /
     /// (2n (2n + 1))
-    private static WideFloat asinhOverX(WideFloat x2) {
-        WideFloat one = W.of(1), s = one;
+    private static Base2Float asinhOverX(Base2Float x2) {
+        Base2Float one = W.of(1), s = one;
         for (long n = 7; n >= 1; n--) {
             s = W.sub(one, W.divw(W.mulw(W.mul(x2, s), (2 * n - 1) * (2 * n - 1)), (2 * n) * (2 * n + 1)));
         }
@@ -173,8 +173,8 @@ final class FixedPointHyperbolic {
     }
 
     /// atanh x / x = 1 + x^2/3 + x^4/5 + ..., the ratio of the terms being x^2 (2n - 1) / (2n + 1)
-    private static WideFloat atanhOverX(WideFloat x2) {
-        WideFloat one = W.of(1), s = one;
+    private static Base2Float atanhOverX(Base2Float x2) {
+        Base2Float one = W.of(1), s = one;
         for (long n = 7; n >= 1; n--) {
             s = W.add(one, W.divw(W.mulw(W.mul(x2, s), 2 * n - 1), 2 * n + 1));
         }
@@ -185,13 +185,13 @@ final class FixedPointHyperbolic {
     /// series leave out less than 2^-224: R is above 244, so the window can be 130. It must be
     /// that wide for a short x, whose first terms can be exact in 34 digits: cosh 4E-16 = 1 +
     /// 8E-32 + 6.7E-64.
-    private static Decimal128 nearZero(int fn, boolean neg, WideFloat x, int rounding, Context ctxnull) {
-        WideFloat x2 = W.sqr(x), v;
+    private static Decimal128 nearZero(int fn, boolean neg, Base2Float x, int rounding, Context ctxnull) {
+        Base2Float x2 = W.sqr(x), v;
         switch (fn) {
-            case WIDE_SINH: v = W.mul(x, sinhOverX(x2)); break;
-            case WIDE_COSH: v = coshSeries(x2); break;
-            case WIDE_TANH: v = W.div(W.mul(x, sinhOverX(x2)), coshSeries(x2)); break;
-            case WIDE_ASINH: v = W.mul(x, asinhOverX(x2)); break;
+            case HYPERBOLIC_FUNCTION_SINH: v = W.mul(x, sinhOverX(x2)); break;
+            case HYPERBOLIC_FUNCTION_COSH: v = coshSeries(x2); break;
+            case HYPERBOLIC_FUNCTION_TANH: v = W.div(W.mul(x, sinhOverX(x2)), coshSeries(x2)); break;
+            case HYPERBOLIC_FUNCTION_ASINH: v = W.mul(x, asinhOverX(x2)); break;
             default: v = W.mul(x, atanhOverX(x2)); break; // atanh
         }
         return roundValue(v, 130, neg, rounding, ctxnull);
@@ -205,7 +205,7 @@ final class FixedPointHyperbolic {
         if ((o[4] == 0) && ((o[3] >>> 48) == 0)) { // below 2^-16
             return nearZero(fn, neg, decimalValue(cLo, cHi, q), rounding, ctxnull);
         }
-        if (fn == WIDE_TANH) {
+        if (fn == HYPERBOLIC_FUNCTION_TANH) {
             if (o[4] >= 40) { // 1 - 2e^-2|x| (1 - ...), and 2e^-80 is below half a unit below 1
                 return fixedNudge(neg, 1, 0, 0, false, rounding, ctxnull);
             }
@@ -220,7 +220,7 @@ final class FixedPointHyperbolic {
             if (k == NO_EXPONENT) {
                 return null;
             }
-            WideFloat one = W.of(1), t = W.sub(one, W.scale(W.inv(W.add(expValue(y, (int) k), one)), 1));
+            Base2Float one = W.of(1), t = W.sub(one, W.scale(W.inv(W.add(expValue(y, (int) k), one)), 1));
             return roundValue(t, 69 + t.e(), neg, rounding, ctxnull);
         }
         if (o[4] >= 70) { // e^|x| / 2 = e^(|x| - ln 2): e^-|x| is below 2^-89 of a unit, and expFixed's error 2^-75
@@ -252,11 +252,11 @@ final class FixedPointHyperbolic {
         if (k2 == NO_EXPONENT) {
             return null;
         }
-        WideFloat e1 = expValue(y1, (int) k1), e2 = expValue(y2, (int) k2), sum = W.add(e1, e2);
-        if (fn == WIDE_COSH) {
+        Base2Float e1 = expValue(y1, (int) k1), e2 = expValue(y2, (int) k2), sum = W.add(e1, e2);
+        if (fn == HYPERBOLIC_FUNCTION_COSH) {
             return roundValue(W.scale(sum, -1), 69, false, rounding, ctxnull);
         }
-        WideFloat d = W.sub(e1, e2);
+        Base2Float d = W.sub(e1, e2);
         return roundValue(W.scale(d, -1), 69 - (sum.e() - d.e()), neg, rounding, ctxnull);
     }
 
@@ -269,16 +269,16 @@ final class FixedPointHyperbolic {
             lnOfTwice(cLo, cHi, q, s);
             return roundLog(s, false, neg, rounding, ctxnull);
         }
-        WideFloat x = decimalValue(cLo, cHi, q), one = W.of(1);
-        if ((fn != WIDE_ACOSH) && (x.e() <= -16)) { // below 2^-16
+        Base2Float x = decimalValue(cLo, cHi, q), one = W.of(1);
+        if ((fn != HYPERBOLIC_FUNCTION_ACOSH) && (x.e() <= -16)) { // below 2^-16
             return nearZero(fn, neg, x, rounding, ctxnull);
         }
-        if (fn == WIDE_ASINH) {
+        if (fn == HYPERBOLIC_FUNCTION_ASINH) {
             lnOfValue(W.add(x, W.sqrt(W.add(W.sqr(x), one))), s); // ln(|x| + sqrt(x^2 + 1))
             return roundLog(s, false, neg, rounding, ctxnull);
         }
         // |x - 1|, exactly when q is from -34 to 0
-        WideFloat less;
+        Base2Float less;
         if ((q <= 0) && (q >= -34)) {
             long oneLo = p10lo(-q), oneHi = p10hi(-q), dLo, dHi;
             if (isBelow128(cLo, cHi, oneLo, oneHi)) {
@@ -293,11 +293,11 @@ final class FixedPointHyperbolic {
             less = W.sub(x, one);
         }
         less = less.withSign(false);
-        if ((fn == WIDE_ACOSH) && (less.e() <= -16)) { // d = x - 1 below 2^-16: 2 asinh sqrt(d/2), as nearZero
-            WideFloat half = W.scale(less, -1), y = W.sqrt(half);
+        if ((fn == HYPERBOLIC_FUNCTION_ACOSH) && (less.e() <= -16)) { // d = x - 1 below 2^-16: 2 asinh sqrt(d/2), as nearZero
+            Base2Float half = W.scale(less, -1), y = W.sqrt(half);
             return roundValue(W.scale(W.mul(y, asinhOverX(half)), 1), 130, false, rounding, ctxnull);
         }
-        if (fn == WIDE_ACOSH) { // ln(1 + d + sqrt(d (d + 2))), d = x - 1
+        if (fn == HYPERBOLIC_FUNCTION_ACOSH) { // ln(1 + d + sqrt(d (d + 2))), d = x - 1
             lnOfValue(W.add(one, W.add(less, W.sqrt(W.mul(less, W.add(less, W.of(2)))))), s);
             return roundLog(s, false, false, rounding, ctxnull);
         }
@@ -305,11 +305,11 @@ final class FixedPointHyperbolic {
         return roundLog(s, true, neg, rounding, ctxnull);
     }
 
-    /// fn of x = (-1)^neg c 10^q, for the x that widePrecisionHyperbolic takes and with |x| at
+    /// fn of x = (-1)^neg c 10^q, for the x that base2FloatHyperbolic takes and with |x| at
     /// least 10^-20 (D128Hyperbolic nudges smaller ones); tanh's |x| is below 100.
     static Decimal128 fixedPointHyperbolic(int fn, boolean neg, long cLo, long cHi, int q, int rounding,
                                            Context ctxnull) {
-        if ((fn == WIDE_SINH) || (fn == WIDE_COSH) || (fn == WIDE_TANH)) {
+        if ((fn == HYPERBOLIC_FUNCTION_SINH) || (fn == HYPERBOLIC_FUNCTION_COSH) || (fn == HYPERBOLIC_FUNCTION_TANH)) {
             return expBased(fn, neg, cLo, cHi, q, rounding, ctxnull);
         }
         return lnBased(fn, neg, cLo, cHi, q, rounding, ctxnull);
