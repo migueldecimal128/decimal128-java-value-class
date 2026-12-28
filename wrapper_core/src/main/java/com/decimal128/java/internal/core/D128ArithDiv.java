@@ -133,7 +133,7 @@ public final class D128ArithDiv {
         // test of g.
         if (xhi == 0) {
             int tb = Long.numberOfTrailingZeros(b);
-            // fives_64, written in: the count fb and g, b without its twos and fives.
+            // factorsOf5_64, written in: the count fb and g, b without its twos and fives.
             long g = b >>> tb;
             int fb = 0;
             while (true) {
@@ -145,7 +145,7 @@ public final class D128ArithDiv {
                 fb = fb + 1;
             }
             if (Long.remainderUnsigned(a, g) == 0) {
-                int fa = fivesUpTo_128(a, 0, fb);
+                int fa = factorsOf5UpTo_128(a, 0, fb);
                 int j = Math.max(Math.max(tb - Long.numberOfTrailingZeros(a), fb - fa), 0);
                 if (j <= 19) {
                     long p10 = pow10_128_dw0(j);
@@ -253,12 +253,12 @@ public final class D128ArithDiv {
             // power for which b divides x * 10^j (see the one-word test above): one exact
             // division by 10^(k - j).
             int tb = Long.numberOfTrailingZeros(b);
-            int fb = fives_64(b >>> tb);
+            int fb = factorsOf5_64(b >>> tb);
             int tx = Long.numberOfTrailingZeros(a);
             if (a == 0) {
                 tx = 64 + Long.numberOfTrailingZeros(xhi);
             }
-            int j = Math.max(Math.max(tb - tx, fb - fivesUpTo_128(a, xhi, fb)), 0);
+            int j = Math.max(Math.max(tb - tx, fb - factorsOf5UpTo_128(a, xhi, fb)), 0);
             // divExactPow10_128, written in: the factor 2^(k-j) a shift, the factor 5^(k-j)
             // a multiply by its inverse modulo 2^128.
             int sd = k - j;
@@ -383,8 +383,8 @@ public final class D128ArithDiv {
                 yol = yhi >>> (ty - 64);
                 yoh = 0;
             }
-            int fy = fivesUpTo_128(yol, yoh, 64);
-            int j = Math.max(Math.max(ty - tx, fy - fivesUpTo_128(a, xhi, fy)), 0);
+            int fy = factorsOf5UpTo_128(yol, yoh, 64);
+            int j = Math.max(Math.max(ty - tx, fy - factorsOf5UpTo_128(a, xhi, fy)), 0);
             // divExactPow10_128, written in.
             int sd = k - j;
             long lo = shr64(q0, sd) | shl64(q1, 64 - sd);
@@ -410,11 +410,11 @@ public final class D128ArithDiv {
         return t + 1 - (int) borrow(c, pow10_128_dw0(t));
     }
 
-    // fives_64 returns how many times 5 divides n (n != 0). n is a multiple of 5 exactly
+    // factorsOf5_64 returns how many times 5 divides n (n != 0). n is a multiple of 5 exactly
     // when n times the inverse of 5 modulo 2^64 is at most floor((2^64 - 1) / 5), and that
     // product is then n / 5. (Java returns one value: d128_divide_tte writes the loop in
     // where it also needs n without its fives.)
-    static int fives_64(long n) {
+    static int factorsOf5_64(long n) {
         int c = 0;
         while (true) {
             long m = n * 0xCCCCCCCCCCCCCCCDL;
@@ -426,9 +426,9 @@ public final class D128ArithDiv {
         }
     }
 
-    // fivesUpTo_128 returns how many times 5 divides (hi:lo), which is not zero, up to
-    // limit: the 128-bit form of fives_64's test.
-    static int fivesUpTo_128(long lo, long hi, int limit) {
+    // factorsOf5UpTo_128 returns how many times 5 divides (hi:lo), which is not zero, up to
+    // limit: the 128-bit form of factorsOf5_64's test.
+    static int factorsOf5UpTo_128(long lo, long hi, int limit) {
         int c = 0;
         while (c < limit) {
             // m = (hi:lo) * (2^128 inverse of 5), modulo 2^128.
