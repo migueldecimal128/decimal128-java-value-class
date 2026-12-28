@@ -32,10 +32,10 @@ import static com.decimal128.java.internal.primitive.DivPow10WordReciprocal.udiv
 // decimal128-c's FixedPointExpLog.h, copied there from decimal128-c-libbid 7180e91
 // (src/bid_fixed.h and src/bid_explog.h); only expFixed differs from libbid: it returns
 // the digits, the exponent and whether the fraction is above a half, which the caller
-// rounds, instead of a BID value. dividedBy64 and unitOverTen (the C's u128_div64 and
-// fixed_unitOverTen) are decimal128-c's.
+// rounds, instead of a BID value. dividedBy64 and fixedUnitOverTen (the C's u128_div64 and
+// fixedUnitOverTen) are decimal128-c's.
 //
-// In Java: a three-word fraction (the C's F3) is a long[3]; the functions that make one
+// In Java: a three-word fraction (the C's FixedThreeWords) is a long[3]; the functions that make one
 // write it into an array the caller passes (which may be one of the operands: each reads
 // its operands before it writes), and never into a table. A 128-bit value (the C's u128)
 // is its two words, high and low; a function that returns one writes it into a long[2]
@@ -97,10 +97,10 @@ final class FixedPointExpLog {
         return hi;
     }
 
-    // MARK: - Three-word fractions (the C's F3)
+    // MARK: - Three-word fractions (the C's FixedThreeWords)
 
-    /// r = a + b; returns the carry out (the C's f3_add).
-    static long f3Add(long[] r, long[] a, long[] b) {
+    /// r = a + b; returns the carry out (the C's fixedAdd).
+    static long fixedAdd(long[] r, long[] a, long[] b) {
         long a0 = a[0], a1 = a[1], a2 = a[2], b0 = b[0], b1 = b[1], b2 = b[2];
         long r0 = a0 + b0;
         long c = carryOfSum(a0, b0, r0);
@@ -114,8 +114,8 @@ final class FixedPointExpLog {
         return c;
     }
 
-    /// r = a - b, modulo 2^192 (the C's f3_sub).
-    static void f3Sub(long[] r, long[] a, long[] b) {
+    /// r = a - b, modulo 2^192 (the C's fixedSubtract).
+    static void fixedSubtract(long[] r, long[] a, long[] b) {
         long a0 = a[0], a1 = a[1], a2 = a[2], b0 = b[0], b1 = b[1], b2 = b[2];
         long r0 = a0 - b0;
         long c = borrowOfDifference(a0, b0, r0);
@@ -127,8 +127,8 @@ final class FixedPointExpLog {
         r[2] = r2;
     }
 
-    /// r = the high 192 bits of a * b (the C's f3_mul).
-    static void f3Multiply(long[] r, long[] a, long[] b) {
+    /// r = the high 192 bits of a * b (the C's fixedMultiply).
+    static void fixedMultiply(long[] r, long[] a, long[] b) {
         long a0 = a[0], a1 = a[1], a2 = a[2], b0 = b[0], b1 = b[1], b2 = b[2];
         long h = Math.unsignedMultiplyHigh(a0, b0);
         long r1 = a0 * b1 + h;
@@ -153,9 +153,9 @@ final class FixedPointExpLog {
         r[2] = w2;
     }
 
-    /// r = the high 192 bits of a * a (the C's f3_sqr): the products of two different words,
+    /// r = the high 192 bits of a * a (the C's fixedSquare): the products of two different words,
     /// doubled, and the squares of the words.
-    static void f3Square(long[] r, long[] a) {
+    static void fixedSquare(long[] r, long[] a) {
         long a0 = a[0], a1 = a[1], a2 = a[2];
         long c1 = a0 * a1, h = Math.unsignedMultiplyHigh(a0, a1);
         long c2 = a0 * a2 + h;
@@ -180,7 +180,7 @@ final class FixedPointExpLog {
         r[2] = s2Hi + (c4 >>> 63) + c;
     }
 
-    /// The high 128 bits of the 128-bit a * b, into out {low, high} (the C's mulhi128).
+    /// The high 128 bits of the 128-bit a * b, into out {low, high} (the C's multiplyHigh128).
     private static void multiplyHigh128(long[] out, long aLo, long aHi, long bLo, long bHi) {
         long xLo = aLo * bHi, xHi = Math.unsignedMultiplyHigh(aLo, bHi);
         long yLo = aHi * bLo, yHi = Math.unsignedMultiplyHigh(aHi, bLo);
@@ -209,7 +209,7 @@ final class FixedPointExpLog {
 
     // MARK: - Word strings
 
-    /// r[ro ..< ro + na + nb] = a * b (the C's words_mul).
+    /// r[ro ..< ro + na + nb] = a * b (the C's wordsMultiply).
     static void wordsMultiply(long[] r, int ro, long[] a, int na, long[] b, int nb) {
         for (int i = 0; i < na + nb; i++) {
             r[ro + i] = 0;
@@ -229,7 +229,7 @@ final class FixedPointExpLog {
     }
 
     /// r[ro ..< ro + 2 n] = a * a, as wordsMultiply(r, ro, a, n, a, n) gives it: the products of two
-    /// different words once, doubled, then the squares of the words (the C's words_sqr).
+    /// different words once, doubled, then the squares of the words (the C's wordsSquare).
     static void wordsSquare(long[] r, int ro, long[] a, int n) {
         for (int i = 0; i < 2 * n; i++) {
             r[ro + i] = 0;
@@ -264,7 +264,7 @@ final class FixedPointExpLog {
         }
     }
 
-    /// r[0 ..< n] = a[0 ..< na] >> s (the C's words_shr).
+    /// r[0 ..< n] = a[0 ..< na] >> s (the C's wordsShiftRight).
     static void wordsShiftRight(long[] r, int n, long[] a, int na, int s) {
         int ws = s >> 6;
         int bs = s & 63;
@@ -275,7 +275,7 @@ final class FixedPointExpLog {
         }
     }
 
-    /// a[0 ..< n] = -a, modulo 2^(64 n) (the C's words_negate).
+    /// a[0 ..< n] = -a, modulo 2^(64 n) (the C's wordsNegate).
     static void wordsNegate(long[] a, int n) {
         long b = 0;
         for (int i = 0; i < n; i++) {
@@ -287,7 +287,7 @@ final class FixedPointExpLog {
     }
 
     /// c * 10^q for c < 10^34 and -80 <= q < 0, as p / 2^(the return value) (the C's
-    /// words_decimal); p has seven words.
+    /// wordsDecimal); p has seven words.
     static int wordsDecimal(long[] p, long cLo, long cHi, int q) {
         int j = (15 - q) >> 4;
         long m = p10lo(16 * j + q);
@@ -317,23 +317,23 @@ final class FixedPointExpLog {
     }
 
     /// floor((aHi:aLo) / 10^k), k from 0 to 19, into out {low, high}: reciprocal multiplies,
-    /// no divide (the C's u128_divPow10). The remainder is aLo - out[0] * 10^k.
-    static void dividedByPow10(long[] out, long aLo, long aHi, int k) {
+    /// no divide (the C's unsignedDividePow10). The remainder is aLo - out[0] * 10^k.
+    static void unsignedDividePow10(long[] out, long aLo, long aHi, int k) {
         long hi = udiv128Pow10(0, aHi, k);
         out[0] = udiv128Pow10(aHi - hi * p10lo(k), aLo, k);
         out[1] = hi;
     }
 
     /// floor((2^128 - 1) / 10^m), m from 1 to 38: 10^-m in 128 fraction bits, low by less
-    /// than a bit, into out {low, high} (the C's fixed_unitOverTen).
-    static void unitOverTen(long[] out, int m) {
+    /// than a bit, into out {low, high} (the C's fixedUnitOverTen).
+    static void fixedUnitOverTen(long[] out, int m) {
         out[0] = -1L;
         out[1] = -1L;
         if (m > 19) {
-            dividedByPow10(out, out[0], out[1], 19);
+            unsignedDividePow10(out, out[0], out[1], 19);
             m -= 19;
         }
-        dividedByPow10(out, out[0], out[1], m);
+        unsignedDividePow10(out, out[0], out[1], m);
     }
 
     // MARK: - exp
@@ -420,24 +420,24 @@ final class FixedPointExpLog {
         long[] p = {0, hLo, hHi};
         long[] tmp = new long[3];
         for (int n = 8; n >= 2; n--) {
-            f3Multiply(tmp, p, s);
-            f3Add(p, FIXED_FACT[n], tmp);
+            fixedMultiply(tmp, p, s);
+            fixedAdd(p, FIXED_FACT[n], tmp);
         }
         long[] e = new long[3];
-        f3Square(e, s);
-        f3Multiply(e, e, p);
-        f3Add(e, s, e);
+        fixedSquare(e, s);
+        fixedMultiply(e, e, p);
+        fixedAdd(e, s, e);
         // Last bits of error, all told: e below 2.7, m below 4.5 (2^-192); a below 1.9, and y
         // below 6 (2^-188). Times 10^33, that is below 2^-75 of a unit in the last place.
         long[] m = new long[3];
-        f3Multiply(tmp, EXP_T3[i3], e);
-        f3Add(m, EXP_T3[i3], e);
-        f3Add(m, m, tmp);
+        fixedMultiply(tmp, EXP_T3[i3], e);
+        fixedAdd(m, EXP_T3[i3], e);
+        fixedAdd(m, m, tmp);
         long[] a = new long[3];
-        f3Multiply(tmp, EXP_T1[i1], EXP_T2[i2]);
-        f3Add(a, EXP_T1[i1], tmp);
-        f3Multiply(tmp, a, m);
-        f3Add(y, a, tmp);
+        fixedMultiply(tmp, EXP_T1[i1], EXP_T2[i2]);
+        fixedAdd(a, EXP_T1[i1], tmp);
+        fixedMultiply(tmp, a, m);
+        fixedAdd(y, a, tmp);
         return k;
     }
 
@@ -475,7 +475,7 @@ final class FixedPointExpLog {
                 zLo -= 1;
             } else if (k - 33 <= 38) {
                 long[] one = new long[2];
-                unitOverTen(one, k - 33);
+                fixedUnitOverTen(one, k - 33);
                 oneLo = one[0];
                 oneHi = one[1];
             }
@@ -589,13 +589,13 @@ final class FixedPointExpLog {
         long[] p = {0, hLo, hHi};
         long[] tmp = new long[3];
         for (int n = 8; n >= 2; n--) {
-            f3Multiply(tmp, p, z);
-            f3Sub(p, FIXED_INV[n], tmp);
+            fixedMultiply(tmp, p, z);
+            fixedSubtract(p, FIXED_INV[n], tmp);
         }
         long[] l = new long[3];
-        f3Square(l, z);
-        f3Multiply(l, l, p);
-        f3Sub(l, z, l);
+        fixedSquare(l, z);
+        fixedMultiply(l, l, p);
+        fixedSubtract(l, z, l);
         addFraction(s, l);
     }
 
@@ -618,21 +618,21 @@ final class FixedPointExpLog {
         long[] t = new long[3];
         long carry = 0;
         for (int n = 12; n >= 2; n--) {
-            f3Multiply(t, h, f);
+            fixedMultiply(t, h, f);
             if (neg) {
-                carry = f3Add(h, FIXED_INV[n], t);
+                carry = fixedAdd(h, FIXED_INV[n], t);
             } else {
-                f3Sub(h, FIXED_INV[n], t);
+                fixedSubtract(h, FIXED_INV[n], t);
             }
         }
-        f3Multiply(t, f, h);
-        f3Multiply(t, z, t);
+        fixedMultiply(t, f, h);
+        fixedMultiply(t, z, t);
         carry = 0;
         long[] y = new long[3];
         if (neg) {
-            carry = f3Add(y, z, t);
+            carry = fixedAdd(y, z, t);
         } else {
-            f3Sub(y, z, t);
+            fixedSubtract(y, z, t);
         }
         m[0] = y[0];
         m[1] = y[1];

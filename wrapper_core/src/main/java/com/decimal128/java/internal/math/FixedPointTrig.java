@@ -9,10 +9,10 @@ import static com.decimal128.java.internal.math.ElementaryTables.FIXED_P10_SHIFT
 import static com.decimal128.java.internal.math.FixedPointElementary.fixedDecimal;
 import static com.decimal128.java.internal.math.FixedPointElementary.fixedNudge;
 import static com.decimal128.java.internal.math.FixedPointElementary.roundFixed;
-import static com.decimal128.java.internal.math.FixedPointExpLog.f3Add;
-import static com.decimal128.java.internal.math.FixedPointExpLog.f3Multiply;
-import static com.decimal128.java.internal.math.FixedPointExpLog.f3Square;
-import static com.decimal128.java.internal.math.FixedPointExpLog.f3Sub;
+import static com.decimal128.java.internal.math.FixedPointExpLog.fixedAdd;
+import static com.decimal128.java.internal.math.FixedPointExpLog.fixedMultiply;
+import static com.decimal128.java.internal.math.FixedPointExpLog.fixedSquare;
+import static com.decimal128.java.internal.math.FixedPointExpLog.fixedSubtract;
 import static com.decimal128.java.internal.math.FixedPointExpLog.p10hi;
 import static com.decimal128.java.internal.math.FixedPointExpLog.p10lo;
 import static com.decimal128.java.internal.math.FixedPointExpLog.wordsDecimal;
@@ -53,8 +53,8 @@ import java.util.Arrays;
 // result and no flags, when it does not; the caller then takes the base-2 float kernel
 // (Base2FloatKernel). A port of decimal128-c's FixedPointTrig.c.
 //
-// In Java: an F3 is a long[3], and the helpers here return a new one; the C's u128 is two longs,
-// low and high; the C's F3 tables are long[][] rows, never written.
+// In Java: a FixedThreeWords is a long[3], and the helpers here return a new one; the C's u128 is two longs,
+// low and high; the C's FixedThreeWords tables are long[][] rows, never written.
 final class FixedPointTrig {
 
     private FixedPointTrig() {
@@ -78,54 +78,54 @@ final class FixedPointTrig {
 
     private static long[] mul(long[] a, long[] b) {
         long[] r = new long[3];
-        f3Multiply(r, a, b);
+        fixedMultiply(r, a, b);
         return r;
     }
 
-    private static long[] sqr(long[] a) { // the C's f3_sqr
+    private static long[] sqr(long[] a) { // the C's fixedSquare
         long[] r = new long[3];
-        f3Square(r, a);
+        fixedSquare(r, a);
         return r;
     }
 
     private static long[] sub(long[] a, long[] b) {
         long[] r = new long[3];
-        f3Sub(r, a, b);
+        fixedSubtract(r, a, b);
         return r;
     }
 
     private static long[] add(long[] a, long[] b) { // the carry is dropped
         long[] r = new long[3];
-        f3Add(r, a, b);
+        fixedAdd(r, a, b);
         return r;
     }
 
     private static final long[] ZERO = {0, 0, 0};
 
     /// The 192-bit fraction a shifted left by 2, its top 2 bits being 0.
-    private static long[] shl2(long[] a) {
+    private static long[] fixedShiftLeft2(long[] a) {
         return new long[] {a[0] << 2, (a[1] << 2) | (a[0] >>> 62), (a[2] << 2) | (a[1] >>> 62)};
     }
 
-    private static long[] shl1(long[] a) {
+    private static long[] fixedShiftLeft1(long[] a) {
         return new long[] {a[0] << 1, (a[1] << 1) | (a[0] >>> 63), (a[2] << 1) | (a[1] >>> 63)};
     }
 
     /// a shifted left by z, 0 <= z < 64, its top z bits being 0.
-    private static long[] shl(long[] a, int z) {
+    private static long[] fixedShiftLeft(long[] a, int z) {
         if (z == 0) {
             return a;
         }
         return new long[] {a[0] << z, (a[1] << z) | (a[0] >>> (64 - z)), (a[2] << z) | (a[1] >>> (64 - z))};
     }
 
-    private static long[] shr(long[] a, int s) { // s at least 0
+    private static long[] fixedShiftRight(long[] a, int s) { // s at least 0
         long[] r = new long[3];
         wordsShiftRight(r, 3, a, 3, s);
         return r;
     }
 
-    private static boolean isZero(long[] a) {
+    private static boolean fixedIsZero(long[] a) {
         return (a[0] | a[1] | a[2]) == 0;
     }
 
@@ -170,9 +170,9 @@ final class FixedPointTrig {
         for (int i = 0; i < 2; i++) { // r += 2 r (1/2 - d r)
             long[] p = mul(d, r);
             if (p[2] < 0) {
-                r = sub(r, shl1(mul(r, sub(p, half))));
+                r = sub(r, fixedShiftLeft1(mul(r, sub(p, half))));
             } else {
-                r = add(r, shl1(mul(r, sub(half, p))));
+                r = add(r, fixedShiftLeft1(mul(r, sub(half, p))));
             }
         }
         return r;
@@ -197,7 +197,7 @@ final class FixedPointTrig {
     /// vers(A + s), with sin A and vers A from the table. Returns {sin, vers}.
     ///   sin(A + s) = sin A - sin A vers s + sin s - vers A sin s
     ///   vers(A + s) = vers A + vers s - vers A vers s + sin A sin s
-    /// Every term is in [0, 1), and the sums are too; F3 arithmetic wraps, so the order is free.
+    /// Every term is in [0, 1), and the sums are too; FixedThreeWords arithmetic wraps, so the order is free.
     private static long[][] rotate(long[] sa, long[] va, long[] sn, long[] vs) {
         long[] s = add(sub(sa, mul(sa, vs)), sub(sn, mul(va, sn)));
         long[] v = add(sub(add(va, vs), mul(va, vs)), mul(sa, sn));
@@ -273,7 +273,7 @@ final class FixedPointTrig {
             wordsShiftRight(f, 4, o, no, sh - 256); // g's 256 fraction bits
             int j = (int) (f[3] >>> 54);
             long[] h = {f[1], f[2], f[3] & ((1L << 54) - 1)};
-            long[] s = mul(TRIG_PI_OVER_4, shl2(h)), s2 = sqr(s);
+            long[] s = mul(TRIG_PI_OVER_4, fixedShiftLeft2(h)), s2 = sqr(s);
             long[][] pq = sinVersSeries(s2);
             sn = sub(s, mul(s, mul(s2, pq[0])));
             vs = mul(s2, pq[1]);
@@ -297,7 +297,7 @@ final class FixedPointTrig {
             return null;
         }
         // 1 - vers; for a g below about 2^-96 vers is 0 in 192 bits, and 1 - 2^-192 stands for 1
-        long[] c = isZero(vs) ? new long[] {-1L, -1L, -1L} : sub(ZERO, vs);
+        long[] c = fixedIsZero(vs) ? new long[] {-1L, -1L, -1L} : sub(ZERO, vs);
         switch (fn) {
             case TRIG_PI_FUNCTION_SIN:
                 return roundWords(sn, 192 + zs, 0, (cap < 62) ? cap : 62, neg, rounding, ctxnull);
@@ -308,7 +308,7 @@ final class FixedPointTrig {
                                   ctxnull);
             default: { // cos / sin, sin normalized to [1/2, 1) by z
                 int z = 64 - bitLen(sn[2]);
-                return roundWords(mul(c, halfReciprocal(shl(sn, z))), 191 - z - zs, 0, (cap < 62) ? cap : 62, neg,
+                return roundWords(mul(c, halfReciprocal(fixedShiftLeft(sn, z))), 191 - z - zs, 0, (cap < 62) ? cap : 62, neg,
                                   rounding, ctxnull);
             }
         }
@@ -322,7 +322,7 @@ final class FixedPointTrig {
     static FractionOfTen fixedFractionOfTen(long cLo, long cHi, int k) {
         int kt = (k < 19) ? k : 19;
         long t = p10lo(kt);
-        // the C's u128_divPow10(c, kt)
+        // the C's unsignedDividePow10(c, kt)
         long qHi = udiv128Pow10(0, cHi, kt);
         long qLo = udiv128Pow10(cHi - qHi * t, cLo, kt);
         long r = cLo - qLo * t; // below t, so its low word is all of it
@@ -336,14 +336,14 @@ final class FixedPointTrig {
     }
 
     // Ten-word numbers, least significant word first.
-    private static void w10Shl1(long[] r, long[] a) {
+    private static void tenWordsShiftLeft1(long[] r, long[] a) {
         for (int i = 9; i > 0; i--) {
             r[i] = (a[i] << 1) | (a[i - 1] >>> 63);
         }
         r[0] = a[0] << 1;
     }
 
-    private static boolean w10Less(long[] a, long[] b) {
+    private static boolean tenWordsLess(long[] a, long[] b) {
         for (int i = 9; i >= 0; i--) {
             if (a[i] != b[i]) {
                 return Long.compareUnsigned(a[i], b[i]) < 0;
@@ -352,7 +352,7 @@ final class FixedPointTrig {
         return false;
     }
 
-    private static void w10Sub(long[] r, long[] a, long[] b) {
+    private static void tenWordsSubtract(long[] r, long[] a, long[] b) {
         long borrow = 0;
         for (int i = 0; i < 10; i++) {
             long ai = a[i], bi = b[i], d = ai - bi - borrow;
@@ -431,16 +431,16 @@ final class FixedPointTrig {
         long[] d = {0, 0, 0, 0, 0, 0, 0, 0, p10lo(k), p10hi(k)}, n2 = new long[10], n4 = new long[10];
         // sin pi (m + f) = (-1)^m sin pi f, cos likewise; tan has the period 1
         boolean neg = (fn == TRIG_FUNCTION_SIN) ? (xneg != odd) : (fn == TRIG_FUNCTION_COS) ? odd : xneg;
-        w10Shl1(n2, n);
-        if (w10Less(d, n2)) { // f above 1/2: sin pi (1 - f) = sin pi f, cos and tan change sign
-            w10Sub(n, d, n);
-            w10Shl1(n2, n);
+        tenWordsShiftLeft1(n2, n);
+        if (tenWordsLess(d, n2)) { // f above 1/2: sin pi (1 - f) = sin pi f, cos and tan change sign
+            tenWordsSubtract(n, d, n);
+            tenWordsShiftLeft1(n2, n);
             if (fn != TRIG_FUNCTION_SIN) {
                 neg = !neg;
             }
         }
-        w10Shl1(n4, n2);
-        boolean near = !w10Less(d, n4); // f at most 1/4
+        tenWordsShiftLeft1(n4, n2);
+        boolean near = !tenWordsLess(d, n4); // f at most 1/4
         int kn;
         switch (fn) {
             case TRIG_FUNCTION_SIN: kn = near ? TRIG_PI_FUNCTION_SIN : TRIG_PI_FUNCTION_COS; break;
@@ -451,7 +451,7 @@ final class FixedPointTrig {
             return trigPiOfFraction(kn, neg, n, 0, k, rounding, ctxnull);
         }
         long[] g = new long[10];
-        w10Sub(g, d, n2); // 1/2 - f, times 2
+        tenWordsSubtract(g, d, n2); // 1/2 - f, times 2
         return trigPiOfFraction(kn, neg, g, 1, k, rounding, ctxnull);
     }
 
@@ -548,10 +548,10 @@ final class FixedPointTrig {
         long[] den = add(x, mul(c, y)); // in [1/4, 1)
         int s = 1;
         if (den[2] >= 0) {
-            den = shl1(den);
+            den = fixedShiftLeft1(den);
             s = 2;
         }
-        long[] r = shl(mul(num, halfReciprocal(den)), s), a = atanSeries(r, sqr(r), ATAN_TABLE_TERMS);
+        long[] r = fixedShiftLeft(mul(num, halfReciprocal(den)), s), a = atanSeries(r, sqr(r), ATAN_TABLE_TERMS);
         return below ? sub(TRIG_ATAN_MID[j], a) : add(TRIG_ATAN_MID[j], a);
     }
 
@@ -576,11 +576,11 @@ final class FixedPointTrig {
         if (d <= -12) {      // below 2^-11: the series alone, on y/x normalized
             long[] t = mul(ym, halfReciprocal(xm)); // ym / (2 xm) in (1/4, 1)
             int s = (t[2] < 0) ? 0 : 1;
-            t = shl(t, s);
+            t = fixedShiftLeft(t, s);
             zt = s - d - 1; // y/x = t 2^-zt, zt at least 11
-            phi = atanSeries(t, shr(sqr(t), 2 * zt), ATAN_SMALL_TERMS);
+            phi = atanSeries(t, fixedShiftRight(sqr(t), 2 * zt), ATAN_SMALL_TERMS);
         } else {
-            phi = atanOfTable(shr(ym, 1 - d), shr(xm, 1));
+            phi = atanOfTable(fixedShiftRight(ym, 1 - d), fixedShiftRight(xm, 1));
             zt = 0;
         }
         long[] v;
@@ -589,8 +589,8 @@ final class FixedPointTrig {
             v = phi;
             sh = 192 + zt;
         } else { // 190 fraction bits: TRIG_PI_OVER_4 is pi in them
-            long[] pi190 = TRIG_PI_OVER_4, p = shr(phi, zt + 2);
-            v = swap ? sub(shr(pi190, 1), p) : p;
+            long[] pi190 = TRIG_PI_OVER_4, p = fixedShiftRight(phi, zt + 2);
+            v = swap ? sub(fixedShiftRight(pi190, 1), p) : p;
             if (left) {
                 v = sub(pi190, v);
             }
@@ -623,9 +623,9 @@ final class FixedPointTrig {
         for (int i = 0; i < 2; i++) {
             long[] e = sub(mul(v, sqr(s)), quarter); // v s^2 - 1/4, small
             if (e[2] < 0) {
-                s = add(s, shl1(mul(s, sub(ZERO, e))));
+                s = add(s, fixedShiftLeft1(mul(s, sub(ZERO, e))));
             } else {
-                s = sub(s, shl1(mul(s, e)));
+                s = sub(s, fixedShiftLeft1(mul(s, e)));
             }
         }
         return s;
@@ -647,24 +647,24 @@ final class FixedPointTrig {
             vm = mul(u.m(), w.m());
             ev = u.e() + w.e();
             if (vm[2] >= 0) {
-                vm = shl1(vm);
+                vm = fixedShiftLeft1(vm);
                 ev--;
             }
         } else { // a below 1/10, a^2 below 1/100; for an a below about 2^-96, a^2 is 0 in 192 bits,
                  // and 1 - 2^-192 stands for 1
-            long[] a2 = shr(sqr(a.m()), -2 * a.e());
-            vm = isZero(a2) ? new long[] {-1L, -1L, -1L} : sub(ZERO, a2);
+            long[] a2 = fixedShiftRight(sqr(a.m()), -2 * a.e());
+            vm = fixedIsZero(a2) ? new long[] {-1L, -1L, -1L} : sub(ZERO, a2);
             ev = 0;
         }
         // its root, rm 2^(er - 192): v in [1/4, 1) times 2^(an even power)
         if ((ev & 1) != 0) {
-            vm = shr(vm, 1);
+            vm = fixedShiftRight(vm, 1);
             ev++;
         }
-        long[] rm = shl1(mul(vm, halfRootReciprocal(vm))); // 2 v / (2 sqrt v), in [1/2, 1)
+        long[] rm = fixedShiftLeft1(mul(vm, halfRootReciprocal(vm))); // 2 v / (2 sqrt v), in [1/2, 1)
         int er = ev / 2;
         if (rm[2] >= 0) { // only for a v of 1/4 less its last bits
-            rm = shl1(rm);
+            rm = fixedShiftLeft1(rm);
             er--;
         }
         // asin a = atan2(a, root), acos a = atan2(root, a)

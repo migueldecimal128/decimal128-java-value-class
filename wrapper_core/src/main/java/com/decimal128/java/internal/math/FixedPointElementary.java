@@ -19,9 +19,9 @@ import static com.decimal128.java.internal.math.FixedPointExpLog.NO_EXPONENT;
 import static com.decimal128.java.internal.math.FixedPointExpLog.addMultiple;
 import static com.decimal128.java.internal.math.FixedPointExpLog.expCore;
 import static com.decimal128.java.internal.math.FixedPointExpLog.expFixed;
-import static com.decimal128.java.internal.math.FixedPointExpLog.f3Add;
-import static com.decimal128.java.internal.math.FixedPointExpLog.f3Multiply;
-import static com.decimal128.java.internal.math.FixedPointExpLog.f3Sub;
+import static com.decimal128.java.internal.math.FixedPointExpLog.fixedAdd;
+import static com.decimal128.java.internal.math.FixedPointExpLog.fixedMultiply;
+import static com.decimal128.java.internal.math.FixedPointExpLog.fixedSubtract;
 import static com.decimal128.java.internal.math.FixedPointExpLog.isBelow128;
 import static com.decimal128.java.internal.math.FixedPointExpLog.lnCore;
 import static com.decimal128.java.internal.math.FixedPointExpLog.lnNear1;
@@ -277,7 +277,7 @@ final class FixedPointElementary {
     }
 
     /// r[i] = the low word of 2 word + addend + carry (the C's u128_add64(u128_add64(
-    /// u128_of(word >> 63, word << 1), addend), carry)); returns the high word, the carry
+    /// wordsToUnsigned128(word >> 63, word << 1), addend), carry)); returns the high word, the carry
     /// into the next.
     private static long addTwiceWord(long[] r, int i, long word, long addend, long carry) {
         long s = (word << 1) + addend;
@@ -349,21 +349,21 @@ final class FixedPointElementary {
         long[] h = {FIXED_FACT[13][0], FIXED_FACT[13][1], FIXED_FACT[13][2]};
         long[] t = new long[3];
         for (int k = 12; k >= 2; k--) {
-            f3Multiply(t, h, f);
+            fixedMultiply(t, h, f);
             if (neg) {
-                f3Sub(h, FIXED_FACT[k], t);
+                fixedSubtract(h, FIXED_FACT[k], t);
             } else {
-                f3Add(h, FIXED_FACT[k], t);
+                fixedAdd(h, FIXED_FACT[k], t);
             }
         }
-        f3Multiply(t, f, h);
-        f3Multiply(t, z, t);
+        fixedMultiply(t, f, h);
+        fixedMultiply(t, z, t);
         long carry = 0;
         long[] m = new long[4];
         if (neg) {
-            f3Sub(m, z, t);
+            fixedSubtract(m, z, t);
         } else {
-            carry = f3Add(m, z, t);
+            carry = fixedAdd(m, z, t);
         }
         m[3] = carry;
         return fixedRound(m, 4, 192 + g, guess, neg, 70, rounding, ctxnull);

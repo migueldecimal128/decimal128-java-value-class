@@ -249,7 +249,7 @@ final class Base2FloatKernel {
         long[] cw = {cLo, cHi};
         int n = w.bn + 7 + ((q > 0) ? q * 10 / 192 + 1 : 0); // log2(10) / 64 is below 10 / 192
         long[] v = new long[n + 2];
-        // the C's words_mul(w, BASE2_FLOAT_INV_PI + BASE2_FLOAT_INV_PI_WORDS - n, n, cw, 2)
+        // the C's wordsMultiply(w, BASE2_FLOAT_INV_PI + BASE2_FLOAT_INV_PI_WORDS - n, n, cw, 2)
         wordsMultiply(v, 0, Arrays.copyOfRange(BASE2_FLOAT_INV_PI, BASE2_FLOAT_INV_PI_WORDS - n, BASE2_FLOAT_INV_PI_WORDS), n, cw, 2);
         for (; q < 0; q += 19) {
             int k = (q > -19) ? -q : 19;

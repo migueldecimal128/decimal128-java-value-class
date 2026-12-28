@@ -19,10 +19,10 @@ import static com.decimal128.java.internal.core.Round.ROUND_05_UP;
 import static com.decimal128.java.internal.core.Round.ROUND_TIES_TO_EVEN;
 import static com.decimal128.java.internal.core.Round.ROUND_TOWARD_ZERO;
 import static com.decimal128.java.internal.core.Round05Up.round05Up_finish_ctxnull;
-import static com.decimal128.java.internal.math.FixedPointExpLog.f3Add;
-import static com.decimal128.java.internal.math.FixedPointExpLog.f3Multiply;
-import static com.decimal128.java.internal.math.FixedPointExpLog.f3Square;
-import static com.decimal128.java.internal.math.FixedPointExpLog.f3Sub;
+import static com.decimal128.java.internal.math.FixedPointExpLog.fixedAdd;
+import static com.decimal128.java.internal.math.FixedPointExpLog.fixedMultiply;
+import static com.decimal128.java.internal.math.FixedPointExpLog.fixedSquare;
+import static com.decimal128.java.internal.math.FixedPointExpLog.fixedSubtract;
 import static com.decimal128.java.internal.math.FixedPointExpLog.p10lo;
 import static com.decimal128.java.internal.math.FixedPointExpLog.pow10Words;
 import static com.decimal128.java.internal.math.FixedPointExpLog.wordsMultiply;
@@ -160,24 +160,24 @@ public final class D128Hypot {
         long[] u = new long[3];
         long[] t = new long[3];
         for (int i = 0; i < 2; i++) {
-            f3Square(u, q);
-            f3Multiply(u, u, a); // near 1/4
+            fixedSquare(u, q);
+            fixedMultiply(u, u, a); // near 1/4
             boolean low = Long.compareUnsigned(u[2], quarter[2]) < 0;
             if (low) {
-                f3Sub(t, quarter, u);
+                fixedSubtract(t, quarter, u);
             } else {
-                f3Sub(t, u, quarter);
+                fixedSubtract(t, u, quarter);
             }
-            f3Multiply(t, t, q);
-            f3Add(t, t, t);
+            fixedMultiply(t, t, q);
+            fixedAdd(t, t, t);
             if (low) {
-                f3Add(q, q, t);
+                fixedAdd(q, q, t);
             } else {
-                f3Sub(q, q, t);
+                fixedSubtract(q, q, t);
             }
         }
         long[] s = new long[3];
-        f3Multiply(s, a, q); // sqrt(a) / 2, low by a few last bits
+        fixedMultiply(s, a, q); // sqrt(a) / 2, low by a few last bits
         wordsShiftRight(r, 3, s, 3, sh / 2 - 1);
         long[] p = new long[6];
         long[] e = new long[6];
