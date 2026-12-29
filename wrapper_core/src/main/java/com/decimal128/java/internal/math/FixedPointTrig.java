@@ -198,9 +198,9 @@ final class FixedPointTrig {
     ///   sin(A + s) = sin A - sin A vers s + sin s - vers A sin s
     ///   vers(A + s) = vers A + vers s - vers A vers s + sin A sin s
     /// Every term is in [0, 1), and the sums are too; Fixed192 arithmetic wraps, so the order is free.
-    private static long[][] rotate(long[] sa, long[] va, long[] sn, long[] vs) {
-        long[] s = add(sub(sa, mul(sa, vs)), sub(sn, mul(va, sn)));
-        long[] v = add(sub(add(va, vs), mul(va, vs)), mul(sa, sn));
+    private static long[][] rotate(long[] sinA, long[] versA, long[] sn, long[] vs) {
+        long[] s = add(sub(sinA, mul(sinA, vs)), sub(sn, mul(versA, sn)));
+        long[] v = add(sub(add(versA, vs), mul(versA, vs)), mul(sinA, sn));
         return new long[][] {s, v};
     }
 

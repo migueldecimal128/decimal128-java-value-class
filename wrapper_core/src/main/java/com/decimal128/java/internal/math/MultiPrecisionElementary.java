@@ -1766,14 +1766,14 @@ final class MultiPrecisionElementary {
     /// integer; near reports that the fraction is within 2^guard units of x's last bit of
     /// 0 or of 1. fits is false if the integer part does not fit or x has too few fraction
     /// bits.
-    private static IntegerPart integerPartAndNearness(MultiWordFloat x, int guard) {
+    private static IntegerPart integerPartAndNearness(MultiWordFloat x, int guardBits) {
         int fracBits = -x.binaryExponent;
-        if (x.wordCount == 0 || fracBits < guard + 2 || binaryExponentAbove(x) > 128) {
+        if (x.wordCount == 0 || fracBits < guardBits + 2 || binaryExponentAbove(x) > 128) {
             return NO_INTEGER_PART;
         }
         boolean zeros = true;
         boolean ones = true;
-        for (int p = guard; p < fracBits; p += 64) {
+        for (int p = guardBits; p < fracBits; p += 64) {
             long w = wordAtBit(x, p);
             int k = fracBits - p;
             if (k < 64) {

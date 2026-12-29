@@ -598,14 +598,14 @@ public final class D128Print {
         return totalLen;
     }
 
-    // Writes the n digits (1 to 4) of an exponent magnitude e < 10^4 to ascii[i..i+n-1]: one
+    // Writes the n digits (1 to 4) of an exponent magnitude e < 10^4 to ascii[at..i+n-1]: one
     // ASCII_4_DIGIT_TABLE entry, its leading zeros shifted out, in one 4-byte store. The
     // store's last 4 - n bytes land past the digits; every caller writes the exponent last,
     // at the end of the string (the longest string is 42 bytes), so they are inside the
     // buffer and never read.
-    private static void renderExponentDigits(AsciiBuffer ascii, int i, int e, int n) {
+    private static void renderExponentDigits(AsciiBuffer ascii, int at, int e, int n) {
         verify("", () -> e < 10000 && n >= 1 && n <= 4);
-        ascii.setQuad(i & ASCII_BCE, ascii4Digits(e) >>> (8 * (4 - n)));
+        ascii.setQuad(at & ASCII_BCE, ascii4Digits(e) >>> (8 * (4 - n)));
     }
 
     private static int toExponentialString(AsciiBuffer ascii, boolean sign, int eExp, U128 u128, int digitLen) {
