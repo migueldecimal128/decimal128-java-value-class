@@ -345,7 +345,7 @@ final class FixedPointExpLog {
     /// bits, its error is below 6 of the last, and it is 1 or a last bit less, to 10. It
     /// returns k, or NO_EXPONENT (never in practice) when r is not below ln 10 as computed.
     /// o has 256 fraction bits and an integer word; expCore overwrites it.
-    static long expCore(long[] o, boolean neg, long[] y) {
+    static long expCore(long[] y, long[] o, boolean neg) {
         long whole = o[4];
         if (neg) { // x, rounded down
             whole = -whole - (((o[0] | o[1] | o[2] | o[3]) != 0) ? 1 : 0);
@@ -452,7 +452,7 @@ final class FixedPointExpLog {
     /// decide the rounding, or near the ends of the range.
     static ExpFixedResult expFixed(long[] o, boolean neg, int n, boolean less1, int window) {
         long[] y = new long[3];
-        long kk = expCore(o, neg, y);
+        long kk = expCore(y, o, neg);
         if (kk == NO_EXPONENT) {
             return null;
         }

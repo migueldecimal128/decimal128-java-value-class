@@ -418,7 +418,7 @@ final class FixedPointElementary {
             return roundFixed(false, r.zLo(), r.zHi(), r.aboveHalf(), r.e10(), rounding, ctxnull);
         }
         long[] y = new long[3];
-        long kk = expCore(o, a.neg(), y);
+        long kk = expCore(y, o, a.neg());
         if (kk == NO_EXPONENT) {
             return null;
         }

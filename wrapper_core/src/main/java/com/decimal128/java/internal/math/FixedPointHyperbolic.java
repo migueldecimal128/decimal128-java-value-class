@@ -216,7 +216,7 @@ final class FixedPointHyperbolic {
             }
             o[0] <<= 1;
             long[] y = new long[3];
-            long k = expCore(o, false, y);
+            long k = expCore(y, o, false);
             if (k == NO_EXPONENT) {
                 return null;
             }
@@ -244,11 +244,11 @@ final class FixedPointHyperbolic {
         // and the sum s, below 2^-185.4 s, so R = 184.4 - (s.e - d.e).
         long[] o2 = {o[0], o[1], o[2], o[3], o[4]};
         long[] y1 = new long[3], y2 = new long[3];
-        long k1 = expCore(o, false, y1);
+        long k1 = expCore(y1, o, false);
         if (k1 == NO_EXPONENT) {
             return null;
         }
-        long k2 = expCore(o2, true, y2);
+        long k2 = expCore(y2, o2, true);
         if (k2 == NO_EXPONENT) {
             return null;
         }
