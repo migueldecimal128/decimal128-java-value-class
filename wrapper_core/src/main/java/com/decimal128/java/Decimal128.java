@@ -14,6 +14,7 @@ import static com.decimal128.java.internal.primitive.PrimitiveTables.isLt_pow10_
 import static com.decimal128.java.internal.primitive.Verify.verify;
 
 import com.decimal128.java.internal.primitive.U128;
+import java.util.Objects;
 import static com.decimal128.java.internal.core.Comparison754.CMP754_EQ;
 import static com.decimal128.java.internal.core.Comparison754.CMP754_GT;
 import static com.decimal128.java.internal.core.Comparison754.CMP754_LT;
@@ -101,7 +102,9 @@ import static com.decimal128.java.internal.math.D128InverseTrig.d128_atan2Pi_tte
 import static com.decimal128.java.internal.math.D128Rootn.d128_rootn_tte;
 import static com.decimal128.java.internal.math.D128Pown.d128_pown_tte;
 import static com.decimal128.java.internal.print.D128Print.FORMAT_AUTO;
+import static com.decimal128.java.internal.print.D128Print.FORMAT_INTO_ROOM;
 import static com.decimal128.java.internal.print.D128Print.d128_format;
+import static com.decimal128.java.internal.print.D128Print.d128_formatInto;
 import static com.decimal128.java.internal.interchange.D128CodecBid.d128_from_bid128;
 import static com.decimal128.java.internal.interchange.D128CodecBid.d128_from_bid64;
 import static com.decimal128.java.internal.interchange.D128CodecBid.d128_to_bid128;
@@ -1495,6 +1498,29 @@ public value class Decimal128 {
     /** Renders this value in the given style. */
     public String string(DecimalStyle style) {
         return d128_format(this, style.code);
+    }
+
+    /**
+     * Writes this value's text in the given style -- the same characters {@link
+     * #string(DecimalStyle)} returns -- as ASCII bytes into {@code dst} starting at {@code
+     * off}, and returns the end index ({@code off} plus the length). Writes no terminator and
+     * allocates nothing when at least 64 bytes of room follow {@code off}; in that case bytes
+     * after the end index, up to {@code off + 64}, may be overwritten with scratch. With less
+     * room the text is rendered into a 64-byte scratch array and copied out, so only the text's
+     * own bytes change.
+     *
+     * @throws IndexOutOfBoundsException if {@code off} is outside {@code dst}, or the text does
+     *     not fit between {@code off} and the end of {@code dst}; {@code dst} is then unchanged
+     */
+    public int formatInto(DecimalStyle style, byte[] dst, int off) {
+        if (off >= 0 && dst.length - off >= FORMAT_INTO_ROOM) {
+            return d128_formatInto(dst, off, this, style.code);
+        }
+        byte[] scratch = new byte[FORMAT_INTO_ROOM];
+        int len = d128_formatInto(scratch, 0, this, style.code);
+        Objects.checkFromIndexSize(off, len, dst.length);
+        System.arraycopy(scratch, 0, dst, off, len);
+        return off + len;
     }
 
     /**

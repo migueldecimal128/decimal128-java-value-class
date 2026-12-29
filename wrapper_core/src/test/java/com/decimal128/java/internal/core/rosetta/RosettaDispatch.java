@@ -57,6 +57,11 @@ import static com.decimal128.java.internal.core.D128CtxMinMax.d128_minimumMagnit
 import static com.decimal128.java.internal.core.D128CtxMinMax.d128_minimumNumber_ctx;
 import static com.decimal128.java.internal.core.D128CtxMinMax.d128_minimum_ctx;
 import static com.decimal128.java.internal.math.D128Exp.d128_exp10_ctx;
+import static com.decimal128.java.internal.math.D128Exp.d128_exp2_ctx;
+import static com.decimal128.java.internal.math.D128Hypot.d128_hypot_ctx;
+import static com.decimal128.java.internal.math.D128Log.d128_log2_ctx;
+import static com.decimal128.java.internal.math.D128Powr.d128_powr_ctx;
+import static com.decimal128.java.internal.math.D128RSqrt.d128_rSqrt_ctx;
 import static com.decimal128.java.internal.math.D128Exp.d128_exp_ctx;
 import static com.decimal128.java.internal.math.D128Log.d128_log_ctx;
 import static com.decimal128.java.internal.math.D128Log.d128_log10_ctx;
@@ -65,6 +70,7 @@ import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_log2p1_ctx;
 import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_log10p1_ctx;
 import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_expm1_ctx;
 import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_exp10m1_ctx;
+import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_exp2m1_ctx;
 import static com.decimal128.java.internal.core.D128LogBScaleB.d128_isSameQuantum;
 import static com.decimal128.java.internal.core.D128LogBScaleB.d128_logB_ctxnull;
 import static com.decimal128.java.internal.core.D128LogBScaleB.d128_quantize_ctx;
@@ -73,12 +79,6 @@ import static com.decimal128.java.internal.core.D128LogBScaleB.d128_scaleB_ctxnu
 import static com.decimal128.java.internal.core.D128NextUpDown.d128_nextDown_ctxnull;
 import static com.decimal128.java.internal.math.D128Compound.d128_compound_ctx;
 import static com.decimal128.java.internal.math.D128Pow.d128_pow_ctx;
-import static com.decimal128.java.internal.math.D128Exp.d128_exp2_ctx;
-import static com.decimal128.java.internal.math.D128Log.d128_log2_ctx;
-import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_exp2m1_ctx;
-import static com.decimal128.java.internal.math.D128RSqrt.d128_rSqrt_ctx;
-import static com.decimal128.java.internal.math.D128Hypot.d128_hypot_ctx;
-import static com.decimal128.java.internal.math.D128Powr.d128_powr_ctx;
 import static com.decimal128.java.internal.math.D128Rootn.d128_rootn_ctx;
 import static com.decimal128.java.internal.math.D128Pown.d128_pown_ctx;
 import static com.decimal128.java.internal.core.D128NextUpDown.d128_nextUp_ctxnull;
@@ -92,6 +92,7 @@ import static com.decimal128.java.internal.print.D128Print.FORMAT_INTEL_LIBBID;
 import static com.decimal128.java.internal.print.D128Print.FORMAT_ENGINEERING;
 import static com.decimal128.java.internal.print.D128Print.FORMAT_EXPONENTIAL;
 import static com.decimal128.java.internal.print.D128Print.d128_format;
+import static com.decimal128.java.internal.print.D128Print.d128_formatInto;
 import static com.decimal128.java.internal.core.D128Sqrt.d128_sqrt_ctx;
 import static com.decimal128.java.internal.core.D128StripTrailingZeros.d128_stripTrailingZeros;
 import static com.decimal128.java.internal.core.D128ToIntegral.d128_roundToIntegralSignalInexact;
@@ -143,6 +144,7 @@ import static com.decimal128.java.internal.core.Round.ROUND_TIES_TO_EVEN;
 
 import com.decimal128.java.internal.core.Context;
 import com.decimal128.java.Decimal128;
+import java.nio.charset.StandardCharsets;
 
 //
 // Rosetta — stage-2 dispatch (Rosetta.md §6, §7).
@@ -283,6 +285,17 @@ final class RosettaDispatch {
         return new DispatchResult(
             new ResultValue.Cmp(observed),
             new ResultValue.Cmp(parseCmp(tc.resultStr())));
+    }
+
+    /// Format ops: `d128_format`'s string, checked against `d128_formatInto`'s bytes
+    /// (written at a non-zero offset); a mismatch prefixes "INTO-MISMATCH:" and fails.
+    private static DispatchResult formatResult(RosettaCase tc, Decimal128 x, int formatStyle) {
+        String text = d128_format(x, formatStyle);
+        int off = 3;
+        byte[] buf = new byte[off + 64];
+        int end = d128_formatInto(buf, off, x, formatStyle);
+        String into = new String(buf, off, end - off, StandardCharsets.ISO_8859_1);
+        return strResult(tc, into.equals(text) ? text : "INTO-MISMATCH:" + text);
     }
 
     private static DispatchResult strResult(RosettaCase tc, String observed) {
@@ -442,16 +455,6 @@ final class RosettaDispatch {
             case d128_exp2m1_ctx -> decUnary(tc, d128_exp2m1_ctx(op(tc, ctx, 0), ctx));
             case d128_log2_ctx -> decUnary(tc, d128_log2_ctx(op(tc, ctx, 0), ctx));
             case d128_rSqrt_ctx -> decUnary(tc, d128_rSqrt_ctx(op(tc, ctx, 0), ctx));
-            case d128_hypot_ctx -> {
-                Decimal128 x = op(tc, ctx, 0);
-                Decimal128 y = op(tc, ctx, 1);
-                yield decBinary(tc, d128_hypot_ctx(x, y, ctx), x, y);
-            }
-            case d128_powr_ctx -> {
-                Decimal128 x = op(tc, ctx, 0);
-                Decimal128 y = op(tc, ctx, 1);
-                yield decBinary(tc, d128_powr_ctx(x, y, ctx), x, y);
-            }
             case d128_logB_ctxnull -> decUnary(tc, d128_logB_ctxnull(op(tc, ctx, 0), ctx));
             case d128_nextUp_ctxnull -> decUnary(tc, d128_nextUp_ctxnull(op(tc, ctx, 0), ctx));
             case d128_nextDown_ctxnull -> decUnary(tc, d128_nextDown_ctxnull(op(tc, ctx, 0), ctx));
@@ -500,6 +503,16 @@ final class RosettaDispatch {
             }
             case d128_rootn_ctx -> decUnary(tc, d128_rootn_ctx(op(tc, ctx, 0), opInt(tc, 1), ctx));
             case d128_compound_ctx -> decUnary(tc, d128_compound_ctx(op(tc, ctx, 0), opInt(tc, 1), ctx));
+            case d128_hypot_ctx -> {
+                Decimal128 x = op(tc, ctx, 0);
+                Decimal128 y = op(tc, ctx, 1);
+                yield decBinary(tc, d128_hypot_ctx(x, y, ctx), x, y);
+            }
+            case d128_powr_ctx -> {
+                Decimal128 x = op(tc, ctx, 0);
+                Decimal128 y = op(tc, ctx, 1);
+                yield decBinary(tc, d128_powr_ctx(x, y, ctx), x, y);
+            }
 
             // min/max — *Number forms (number-cohort normalize for Intel)
             case d128_maximumNumber_ctx -> {
@@ -568,11 +581,11 @@ final class RosettaDispatch {
             }
 
             // → String formatting
-            case d128_toString -> strResult(tc, d128_format(op(tc, ctx, 0), FORMAT_AUTO));
-            case d128_toEngString -> strResult(tc, d128_format(op(tc, ctx, 0), FORMAT_ENGINEERING));
-            case d128_toExpString -> strResult(tc, d128_format(op(tc, ctx, 0), FORMAT_EXPONENTIAL));
-            case d128_toRawString -> strResult(tc, d128_format(op(tc, ctx, 0), FORMAT_COEFFICIENT_QEXP));
-            case d128_toIntelLibbidString -> strResult(tc, d128_format(op(tc, ctx, 0), FORMAT_INTEL_LIBBID));
+            case d128_toString -> formatResult(tc, op(tc, ctx, 0), FORMAT_AUTO);
+            case d128_toEngString -> formatResult(tc, op(tc, ctx, 0), FORMAT_ENGINEERING);
+            case d128_toExpString -> formatResult(tc, op(tc, ctx, 0), FORMAT_EXPONENTIAL);
+            case d128_toRawString -> formatResult(tc, op(tc, ctx, 0), FORMAT_COEFFICIENT_QEXP);
+            case d128_toIntelLibbidString -> formatResult(tc, op(tc, ctx, 0), FORMAT_INTEL_LIBBID);
 
             // sameQuantum → Bool
             case d128_sameQuantum -> boolResult(tc, d128_isSameQuantum(op(tc, ctx, 0), op(tc, ctx, 1)));

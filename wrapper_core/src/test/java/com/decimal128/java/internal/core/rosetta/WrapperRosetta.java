@@ -9,7 +9,9 @@ import com.decimal128.java.DecimalContext;
 import com.decimal128.java.DecimalFlags;
 import com.decimal128.java.DecimalStyle;
 import com.decimal128.java.Rounding;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -522,14 +524,6 @@ final class WrapperRosetta {
             }
             return new Plan.DecRnd(ctx.pow(x, y), rnd.pow(x, y), true);
         }
-        if (op == CanonicalOp.d128_hypot_ctx) {
-            Decimal128 x = decode(opAt(tc, 0), pctx(tc, ctx));
-            Decimal128 y = decode(opAt(tc, 1), pctx(tc, ctx));
-            if (x == null || y == null) {
-                return new Plan.Skip("operand-form");
-            }
-            return new Plan.DecRnd(ctx.hypot(x, y), rnd.hypot(x, y), true);
-        }
         if (op == CanonicalOp.d128_powr_ctx) {
             Decimal128 x = decode(opAt(tc, 0), pctx(tc, ctx));
             Decimal128 y = decode(opAt(tc, 1), pctx(tc, ctx));
@@ -537,6 +531,14 @@ final class WrapperRosetta {
                 return new Plan.Skip("operand-form");
             }
             return new Plan.DecRnd(ctx.powr(x, y), rnd.powr(x, y), true);
+        }
+        if (op == CanonicalOp.d128_hypot_ctx) {
+            Decimal128 x = decode(opAt(tc, 0), pctx(tc, ctx));
+            Decimal128 y = decode(opAt(tc, 1), pctx(tc, ctx));
+            if (x == null || y == null) {
+                return new Plan.Skip("operand-form");
+            }
+            return new Plan.DecRnd(ctx.hypot(x, y), rnd.hypot(x, y), true);
         }
         if (op == CanonicalOp.d128_rootn_ctx) {
             Decimal128 x = decode(opAt(tc, 0), pctx(tc, ctx));
@@ -771,6 +773,31 @@ final class WrapperRosetta {
             hex = hex.substring(0, hex.length() - 1);
         }
         return Long.parseUnsignedLong(hex, 16);
+    }
+
+    /// `formatInto` writes `expected` at a non-zero offset, both with 64 bytes of room
+    /// (direct core path) and into a buffer exactly the text's size (scratch-and-copy
+    /// path); a buffer one byte short throws IndexOutOfBoundsException and is untouched.
+    private static boolean formatIntoMatches(Decimal128 x, DecimalStyle style, String expected) {
+        byte[] want = expected.getBytes(StandardCharsets.ISO_8859_1);
+        int off = 5;
+        byte[] roomy = new byte[off + 64];
+        int end = x.formatInto(style, roomy, off);
+        if (end != off + want.length || !Arrays.equals(roomy, off, end, want, 0, want.length)) {
+            return false;
+        }
+        byte[] exact = new byte[off + want.length];
+        end = x.formatInto(style, exact, off);
+        if (end != exact.length || !Arrays.equals(exact, off, end, want, 0, want.length)) {
+            return false;
+        }
+        byte[] tight = new byte[off + want.length - 1];
+        try {
+            x.formatInto(style, tight, off);
+            return false;
+        } catch (IndexOutOfBoundsException expectedThrow) {
+            return Arrays.equals(tight, new byte[tight.length]);
+        }
     }
 
     private static boolean isFormatOp(CanonicalOp op) {
@@ -1031,7 +1058,7 @@ final class WrapperRosetta {
         } else if (expected.equals("S")) {
             valueOK = actual.isSignalingNaN();
         } else if (actual.string(style).equals(expected)) {
-            valueOK = true;
+            valueOK = !isFormatOp(tc.canonicalOp()) || formatIntoMatches(actual, style, expected);
         } else if (isFormatOp(tc.canonicalOp())) {
             valueOK = false;
         } else {

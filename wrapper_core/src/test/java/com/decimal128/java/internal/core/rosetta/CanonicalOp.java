@@ -99,8 +99,6 @@ enum CanonicalOp {
     d128_exp2m1_ctx,
     d128_log2_ctx,
     d128_rSqrt_ctx,
-    d128_hypot_ctx,
-    d128_powr_ctx,
     d128_logB_ctxnull,
     d128_nextUp_ctxnull,
     d128_nextDown_ctxnull,
@@ -123,6 +121,8 @@ enum CanonicalOp {
     d128_pow_ctx,
     d128_rootn_ctx,
     d128_compound_ctx,
+    d128_hypot_ctx,
+    d128_powr_ctx,
 
     // min/max — *Number forms (number-cohort)
     d128_maximumNumber_ctx,
