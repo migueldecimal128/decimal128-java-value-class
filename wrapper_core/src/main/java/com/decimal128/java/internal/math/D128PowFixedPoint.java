@@ -112,7 +112,7 @@ final class D128PowFixedPoint {
         boolean dBelow = (dHi != u16Hi) ? Long.compareUnsigned(dHi, u16Hi) < 0 : Long.compareUnsigned(dLo, u16Lo) < 0;
         if (dBelow) {
             lneg = !cAboveUnit; // c < unit (c == unit is d == 0, taken above)
-            shift = lnNear1(dLo, dHi, q, lneg, m);
+            shift = lnNear1(m, dLo, dHi, q, lneg);
         } else {
             int e = ((cHi != 0) ? 64 + (64 - Long.numberOfLeadingZeros(cHi)) : (64 - Long.numberOfLeadingZeros(cLo))) - 1;
             // cf = c << (128 - e), 0 when e is 0

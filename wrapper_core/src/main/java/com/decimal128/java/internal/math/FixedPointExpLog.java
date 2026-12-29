@@ -601,7 +601,7 @@ final class FixedPointExpLog {
 
     /// |ln(1 + d * 10^q)| or, when neg, |ln(1 - d * 10^q)|, as m / 2^(the return value),
     /// for d * 10^q below 2^-16. The error is below 2^-187 of it (the C's lnNear1).
-    static int lnNear1(long dLo, long dHi, int q, boolean neg, long[] m) {
+    static int lnNear1(long[] m, long dLo, long dHi, int q, boolean neg) {
         long[] p = new long[7];
         int sh = ofDecimal_u64Array(p, dLo, dHi, q);
         int top = 6;

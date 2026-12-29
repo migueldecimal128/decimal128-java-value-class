@@ -506,7 +506,7 @@ final class FixedPointElementary {
     private static Decimal128 logNear1(int base, long dLo, long dHi, int q, boolean neg, int rounding,
                                        Context ctxnull) {
         long[] m = new long[4];
-        int shift = lnNear1(dLo, dHi, q, neg, m);
+        int shift = lnNear1(m, dLo, dHi, q, neg);
         int guess = q + digitLen_int_128(dLo, dHi) - 1;
         if (base == FIXED_POINT_BASE_2) {
             divideByLn2(m);

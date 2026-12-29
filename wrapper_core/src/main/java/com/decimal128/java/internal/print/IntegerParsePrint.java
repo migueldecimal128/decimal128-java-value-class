@@ -36,14 +36,14 @@ public final class IntegerParsePrint {
     private static final int S_U64_DIV_1E8_HI = 26;
     private static final long DIVISOR_1E8 = 100_000_000L;
 
-    public static void uIntToASCII(int digitPrintCount, int u, AsciiBuffer ascii, int off) {
+    public static void uIntToASCII(AsciiBuffer ascii, int off, int digitPrintCount, int u) {
         verify("", () -> u >= 0);
-        u64ToASCII(digitPrintCount, u, ascii, off);
+        u64ToASCII(ascii, off, digitPrintCount, u);
     }
 
     // Render the low `digitPrintCount` decimal digits of `value` into `ascii`
     // starting at `off`. Returns `digitPrintCount`.
-    public static void u64ToASCII(int digitPrintCount, long value, AsciiBuffer ascii, int off) {
+    public static void u64ToASCII(AsciiBuffer ascii, int off, int digitPrintCount, long value) {
         int digitsRemaining = digitPrintCount;
         int ich = off + digitsRemaining;
         long t = value;
@@ -51,12 +51,12 @@ public final class IntegerParsePrint {
             long q = ushr_64_64(umulHi_64_64x64(t, M_U64_DIV_1E8), S_U64_DIV_1E8_HI);
             long r = t - (q * DIVISOR_1E8);
             t = q;
-            render8DigitsBeforeIndex(r, ascii, ich);
+            render8DigitsBeforeIndex(ascii, ich, r);
             ich -= 8;
             digitsRemaining -= 8;
         }
         if (digitsRemaining > 0) {
-            renderTailDigitsBeforeIndex(digitsRemaining, t, ascii, ich);
+            renderTailDigitsBeforeIndex(ascii, ich, digitsRemaining, t);
         }
     }
 
@@ -83,7 +83,7 @@ public final class IntegerParsePrint {
 
             lo = (q1 << 32) + q0;
             hi = q2;
-            render8DigitsBeforeIndex(r0, ascii, ich);
+            render8DigitsBeforeIndex(ascii, ich, r0);
             ich -= 8;
             remainingDigitCount -= 8;
         }
@@ -91,16 +91,16 @@ public final class IntegerParsePrint {
             long q = ushr_64_64(umulHi_64_64x64(lo, M_U64_DIV_1E8), S_U64_DIV_1E8_HI);
             long r = lo - (q * DIVISOR_1E8);
             lo = q;
-            render8DigitsBeforeIndex(r, ascii, ich);
+            render8DigitsBeforeIndex(ascii, ich, r);
             ich -= 8;
             remainingDigitCount -= 8;
         }
         if (remainingDigitCount > 0) {
-            renderTailDigitsBeforeIndex(remainingDigitCount, lo, ascii, ich);
+            renderTailDigitsBeforeIndex(ascii, ich, remainingDigitCount, lo);
         }
     }
 
-    private static void render8DigitsBeforeIndex(long dw, AsciiBuffer ascii, int offMaxx) {
+    private static void render8DigitsBeforeIndex(AsciiBuffer ascii, int offMaxx, long dw) {
         long abcd = ushr_64_64(umulHi_64_64x64(dw, M_U64_DIV_1E4), S_U64_DIV_1E4_HI);
         long efgh = dw - (abcd * 10000);
 
@@ -133,7 +133,7 @@ public final class IntegerParsePrint {
         ascii.set((offMaxx - 1) & ASCII_BCE, (int) h + zero);
     }
 
-    public static void renderTailDigitsBeforeIndex(int renderDigitCount, long value, AsciiBuffer ascii, int offMaxx) {
+    public static void renderTailDigitsBeforeIndex(AsciiBuffer ascii, int offMaxx, int renderDigitCount, long value) {
         long t = value;
         int remainingDigitCount = renderDigitCount;
         int ib = offMaxx;

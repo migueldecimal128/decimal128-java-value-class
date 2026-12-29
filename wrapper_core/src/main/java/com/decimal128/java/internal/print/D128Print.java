@@ -62,12 +62,12 @@ public final class D128Print {
         // a minus sign is always written; routines overwrite it for non-negatives
         ascii.set(0, ascii_minus);
         if (d128_isFinite(x)) {
-            return toFiniteString(d128_signFlag(x), d128_qExp(x), d128_u128(x), formatStyle, ascii);
+            return toFiniteString(ascii, d128_signFlag(x), d128_qExp(x), d128_u128(x), formatStyle);
         }
         if (formatStyle == FORMAT_INTEL_LIBBID) {
             return toIntelLibbidNonFinite(x);
         }
-        return toNonFiniteString(x, ascii);
+        return toNonFiniteString(ascii, x);
     }
 
     // Canonical GDAS specials. Layout: [Inf+, Inf-, NaN+, NaN-, sNaN+, sNaN-]
@@ -80,7 +80,7 @@ public final class D128Print {
         "+Inf", "-Inf", "+NaN", "-NaN", "+SNaN", "-SNaN",
     };
 
-    private static String toNonFiniteString(Decimal128 x, AsciiBuffer ascii) {
+    private static String toNonFiniteString(AsciiBuffer ascii, Decimal128 x) {
         int signBit = d128_signBit(x);
         if (d128_isInfinite(x)) {
             return SPECIAL_VALUE_STRINGS[signBit];
@@ -117,27 +117,27 @@ public final class D128Print {
         return ascii.str(totalLen);
     }
 
-    public static String toFiniteString(boolean sign, int qExp, U128 u128, int formatStyle, AsciiBuffer ascii) {
+    public static String toFiniteString(AsciiBuffer ascii, boolean sign, int qExp, U128 u128, int formatStyle) {
         int digitLen = digitLen_int_128(u128.dw0, u128.dw1);
         int eExp = qExp + ((digitLen == 0) ? 0 : digitLen - 1);
         if (formatStyle == FORMAT_COEFFICIENT_QEXP) {
-            return toCoefficientQExpString(sign, qExp, u128, digitLen, ascii);
+            return toCoefficientQExpString(ascii, sign, qExp, u128, digitLen);
         }
         if (formatStyle == FORMAT_INTEL_LIBBID) {
-            return toIntelLibbidString(sign, qExp, u128, digitLen, ascii);
+            return toIntelLibbidString(ascii, sign, qExp, u128, digitLen);
         }
         if (formatStyle != FORMAT_EXPONENTIAL) {
             if (qExp == 0) {
-                return toIntegerString(sign, u128, ascii);
+                return toIntegerString(ascii, sign, u128);
             }
             if (qExp < 0 && eExp >= MIN_PLAIN_EXPONENT) {
-                return toDecimalPointString(sign, qExp, u128, digitLen, ascii);
+                return toDecimalPointString(ascii, sign, qExp, u128, digitLen);
             }
             if (formatStyle == FORMAT_ENGINEERING) {
-                return toEngineeringString(sign, eExp, u128, digitLen, ascii);
+                return toEngineeringString(ascii, sign, eExp, u128, digitLen);
             }
         }
-        return toExponentialString(sign, eExp, u128, digitLen, ascii);
+        return toExponentialString(ascii, sign, eExp, u128, digitLen);
     }
 
     private static final int MIN_PLAIN_EXPONENT = -6;
@@ -152,7 +152,7 @@ public final class D128Print {
     private static final long SMALL_INTEGER_MAXX = 1L << SMALL_INTEGER_MAXX_POW2;
     private static final int SMALL_INTEGER_BCE = (1 << (SMALL_INTEGER_MAXX_POW2 + 1)) - 1;
 
-    private static String toIntegerString(boolean sign, U128 u128, AsciiBuffer ascii) {
+    private static String toIntegerString(AsciiBuffer ascii, boolean sign, U128 u128) {
         long signBit = (sign) ? 1 : 0;
         if (cmp_int_128x128(u128.dw0, u128.dw1, SMALL_INTEGER_MAXX, 0) < 0) {
             long raw = (signBit << SMALL_INTEGER_MAXX_POW2) + u128.dw0;
@@ -169,7 +169,7 @@ public final class D128Print {
         return ascii.str(totalLen);
     }
 
-    private static String toDecimalPointString(boolean sign, int qExp, U128 u128, int digitLen, AsciiBuffer ascii) {
+    private static String toDecimalPointString(AsciiBuffer ascii, boolean sign, int qExp, U128 u128, int digitLen) {
         int digitsRightOfDecimal = -qExp;
         int leadingZeroCount = Math.max(1 + digitsRightOfDecimal - digitLen, 0);
         int signLen = (sign) ? 1 : 0;
@@ -203,7 +203,7 @@ public final class D128Print {
         return ascii.str(totalLen);
     }
 
-    private static String toExponentialString(boolean sign, int eExp, U128 u128, int digitLen, AsciiBuffer ascii) {
+    private static String toExponentialString(AsciiBuffer ascii, boolean sign, int eExp, U128 u128, int digitLen) {
         int eExpMask = eExp >> 31;
         int eExpAbs = (eExp ^ eExpMask) - eExpMask;
         int signLen = (sign) ? 1 : 0;
@@ -225,11 +225,11 @@ public final class D128Print {
         int iE = signLen + decimalPointLen + printedDigitLen;
         ascii.set(iE, ascii_E);
         ascii.set(iE + 1, expSignByte);
-        renderTailDigitsBeforeIndex(expDigitLen, eExpAbs, ascii, totalLen);
+        renderTailDigitsBeforeIndex(ascii, totalLen, expDigitLen, eExpAbs);
         return ascii.str(totalLen);
     }
 
-    private static String toEngineeringString(boolean sign, int eExp, U128 u128, int digitLen, AsciiBuffer ascii) {
+    private static String toEngineeringString(AsciiBuffer ascii, boolean sign, int eExp, U128 u128, int digitLen) {
         int signLen = (sign) ? 1 : 0;
 
         boolean isZero = digitLen == 0;
@@ -299,12 +299,12 @@ public final class D128Print {
         if (adjustedExp != 0) {
             ascii.set(i & ASCII_BCE, ascii_E);
             ascii.set((i + 1) & ASCII_BCE, expSign);
-            uIntToASCII(expDigitLen, adjustedExpAbs, ascii, i + 1 + expSignLen);
+            uIntToASCII(ascii, i + 1 + expSignLen, expDigitLen, adjustedExpAbs);
         }
         return ascii.str(totalLen);
     }
 
-    private static String toCoefficientQExpString(boolean sign, int qExp, U128 u128, int digitLen, AsciiBuffer ascii) {
+    private static String toCoefficientQExpString(AsciiBuffer ascii, boolean sign, int qExp, U128 u128, int digitLen) {
         int signLen = (sign) ? 1 : 0;
         int qExpAbs = Math.abs(qExp);
         int printedDigitLen = Math.max(digitLen, 1);
@@ -323,7 +323,7 @@ public final class D128Print {
         i += 1;
         ascii.set(i & ASCII_BCE, expSignByte);
         i += expSignLen;
-        u64ToASCII(expDigitLen, qExpAbs, ascii, i);
+        u64ToASCII(ascii, i, expDigitLen, qExpAbs);
         i += expDigitLen;
         final int iFinal = i;
         final int totalLenFinal = totalLen;
@@ -333,9 +333,9 @@ public final class D128Print {
 
     // FORMAT_INTEL_LIBBID, the text of Intel libbid's bid128_to_string: the coefficient and
     // qExp form with a sign always, + or -.
-    private static String toIntelLibbidString(boolean sign, int qExp, U128 u128, int digitLen, AsciiBuffer ascii) {
+    private static String toIntelLibbidString(AsciiBuffer ascii, boolean sign, int qExp, U128 u128, int digitLen) {
         String signText = (sign) ? "-" : "+";
-        return signText + toCoefficientQExpString(false, qExp, u128, digitLen, ascii);
+        return signText + toCoefficientQExpString(ascii, false, qExp, u128, digitLen);
     }
 
     // FORMAT_INTEL_LIBBID's infinities and NaNs: +Inf, -Inf, +NaN, -NaN, +SNaN, -SNaN. A NaN's

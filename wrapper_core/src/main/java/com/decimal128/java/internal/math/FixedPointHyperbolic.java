@@ -82,7 +82,7 @@ final class FixedPointHyperbolic {
     }
 
     /// s = ln v, for v at least 1: 192 fraction bits and a whole word.
-    private static void lnOfValue(Base2Float v, long[] s) {
+    private static void lnOfValue(long[] s, Base2Float v) {
         long[] vw = v.w();
         // v = 2^(e - 1) (1 + f), f being the 192 bits after the first
         long[] f = {(vw[1] << 1) | (vw[0] >>> 63), (vw[2] << 1) | (vw[1] >>> 63), (vw[3] << 1) | (vw[2] >>> 63)};
@@ -93,7 +93,7 @@ final class FixedPointHyperbolic {
 
     /// s = ln 2|x| for |x| = c 10^q at least 10^30, which is asinh |x| and acosh |x| but for
     /// 1/(4x^2), below 2^-199.
-    private static void lnOfTwice(long cLo, long cHi, int q, long[] s) {
+    private static void lnOfTwice(long[] s, long cLo, long cHi, int q) {
         int e = ((cHi != 0) ? 64 + bitLen(cHi) : bitLen(cLo)) - 1;
         // cf = c << (128 - e), 0 when e is 0: c = 2^e (1 + v)
         long cfLo = 0, cfHi = 0;
@@ -266,7 +266,7 @@ final class FixedPointHyperbolic {
         int sci = q + digitLen_int_128(cLo, cHi) - 1;
         long[] s = new long[4];
         if (sci >= 30) { // asinh or acosh: ln 2|x|
-            lnOfTwice(cLo, cHi, q, s);
+            lnOfTwice(s, cLo, cHi, q);
             return roundLog(s, false, neg, rounding, ctxnull);
         }
         Base2Float x = decimalValue(cLo, cHi, q), one = W.of(1);
@@ -274,7 +274,7 @@ final class FixedPointHyperbolic {
             return nearZero(fn, neg, x, rounding, ctxnull);
         }
         if (fn == HYPERBOLIC_FUNCTION_ASINH) {
-            lnOfValue(W.add(x, W.sqrt(W.add(W.sqr(x), one))), s); // ln(|x| + sqrt(x^2 + 1))
+            lnOfValue(s, W.add(x, W.sqrt(W.add(W.sqr(x), one)))); // ln(|x| + sqrt(x^2 + 1))
             return roundLog(s, false, neg, rounding, ctxnull);
         }
         // |x - 1|, exactly when q is from -34 to 0
@@ -298,10 +298,10 @@ final class FixedPointHyperbolic {
             return roundValue(W.scale(W.mul(y, asinhOverX(half)), 1), 130, false, rounding, ctxnull);
         }
         if (fn == HYPERBOLIC_FUNCTION_ACOSH) { // ln(1 + d + sqrt(d (d + 2))), d = x - 1
-            lnOfValue(W.add(one, W.add(less, W.sqrt(W.mul(less, W.add(less, W.of(2)))))), s);
+            lnOfValue(s, W.add(one, W.add(less, W.sqrt(W.mul(less, W.add(less, W.of(2)))))));
             return roundLog(s, false, false, rounding, ctxnull);
         }
-        lnOfValue(W.div(W.add(one, x), less), s); // atanh: ln((1 + |x|) / (1 - |x|)) / 2
+        lnOfValue(s, W.div(W.add(one, x), less)); // atanh: ln((1 + |x|) / (1 - |x|)) / 2
         return roundLog(s, true, neg, rounding, ctxnull);
     }
 
