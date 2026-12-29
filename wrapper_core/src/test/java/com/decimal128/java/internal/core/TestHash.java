@@ -159,6 +159,28 @@ class TestHash {
         }
     }
 
+    // d128_hash64 agrees with isEqual: cohort members, both zeros and every NaN hash
+    // alike; a few values that differ hash apart.
+    @Test
+    void hash64AgreesWithEquality() {
+        String[][] groups = {
+            {"1", "1.00", "100E-2"},
+            {"0", "-0", "0E+10"},
+            {"NaN", "-NaN", "sNaN", "NaN123"},
+            {"5E6144", "50E6143", "5000000000000000000000000000000000E6111"},
+        };
+        for (String[] g : groups) {
+            long h0 = d128_hash64(d(g[0]));
+            for (int i = 1; i < g.length; i++) {
+                assertEquals(h0, d128_hash64(d(g[i])), "hash64(" + g[i] + ") != hash64(" + g[0] + ")");
+            }
+        }
+        String[][] pairs = {{"1", "-1"}, {"1", "10"}, {"Inf", "-Inf"}, {"0", "1E-6176"}};
+        for (String[] p : pairs) {
+            assertNotEquals(d128_hash64(d(p[0])), d128_hash64(d(p[1])), p[0] + " and " + p[1] + " hash alike");
+        }
+    }
+
     // equals is key equality: reflexive even for NaN, so a hash set finds a NaN
     // again, while isEqual keeps IEEE semantics.
     @Test
