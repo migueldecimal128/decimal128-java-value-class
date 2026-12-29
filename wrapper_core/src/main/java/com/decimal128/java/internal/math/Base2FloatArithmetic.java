@@ -141,19 +141,6 @@ final class Base2FloatArithmetic {
         return norm(q, bn + 2, a.e(), a.neg());
     }
 
-    /// a / 10^k, k from 0 to 19: divw by 10^k with reciprocal multiplies, no divide (the C's
-    /// divPow10w).
-    Base2Float divPow10w(Base2Float a, int k) {
-        long[] q = new long[bn + 2];
-        long d = p10lo(k), r = 0;
-        for (int i = bn + 1; i >= 0; i--) {
-            long lo = (i >= 2) ? a.w[i - 2] : 0;
-            q[i] = udiv128Pow10(r, lo, k);
-            r = lo - q[i] * d;
-        }
-        return norm(q, bn + 2, a.e, a.neg);
-    }
-
     Base2Float negate(Base2Float a) {
         return a.withSign(!a.neg());
     }
@@ -236,6 +223,19 @@ final class Base2FloatArithmetic {
 
     Base2Float div(Base2Float a, Base2Float b) {
         return mul(a, inv(b));
+    }
+
+    /// a / 10^k, k from 0 to 19: divw by 10^k with reciprocal multiplies, no divide (the C's
+    /// divPow10w).
+    Base2Float divPow10w(Base2Float a, int k) {
+        long[] q = new long[bn + 2];
+        long d = p10lo(k), r = 0;
+        for (int i = bn + 1; i >= 0; i--) {
+            long lo = (i >= 2) ? a.w[i - 2] : 0;
+            q[i] = udiv128Pow10(r, lo, k);
+            r = lo - q[i] * d;
+        }
+        return norm(q, bn + 2, a.e, a.neg);
     }
 
     /// a * 10^j

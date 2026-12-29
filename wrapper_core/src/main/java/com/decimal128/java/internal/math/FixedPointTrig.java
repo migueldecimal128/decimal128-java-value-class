@@ -102,33 +102,6 @@ final class FixedPointTrig {
 
     private static final long[] ZERO = {0, 0, 0};
 
-    /// The 192-bit fraction a shifted left by 2, its top 2 bits being 0.
-    private static long[] shl2_fixed192(long[] a) {
-        return new long[] {a[0] << 2, (a[1] << 2) | (a[0] >>> 62), (a[2] << 2) | (a[1] >>> 62)};
-    }
-
-    private static long[] shl1_fixed192(long[] a) {
-        return new long[] {a[0] << 1, (a[1] << 1) | (a[0] >>> 63), (a[2] << 1) | (a[1] >>> 63)};
-    }
-
-    /// a shifted left by z, 0 <= z < 64, its top z bits being 0.
-    private static long[] shl_fixed192(long[] a, int z) {
-        if (z == 0) {
-            return a;
-        }
-        return new long[] {a[0] << z, (a[1] << z) | (a[0] >>> (64 - z)), (a[2] << z) | (a[1] >>> (64 - z))};
-    }
-
-    private static long[] shr_fixed192(long[] a, int s) { // s at least 0
-        long[] r = new long[3];
-        shr_u64Array(r, 3, a, 3, s);
-        return r;
-    }
-
-    private static boolean isZero_fixed192(long[] a) {
-        return (a[0] | a[1] | a[2]) == 0;
-    }
-
     /// v times 10^e10, v at least 10^-42 and below 2^128, rounded, its relative error being below
     /// 2^-(window + 114) (a 34-digit value is below 2^113 units).
     private static Decimal128 roundValue(Base2Float v, int e10, int window, boolean neg, int rounding,
@@ -159,6 +132,33 @@ final class FixedPointTrig {
             s = W.sub(one, W.divw(W.mul(t2, s), (2 * n - 1) * (2 * n)));
         }
         return s;
+    }
+
+    /// The 192-bit fraction a shifted left by 2, its top 2 bits being 0.
+    private static long[] shl2_fixed192(long[] a) {
+        return new long[] {a[0] << 2, (a[1] << 2) | (a[0] >>> 62), (a[2] << 2) | (a[1] >>> 62)};
+    }
+
+    private static long[] shl1_fixed192(long[] a) {
+        return new long[] {a[0] << 1, (a[1] << 1) | (a[0] >>> 63), (a[2] << 1) | (a[1] >>> 63)};
+    }
+
+    /// a shifted left by z, 0 <= z < 64, its top z bits being 0.
+    private static long[] shl_fixed192(long[] a, int z) {
+        if (z == 0) {
+            return a;
+        }
+        return new long[] {a[0] << z, (a[1] << z) | (a[0] >>> (64 - z)), (a[2] << z) | (a[1] >>> (64 - z))};
+    }
+
+    private static long[] shr_fixed192(long[] a, int s) { // s at least 0
+        long[] r = new long[3];
+        shr_u64Array(r, 3, a, 3, s);
+        return r;
+    }
+
+    private static boolean isZero_fixed192(long[] a) {
+        return (a[0] | a[1] | a[2]) == 0;
     }
 
     /// 1/(2d) for d in [0.5, 1), in (0.5, 1): two Newton steps from a double, 53 -> 106 -> 212 bits.

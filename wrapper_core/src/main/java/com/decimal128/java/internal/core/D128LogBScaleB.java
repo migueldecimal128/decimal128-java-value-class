@@ -323,6 +323,23 @@ public final class D128LogBScaleB {
         return finalize_128_ctxnull(sign, qTarget, reduced, qr.residue, rounding, ctxnull);
     }
 
+    // q = floor(c / 10^k) and r = c mod 10^k, exactly, for a 128-bit c (words c0
+    // low, c1 high, both unsigned) and 0 <= k <= 38.
+    //
+    // With the reciprocal m_k = floor((2^128 - 1) / 10^k) (RECIP10_128), the
+    // estimate floor(c * m_k / 2^128) is q or q - 1, so one comparison of the
+    // candidate remainder with 10^k corrects it. For k >= 20, m_k fits one word and
+    // the quotient does too (below 2^128/10^20 < 2^62); for k <= 19, 10^k fits one
+    // word and so does the remainder.
+    //
+    // In Java the two cases are two methods, each small enough for C2 to inline
+    // (a 552-byte single body is not), and quantizeCoarser_ctxnull calls them
+    // directly, one allocation site per branch, so that escape analysis
+    // scalar-replaces the Quot128Rem128 (JDK 21 does not replace a merge of two).
+    static Quot128Rem128 divPow10Recip_128(long c0, long c1, int k) {
+        return k >= 20 ? divPow10Recip_128_kAbove19(c0, c1, k) : divPow10Recip_128_kBelow20(c0, c1, k);
+    }
+
     // quantize(x, y) for a finite x and a finite y whose exponent qTarget is d
     // places above x's, 1 <= d <= 34, in any direction but Round05Up: the
     // coefficient loses its d lowest digits, rounded in the direction, and the
@@ -390,23 +407,6 @@ public final class D128LogBScaleB {
             return ctxSignalInexact_ctxnull(ctxnull, z);
         }
         return z;
-    }
-
-    // q = floor(c / 10^k) and r = c mod 10^k, exactly, for a 128-bit c (words c0
-    // low, c1 high, both unsigned) and 0 <= k <= 38.
-    //
-    // With the reciprocal m_k = floor((2^128 - 1) / 10^k) (RECIP10_128), the
-    // estimate floor(c * m_k / 2^128) is q or q - 1, so one comparison of the
-    // candidate remainder with 10^k corrects it. For k >= 20, m_k fits one word and
-    // the quotient does too (below 2^128/10^20 < 2^62); for k <= 19, 10^k fits one
-    // word and so does the remainder.
-    //
-    // In Java the two cases are two methods, each small enough for C2 to inline
-    // (a 552-byte single body is not), and quantizeCoarser_ctxnull calls them
-    // directly, one allocation site per branch, so that escape analysis
-    // scalar-replaces the Quot128Rem128 (JDK 21 does not replace a merge of two).
-    static Quot128Rem128 divPow10Recip_128(long c0, long c1, int k) {
-        return k >= 20 ? divPow10Recip_128_kAbove19(c0, c1, k) : divPow10Recip_128_kBelow20(c0, c1, k);
     }
 
     // divPow10Recip_128 for 20 <= k <= 38: m_k and the quotient fit one word.

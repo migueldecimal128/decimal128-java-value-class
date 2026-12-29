@@ -658,37 +658,6 @@ final class MultiPrecisionElementary {
         return (qh << 32) | Long.divideUnsigned(t, d);
     }
 
-    /// divideFloatByPowerOfTen (the C's divideFloatByPowerOfTen) is divideFloatByWord(a, n,
-    /// x, 10^k), k from 0 to 19, with reciprocal multiplies in place of the divides: the same
-    /// quotient words.
-    private static MultiWordFloat divideFloatByPowerOfTen(WordArena a, int n, MultiWordFloat x, int k) {
-        if (x.wordCount == 0) {
-            return MULTI_WORD_FLOAT_ZERO;
-        }
-        int r = arenaTakeWords(a, n);
-        long[] ra = a.taken;
-        int m = arenaCurrentMark(a);
-        int kw = Math.max(n - x.wordCount, 0) + 1;
-        int lq = x.wordCount + kw;
-        int q = arenaTakeWords(a, lq);
-        long[] qa = a.taken;
-        long w = pow10_64(k), rem = 0;
-        for (int i = x.wordCount - 1; i >= 0; i--) {
-            long xi = x.word(i);
-            long qi = udiv128Pow10(rem, xi, k);
-            rem = remainderOfDivision(xi, qi, w);
-            qa[q + i + kw] = qi;
-        }
-        for (int i = kw - 1; i >= 0; i--) {
-            long qi = udiv128Pow10(rem, 0, k);
-            rem = remainderOfDivision(0, qi, w);
-            qa[q + i] = qi;
-        }
-        MultiWordFloat z = normalizeIntoWords(ra, r, n, qa, q, lq, x.binaryExponent - 64 * kw, x.negative);
-        arenaReleaseToMark(a, m);
-        return z;
-    }
-
     /// divideFloatByWord is Go's mpDivWord.
     private static MultiWordFloat divideFloatByWord(WordArena a, int n, MultiWordFloat x, long w) {
         if (x.wordCount == 0) {
@@ -728,6 +697,37 @@ final class MultiPrecisionElementary {
             }
         }
         MultiWordFloat z = normalizeIntoWords(ra, r, n, qa, q, lq, x.binaryExponent - 64 * k, x.negative);
+        arenaReleaseToMark(a, m);
+        return z;
+    }
+
+    /// divideFloatByPowerOfTen (the C's divideFloatByPowerOfTen) is divideFloatByWord(a, n,
+    /// x, 10^k), k from 0 to 19, with reciprocal multiplies in place of the divides: the same
+    /// quotient words.
+    private static MultiWordFloat divideFloatByPowerOfTen(WordArena a, int n, MultiWordFloat x, int k) {
+        if (x.wordCount == 0) {
+            return MULTI_WORD_FLOAT_ZERO;
+        }
+        int r = arenaTakeWords(a, n);
+        long[] ra = a.taken;
+        int m = arenaCurrentMark(a);
+        int kw = Math.max(n - x.wordCount, 0) + 1;
+        int lq = x.wordCount + kw;
+        int q = arenaTakeWords(a, lq);
+        long[] qa = a.taken;
+        long w = pow10_64(k), rem = 0;
+        for (int i = x.wordCount - 1; i >= 0; i--) {
+            long xi = x.word(i);
+            long qi = udiv128Pow10(rem, xi, k);
+            rem = remainderOfDivision(xi, qi, w);
+            qa[q + i + kw] = qi;
+        }
+        for (int i = kw - 1; i >= 0; i--) {
+            long qi = udiv128Pow10(rem, 0, k);
+            rem = remainderOfDivision(0, qi, w);
+            qa[q + i] = qi;
+        }
+        MultiWordFloat z = normalizeIntoWords(ra, r, n, qa, q, lq, x.binaryExponent - 64 * kw, x.negative);
         arenaReleaseToMark(a, m);
         return z;
     }
@@ -2598,13 +2598,6 @@ final class MultiPrecisionElementary {
         return evaluateWithRisingPrecision(neg, NO_NEAR, v);
     }
 
-    /// multiPrecisionPreferredPowerExponent is floor(y * q), the preferred exponent of an exact
-    /// pow(x, y) or powr(x, y) for q = Q(x) (IEEE 754-2019 9.2.2), for a finite y; beyond
-    /// +-2^24 it is +-2^24 or so, past every exponent.
-    static long multiPrecisionPreferredPowerExponent(UnpackedDecimal y, int q) {
-        return preferredPowerExponent(y, q);
-    }
-
     /// preferredPowerExponent (Go's prefPow) returns floor(y * q), the preferred exponent of
     /// an exact x^y where q is the exponent of x, limited to +-farExp.
     private static long preferredPowerExponent(UnpackedDecimal y, int q) {
@@ -2643,6 +2636,13 @@ final class MultiPrecisionElementary {
             }
         }
         return v;
+    }
+
+    /// multiPrecisionPreferredPowerExponent is floor(y * q), the preferred exponent of an exact
+    /// pow(x, y) or powr(x, y) for q = Q(x) (IEEE 754-2019 9.2.2), for a finite y; beyond
+    /// +-2^24 it is +-2^24 or so, past every exponent.
+    static long multiPrecisionPreferredPowerExponent(UnpackedDecimal y, int q) {
+        return preferredPowerExponent(y, q);
     }
 
     /// multiPrecisionPow128 is Go's powDec, from the point where x is finite and not zero,

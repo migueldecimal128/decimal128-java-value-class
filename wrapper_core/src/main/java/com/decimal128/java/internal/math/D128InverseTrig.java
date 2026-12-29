@@ -428,22 +428,6 @@ public final class D128InverseTrig {
         return arcTangent(false, x, ctx.round, ctx);
     }
 
-    public static Decimal128 d128_atan2_rnd_ctxnull(Decimal128 y, Decimal128 x, int rounding, Context ctxnull) {
-        return arcTangent2(false, y, x, rounding, ctxnull);
-    }
-
-    public static Decimal128 d128_atan2_tte(Decimal128 y, Decimal128 x) {
-        return arcTangent2(false, y, x, ROUND_TIES_TO_EVEN, null);
-    }
-
-    public static Decimal128 d128_atan2_rnd(Decimal128 y, Decimal128 x, int rnd) {
-        return arcTangent2(false, y, x, rnd, null);
-    }
-
-    public static Decimal128 d128_atan2_ctx(Decimal128 y, Decimal128 x, Context ctx) {
-        return arcTangent2(false, y, x, ctx.round, ctx);
-    }
-
     public static Decimal128 d128_asinPi_rnd_ctxnull(Decimal128 x, int rounding, Context ctxnull) {
         return arcSineCosine(false, true, x, rounding, ctxnull);
     }
@@ -490,6 +474,22 @@ public final class D128InverseTrig {
 
     public static Decimal128 d128_atanPi_ctx(Decimal128 x, Context ctx) {
         return arcTangent(true, x, ctx.round, ctx);
+    }
+
+    public static Decimal128 d128_atan2_rnd_ctxnull(Decimal128 y, Decimal128 x, int rounding, Context ctxnull) {
+        return arcTangent2(false, y, x, rounding, ctxnull);
+    }
+
+    public static Decimal128 d128_atan2_tte(Decimal128 y, Decimal128 x) {
+        return arcTangent2(false, y, x, ROUND_TIES_TO_EVEN, null);
+    }
+
+    public static Decimal128 d128_atan2_rnd(Decimal128 y, Decimal128 x, int rnd) {
+        return arcTangent2(false, y, x, rnd, null);
+    }
+
+    public static Decimal128 d128_atan2_ctx(Decimal128 y, Decimal128 x, Context ctx) {
+        return arcTangent2(false, y, x, ctx.round, ctx);
     }
 
     public static Decimal128 d128_atan2Pi_rnd_ctxnull(Decimal128 y, Decimal128 x, int rounding, Context ctxnull) {
