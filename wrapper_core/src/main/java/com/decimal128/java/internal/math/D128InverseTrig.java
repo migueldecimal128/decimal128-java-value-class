@@ -158,7 +158,7 @@ public final class D128InverseTrig {
 
     /// The angle of the point ((-1)^left xc 10^xq, yc 10^yq), both nonzero and finite, with the sign
     /// neg, in radians or, if pi, in half-revolutions; not an exact result.
-    private static Decimal128 angle(boolean pi, boolean neg, boolean left, long ycLo, long ycHi, int yq, long xcLo,
+    private static Decimal128 inverseTrigImpl(boolean pi, boolean neg, boolean left, long ycLo, long ycHi, int yq, long xcLo,
                                     long xcHi, int xq, int rounding, Context ctxnull) {
         int ny = digitLen_int_128(ycLo, ycHi), nx = digitLen_int_128(xcLo, xcHi);
         int delta = (yq + ny) - (xq + nx); // y/x in (10^(delta - 1), 10^(delta + 1))
@@ -234,7 +234,7 @@ public final class D128InverseTrig {
         if (!pi && (q + n <= -20)) { // x - x^3/3
             return fixedNudge(neg, cLo, cHi, q, false, rounding, ctxnull);
         }
-        return angle(pi, neg, false, cLo, cHi, q, 1, 0, 0, rounding, ctxnull);
+        return inverseTrigImpl(pi, neg, false, cLo, cHi, q, 1, 0, 0, rounding, ctxnull);
     }
 
     /// asin, acos or their half-revolution forms
@@ -377,7 +377,7 @@ public final class D128InverseTrig {
                 }
             }
         }
-        return angle(pi, neg, left, ycLo, ycHi, yq, xcLo, xcHi, xq, rounding, ctxnull);
+        return inverseTrigImpl(pi, neg, left, ycLo, ycHi, yq, xcLo, xcHi, xq, rounding, ctxnull);
     }
 
     public static Decimal128 d128_asin_rnd_ctxnull(Decimal128 x, int rounding, Context ctxnull) {

@@ -49,11 +49,11 @@ public final class D128Trig {
     private D128Trig() {
     }
 
-    private static Decimal128 trig(int fn, Decimal128 x, int rounding, Context ctxnull) {
+    private static Decimal128 trigImpl(int fn, Decimal128 x, int rounding, Context ctxnull) {
         if (rounding == ROUND_05_UP) {
             // Cold route: toward zero, then fix the last digit (Round05Up.java).
             Context tz = new Context(ROUND_TOWARD_ZERO);
-            Decimal128 t = trig(fn, x, ROUND_TOWARD_ZERO, tz);
+            Decimal128 t = trigImpl(fn, x, ROUND_TOWARD_ZERO, tz);
             return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
         }
         if (d128_isNaN(x)) {
@@ -90,50 +90,50 @@ public final class D128Trig {
     }
 
     public static Decimal128 d128_sin_rnd_ctxnull(Decimal128 x, int rounding, Context ctxnull) {
-        return trig(TRIG_FUNCTION_SIN, x, rounding, ctxnull);
+        return trigImpl(TRIG_FUNCTION_SIN, x, rounding, ctxnull);
     }
 
     public static Decimal128 d128_sin_tte(Decimal128 x) {
-        return trig(TRIG_FUNCTION_SIN, x, ROUND_TIES_TO_EVEN, null);
+        return trigImpl(TRIG_FUNCTION_SIN, x, ROUND_TIES_TO_EVEN, null);
     }
 
     public static Decimal128 d128_sin_rnd(Decimal128 x, int rnd) {
-        return trig(TRIG_FUNCTION_SIN, x, rnd, null);
+        return trigImpl(TRIG_FUNCTION_SIN, x, rnd, null);
     }
 
     public static Decimal128 d128_sin_ctx(Decimal128 x, Context ctx) {
-        return trig(TRIG_FUNCTION_SIN, x, ctx.round, ctx);
+        return trigImpl(TRIG_FUNCTION_SIN, x, ctx.round, ctx);
     }
 
     public static Decimal128 d128_cos_rnd_ctxnull(Decimal128 x, int rounding, Context ctxnull) {
-        return trig(TRIG_FUNCTION_COS, x, rounding, ctxnull);
+        return trigImpl(TRIG_FUNCTION_COS, x, rounding, ctxnull);
     }
 
     public static Decimal128 d128_cos_tte(Decimal128 x) {
-        return trig(TRIG_FUNCTION_COS, x, ROUND_TIES_TO_EVEN, null);
+        return trigImpl(TRIG_FUNCTION_COS, x, ROUND_TIES_TO_EVEN, null);
     }
 
     public static Decimal128 d128_cos_rnd(Decimal128 x, int rnd) {
-        return trig(TRIG_FUNCTION_COS, x, rnd, null);
+        return trigImpl(TRIG_FUNCTION_COS, x, rnd, null);
     }
 
     public static Decimal128 d128_cos_ctx(Decimal128 x, Context ctx) {
-        return trig(TRIG_FUNCTION_COS, x, ctx.round, ctx);
+        return trigImpl(TRIG_FUNCTION_COS, x, ctx.round, ctx);
     }
 
     public static Decimal128 d128_tan_rnd_ctxnull(Decimal128 x, int rounding, Context ctxnull) {
-        return trig(TRIG_FUNCTION_TAN, x, rounding, ctxnull);
+        return trigImpl(TRIG_FUNCTION_TAN, x, rounding, ctxnull);
     }
 
     public static Decimal128 d128_tan_tte(Decimal128 x) {
-        return trig(TRIG_FUNCTION_TAN, x, ROUND_TIES_TO_EVEN, null);
+        return trigImpl(TRIG_FUNCTION_TAN, x, ROUND_TIES_TO_EVEN, null);
     }
 
     public static Decimal128 d128_tan_rnd(Decimal128 x, int rnd) {
-        return trig(TRIG_FUNCTION_TAN, x, rnd, null);
+        return trigImpl(TRIG_FUNCTION_TAN, x, rnd, null);
     }
 
     public static Decimal128 d128_tan_ctx(Decimal128 x, Context ctx) {
-        return trig(TRIG_FUNCTION_TAN, x, ctx.round, ctx);
+        return trigImpl(TRIG_FUNCTION_TAN, x, ctx.round, ctx);
     }
 }

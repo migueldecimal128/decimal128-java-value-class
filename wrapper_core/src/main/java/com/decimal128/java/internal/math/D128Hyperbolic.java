@@ -56,11 +56,11 @@ public final class D128Hyperbolic {
     private D128Hyperbolic() {
     }
 
-    private static Decimal128 hyperbolic(int fn, Decimal128 x, int rounding, Context ctxnull) {
+    private static Decimal128 hyperbolicImpl(int fn, Decimal128 x, int rounding, Context ctxnull) {
         if (rounding == ROUND_05_UP) {
             // Cold route: toward zero, then fix the last digit (Round05Up.java).
             Context tz = new Context(ROUND_TOWARD_ZERO);
-            Decimal128 t = hyperbolic(fn, x, ROUND_TOWARD_ZERO, tz);
+            Decimal128 t = hyperbolicImpl(fn, x, ROUND_TOWARD_ZERO, tz);
             return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
         }
         if (d128_isNaN(x)) {
@@ -125,98 +125,98 @@ public final class D128Hyperbolic {
     }
 
     public static Decimal128 d128_sinh_rnd_ctxnull(Decimal128 x, int rounding, Context ctxnull) {
-        return hyperbolic(HYPERBOLIC_FUNCTION_SINH, x, rounding, ctxnull);
+        return hyperbolicImpl(HYPERBOLIC_FUNCTION_SINH, x, rounding, ctxnull);
     }
 
     public static Decimal128 d128_sinh_tte(Decimal128 x) {
-        return hyperbolic(HYPERBOLIC_FUNCTION_SINH, x, ROUND_TIES_TO_EVEN, null);
+        return hyperbolicImpl(HYPERBOLIC_FUNCTION_SINH, x, ROUND_TIES_TO_EVEN, null);
     }
 
     public static Decimal128 d128_sinh_rnd(Decimal128 x, int rnd) {
-        return hyperbolic(HYPERBOLIC_FUNCTION_SINH, x, rnd, null);
+        return hyperbolicImpl(HYPERBOLIC_FUNCTION_SINH, x, rnd, null);
     }
 
     public static Decimal128 d128_sinh_ctx(Decimal128 x, Context ctx) {
-        return hyperbolic(HYPERBOLIC_FUNCTION_SINH, x, ctx.round, ctx);
+        return hyperbolicImpl(HYPERBOLIC_FUNCTION_SINH, x, ctx.round, ctx);
     }
 
     public static Decimal128 d128_cosh_rnd_ctxnull(Decimal128 x, int rounding, Context ctxnull) {
-        return hyperbolic(HYPERBOLIC_FUNCTION_COSH, x, rounding, ctxnull);
+        return hyperbolicImpl(HYPERBOLIC_FUNCTION_COSH, x, rounding, ctxnull);
     }
 
     public static Decimal128 d128_cosh_tte(Decimal128 x) {
-        return hyperbolic(HYPERBOLIC_FUNCTION_COSH, x, ROUND_TIES_TO_EVEN, null);
+        return hyperbolicImpl(HYPERBOLIC_FUNCTION_COSH, x, ROUND_TIES_TO_EVEN, null);
     }
 
     public static Decimal128 d128_cosh_rnd(Decimal128 x, int rnd) {
-        return hyperbolic(HYPERBOLIC_FUNCTION_COSH, x, rnd, null);
+        return hyperbolicImpl(HYPERBOLIC_FUNCTION_COSH, x, rnd, null);
     }
 
     public static Decimal128 d128_cosh_ctx(Decimal128 x, Context ctx) {
-        return hyperbolic(HYPERBOLIC_FUNCTION_COSH, x, ctx.round, ctx);
+        return hyperbolicImpl(HYPERBOLIC_FUNCTION_COSH, x, ctx.round, ctx);
     }
 
     public static Decimal128 d128_tanh_rnd_ctxnull(Decimal128 x, int rounding, Context ctxnull) {
-        return hyperbolic(HYPERBOLIC_FUNCTION_TANH, x, rounding, ctxnull);
+        return hyperbolicImpl(HYPERBOLIC_FUNCTION_TANH, x, rounding, ctxnull);
     }
 
     public static Decimal128 d128_tanh_tte(Decimal128 x) {
-        return hyperbolic(HYPERBOLIC_FUNCTION_TANH, x, ROUND_TIES_TO_EVEN, null);
+        return hyperbolicImpl(HYPERBOLIC_FUNCTION_TANH, x, ROUND_TIES_TO_EVEN, null);
     }
 
     public static Decimal128 d128_tanh_rnd(Decimal128 x, int rnd) {
-        return hyperbolic(HYPERBOLIC_FUNCTION_TANH, x, rnd, null);
+        return hyperbolicImpl(HYPERBOLIC_FUNCTION_TANH, x, rnd, null);
     }
 
     public static Decimal128 d128_tanh_ctx(Decimal128 x, Context ctx) {
-        return hyperbolic(HYPERBOLIC_FUNCTION_TANH, x, ctx.round, ctx);
+        return hyperbolicImpl(HYPERBOLIC_FUNCTION_TANH, x, ctx.round, ctx);
     }
 
     public static Decimal128 d128_asinh_rnd_ctxnull(Decimal128 x, int rounding, Context ctxnull) {
-        return hyperbolic(HYPERBOLIC_FUNCTION_ASINH, x, rounding, ctxnull);
+        return hyperbolicImpl(HYPERBOLIC_FUNCTION_ASINH, x, rounding, ctxnull);
     }
 
     public static Decimal128 d128_asinh_tte(Decimal128 x) {
-        return hyperbolic(HYPERBOLIC_FUNCTION_ASINH, x, ROUND_TIES_TO_EVEN, null);
+        return hyperbolicImpl(HYPERBOLIC_FUNCTION_ASINH, x, ROUND_TIES_TO_EVEN, null);
     }
 
     public static Decimal128 d128_asinh_rnd(Decimal128 x, int rnd) {
-        return hyperbolic(HYPERBOLIC_FUNCTION_ASINH, x, rnd, null);
+        return hyperbolicImpl(HYPERBOLIC_FUNCTION_ASINH, x, rnd, null);
     }
 
     public static Decimal128 d128_asinh_ctx(Decimal128 x, Context ctx) {
-        return hyperbolic(HYPERBOLIC_FUNCTION_ASINH, x, ctx.round, ctx);
+        return hyperbolicImpl(HYPERBOLIC_FUNCTION_ASINH, x, ctx.round, ctx);
     }
 
     public static Decimal128 d128_acosh_rnd_ctxnull(Decimal128 x, int rounding, Context ctxnull) {
-        return hyperbolic(HYPERBOLIC_FUNCTION_ACOSH, x, rounding, ctxnull);
+        return hyperbolicImpl(HYPERBOLIC_FUNCTION_ACOSH, x, rounding, ctxnull);
     }
 
     public static Decimal128 d128_acosh_tte(Decimal128 x) {
-        return hyperbolic(HYPERBOLIC_FUNCTION_ACOSH, x, ROUND_TIES_TO_EVEN, null);
+        return hyperbolicImpl(HYPERBOLIC_FUNCTION_ACOSH, x, ROUND_TIES_TO_EVEN, null);
     }
 
     public static Decimal128 d128_acosh_rnd(Decimal128 x, int rnd) {
-        return hyperbolic(HYPERBOLIC_FUNCTION_ACOSH, x, rnd, null);
+        return hyperbolicImpl(HYPERBOLIC_FUNCTION_ACOSH, x, rnd, null);
     }
 
     public static Decimal128 d128_acosh_ctx(Decimal128 x, Context ctx) {
-        return hyperbolic(HYPERBOLIC_FUNCTION_ACOSH, x, ctx.round, ctx);
+        return hyperbolicImpl(HYPERBOLIC_FUNCTION_ACOSH, x, ctx.round, ctx);
     }
 
     public static Decimal128 d128_atanh_rnd_ctxnull(Decimal128 x, int rounding, Context ctxnull) {
-        return hyperbolic(HYPERBOLIC_FUNCTION_ATANH, x, rounding, ctxnull);
+        return hyperbolicImpl(HYPERBOLIC_FUNCTION_ATANH, x, rounding, ctxnull);
     }
 
     public static Decimal128 d128_atanh_tte(Decimal128 x) {
-        return hyperbolic(HYPERBOLIC_FUNCTION_ATANH, x, ROUND_TIES_TO_EVEN, null);
+        return hyperbolicImpl(HYPERBOLIC_FUNCTION_ATANH, x, ROUND_TIES_TO_EVEN, null);
     }
 
     public static Decimal128 d128_atanh_rnd(Decimal128 x, int rnd) {
-        return hyperbolic(HYPERBOLIC_FUNCTION_ATANH, x, rnd, null);
+        return hyperbolicImpl(HYPERBOLIC_FUNCTION_ATANH, x, rnd, null);
     }
 
     public static Decimal128 d128_atanh_ctx(Decimal128 x, Context ctx) {
-        return hyperbolic(HYPERBOLIC_FUNCTION_ATANH, x, ctx.round, ctx);
+        return hyperbolicImpl(HYPERBOLIC_FUNCTION_ATANH, x, ctx.round, ctx);
     }
 }
