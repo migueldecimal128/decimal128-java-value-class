@@ -96,8 +96,8 @@ public final class D128RSqrt {
         return d128_zero(false, 0); // rSqrt(+inf) = +0, no exception
     }
 
-    // The number of words of w[0 .. n) up to its top nonzero one.
-    private static int wordCount(long[] w, int n) {
+    // The number of words of w[0 ..< n] up to its top nonzero one, at least 1.
+    private static int significantU64Indicator(long[] w, int n) {
         while ((n > 1) && (w[n - 1] == 0)) {
             n--;
         }
@@ -105,7 +105,7 @@ public final class D128RSqrt {
     }
 
     // Whether w (n words) is a multiple of 10^k, k at most 19.
-    private static boolean multipleOfPow10(long[] w, int n, int k) {
+    private static boolean isMultipleOfPow10(long[] w, int n, int k) {
         long d = p10lo(k), rem = 0;
         for (int i = n - 1; i >= 0; i--) {
             long qi = udiv128Pow10(rem, w[i], k);
@@ -142,7 +142,7 @@ public final class D128RSqrt {
         pow10U64Array(m1, t1);
         pow10U64Array(m2, t2);
         mul_u64Array(n, 0, t1, 4, t2, 4);
-        int nn = wordCount(n, 8), nc = wordCount(c, 2);
+        int nn = significantU64Indicator(n, 8), nc = significantU64Indicator(c, 2);
         // R = floor(N / c), below 10^76 < 2^253, and whether anything is left over.
         long[] quotient = new long[U64_STRING_MAX_COUNT];
         boolean fraction = divideU64Strings(quotient, n, nn, c, nc);
@@ -190,7 +190,7 @@ public final class D128RSqrt {
             // Exact if the digits the rounding dropped were zeros; then the preferred exponent
             // -floor(Q(x)/2), or as near as 34 digits allow.
             int sd = digitLen_int_128(s[0], s[1]); // s <= 10^38 < 2^127
-            if (sd > 34 && !multipleOfPow10(s, 2, sd - 34)) {
+            if (sd > 34 && !isMultipleOfPow10(s, 2, sd - 34)) {
                 return result;
             }
             int maxToStrip = -(q >> 1) - d128_qExp(result);
