@@ -21,18 +21,17 @@ import java.nio.charset.StandardCharsets;
 
 import org.junit.jupiter.api.Test;
 
-// d128_format and d128_formatInto against the general writer (toFiniteString, the
-// renderU128 path) over the 8-digit path's range and its edges: every coefficient below
-// 200,000, the edges of each power of ten up to 10^9, qExp -8 to 1, both signs, the auto
-// and engineering styles. Text and length must match.
+// The 8-digit path of d128_format and d128_formatInto (a coefficient below 10^8, qExp
+// from -6 to 0, auto and engineering styles) against the general writer
+// (toFiniteString), text and length.
 class TestFormat8DigitPath {
 
     private static final int[] STYLES = {FORMAT_AUTO, FORMAT_ENGINEERING};
     private static final int OFF = 3;
 
-    private static long checked = 0;
+    private long checked = 0;
 
-    private static void check(long c, int qExp, boolean sign, byte[] dst) {
+    private void check(long c, int qExp, boolean sign, byte[] dst) {
         Decimal128 x = (c == 0) ? d128_zero(sign, qExp) : decimalFNZ_64x64(sign, qExp, c, 0);
         for (int style : STYLES) {
             AsciiBuffer ascii = new AsciiBuffer();
@@ -52,29 +51,49 @@ class TestFormat8DigitPath {
         }
     }
 
-    @Test
-    void eightDigitRangeMatchesGeneralWriter() {
+    // Compares both entries with toFiniteString for each coefficient, at every qExp from
+    // -7 to 1 (the range and one past each end), both signs, auto and engineering.
+    private void compare(long[] coefficients) {
         byte[] dst = new byte[OFF + FORMAT_INTO_ROOM];
-        checked = 0;
-        for (int qExp = -8; qExp <= 1; qExp++) {
-            for (int s = 0; s < 2; s++) {
-                boolean sign = s == 1;
-                for (long c = 0; c < 200_000; c++) {
-                    check(c, qExp, sign, dst);
-                }
-                long p = 1;
-                for (int k = 0; k <= 9; k++) {
-                    for (long d = -3; d <= 3; d++) {
-                        if (p + d >= 200_000) {
-                            check(p + d, qExp, sign, dst);
-                        }
-                    }
-                    p *= 10;
-                }
-                check(99_999_999L, qExp, sign, dst);
-                check(12_345_678L, qExp, sign, dst);
+        for (int qExp = -7; qExp <= 1; qExp++) {
+            for (long c : coefficients) {
+                check(c, qExp, false, dst);
+                check(c, qExp, true, dst);
             }
         }
-        assertEquals(10L * 2 * (200_000 + 4 * 7 + 2) * 2, checked);
+    }
+
+    @Test
+    void everyCoefficientBelow200000() {
+        long[] coefficients = new long[200_000];
+        for (int i = 0; i < coefficients.length; i++) {
+            coefficients[i] = i;
+        }
+        compare(coefficients);
+        assertEquals(200_000L * 9 * 2 * 2, checked);
+    }
+
+    // The edges of each power of ten to 10^9, and pseudo-random coefficients below 10^8.
+    @Test
+    void powerOfTenEdgesAndRandomCoefficients() {
+        long[] coefficients = new long[10 * 7 + 100_000];
+        int n = 0;
+        long p = 1;
+        for (int k = 0; k <= 9; k++) {
+            for (long d = -3; d <= 3; d++) {
+                if (p + d >= 0) {
+                    coefficients[n++] = p + d;
+                }
+            }
+            p *= 10;
+        }
+        long r = 0x9E3779B97F4A7C15L;
+        for (int i = 0; i < 100_000; i++) {
+            r ^= r << 13;
+            r ^= r >>> 7;
+            r ^= r << 17;
+            coefficients[n++] = Long.remainderUnsigned(r, 100_000_000L);
+        }
+        compare(java.util.Arrays.copyOf(coefficients, n));
     }
 }
