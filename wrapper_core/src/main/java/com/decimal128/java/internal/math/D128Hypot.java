@@ -24,8 +24,6 @@ import static com.decimal128.java.internal.math.FixedPointExpLog.mul_fixed192;
 import static com.decimal128.java.internal.math.FixedPointExpLog.sqr_fixed192;
 import static com.decimal128.java.internal.math.FixedPointExpLog.sub_fixed192;
 import static com.decimal128.java.internal.math.FixedPointExpLog.p10lo;
-import static com.decimal128.java.internal.math.FixedPointExpLog.pow10U64Array;
-import static com.decimal128.java.internal.math.FixedPointExpLog.mul_u64Array;
 import static com.decimal128.java.internal.math.FixedPointExpLog.shr_u64Array;
 import static com.decimal128.java.internal.math.FixedPointExpLog.sqr_u64Array;
 import static com.decimal128.java.internal.math.MultiPrecisionElementary.unsignedToDouble;
@@ -33,10 +31,13 @@ import static com.decimal128.java.internal.primitive.CalcBitLenDigitLen.digitLen
 import static com.decimal128.java.internal.primitive.Residue.RESIDUE_EXACT;
 import static com.decimal128.java.internal.primitive.Residue.RESIDUE_LT_HALF;
 import static com.decimal128.java.internal.primitive.DivPow10U64Reciprocal.udiv128Pow10;
+import static com.decimal128.java.internal.primitive.MulPow10.mulPow10_128_128;
+import static com.decimal128.java.internal.primitive.MulPow10.mulPow10_256_128;
 
 import com.decimal128.java.Decimal128;
 import com.decimal128.java.internal.core.Context;
 import com.decimal128.java.internal.primitive.U128;
+import com.decimal128.java.internal.primitive.U256;
 
 // hypot(x, y) = sqrt(x^2 + y^2), ported from decimal128-c's D128Hypot.c, itself ported from
 // decimal128-c-libbid 7180e91 (src/bid128_hypot.c, d128bid_hypot): both operands as whole
@@ -105,24 +106,11 @@ public final class D128Hypot {
         pad = (pad > room) ? room : pad;
         long paddedLo = c.dw0, paddedHi = c.dw1;
         if (pad > 0) {
-            long[] t = new long[4];
-            timesPow10(t, paddedLo, paddedHi, pad);
-            paddedLo = t[0];
-            paddedHi = t[1];
+            U128 padded = mulPow10_128_128(paddedLo, paddedHi, pad);
+            paddedLo = padded.dw0;
+            paddedHi = padded.dw1;
         }
         return decimalFNZ_64x64(false, q - pad, paddedLo, paddedHi);
-    }
-
-    // r = (cHi:cLo) * 10^k, below 2^256.
-    private static void timesPow10(long[] r, long cLo, long cHi, int k) {
-        long[] t = new long[4];
-        long[] p = new long[6];
-        long[] cw = {cLo, cHi};
-        pow10U64Array(k, t);
-        mul_u64Array(p, 0, t, 4, cw, 2);
-        for (int i = 0; i < 4; i++) {
-            r[i] = p[i];
-        }
     }
 
     // out[i] = x + y + carry; returns the carry out (the C's addCarry64).
@@ -245,9 +233,8 @@ public final class D128Hypot {
         }
         if (sa - sb >= 20) { // a, and a relative 10^-38 at most
             int k = 34 - (sa - qa);
-            long[] t = new long[4];
-            timesPow10(t, aLo, aHi, k);
-            return hypotResult(t[0], t[1], qa - k, RESIDUE_LT_HALF, rounding, ctxnull);
+            U128 padded = mulPow10_128_128(aLo, aHi, k);
+            return hypotResult(padded.dw0, padded.dw1, qa - k, RESIDUE_LT_HALF, rounding, ctxnull);
         }
         // Both as whole numbers of 10^e, below 10^54, with at least 36 digits in the larger.
         int low = (qa < qb) ? qa : qb, e = low;
@@ -256,8 +243,16 @@ public final class D128Hypot {
         }
         long[] u = new long[4], v = new long[4], p = new long[6], s = new long[6], r = new long[3];
         long c = 0;
-        timesPow10(u, aLo, aHi, qa - e);
-        timesPow10(v, bLo, bHi, qb - e);
+        U256 ua = mulPow10_256_128(aLo, aHi, qa - e);
+        U256 vb = mulPow10_256_128(bLo, bHi, qb - e);
+        u[0] = ua.dw0;
+        u[1] = ua.dw1;
+        u[2] = ua.dw2;
+        u[3] = ua.dw3;
+        v[0] = vb.dw0;
+        v[1] = vb.dw1;
+        v[2] = vb.dw2;
+        v[3] = vb.dw3;
         sqr_u64Array(p, 0, u, 3);
         sqr_u64Array(s, 0, v, 3);
         for (int i = 0; i < 6; i++) {
