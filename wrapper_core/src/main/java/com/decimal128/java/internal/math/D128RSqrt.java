@@ -114,10 +114,11 @@ public final class D128RSqrt {
         return rem == 0;
     }
 
-    // The borrow out of a - b - borrow (borrow 0 or 1), whose 64-bit difference is d (the C's
-    // subBorrow64).
-    private static long borrowOut(long a, long b, long d) {
-        return ((~a & b) | (~(a ^ b) & d)) >>> 63;
+    // out[i] = x - y - borrow; returns the borrow out (the C's subBorrow64).
+    private static long subtractWithBorrow(long[] out, int i, long x, long y, long borrow) {
+        long d = x - y - borrow;
+        out[i] = d;
+        return ((~x & y) | (~(x ^ y) & d)) >>> 63;
     }
 
     private static Decimal128 rSqrtFnz(Decimal128 x, int rounding, Context ctxnull) {
@@ -154,9 +155,7 @@ public final class D128RSqrt {
         long b = 0;
         sqr_u64Array(sq, 0, s, 4);
         for (int i = 0; i < 4; i++) {
-            long v = r[i] - sq[i] - b;
-            b = borrowOut(r[i], sq[i], v);
-            rem[i] = v;
+            b = subtractWithBorrow(rem, i, r[i], sq[i], b);
         }
         // N / c - s^2 = rem + f, with f = (N mod c) / c in [0, 1). Against (s + 1/2)^2 - s^2 = s + 1/4:
         // rem < s is below a half, rem > s above; at rem = s it is f against 1/4.
@@ -176,11 +175,12 @@ public final class D128RSqrt {
         } else {
             // N mod c = N - R c, below c < 2^117; 4 (N mod c) against c.
             long[] rc = new long[6];
+            long[] left = new long[2];
             mul_u64Array(rc, 0, r, 4, c, 2);
-            long left0 = n[0] - rc[0];
-            long borrow = borrowOut(n[0], rc[0], left0);
-            long left1 = n[1] - rc[1] - borrow;
-            long fourLo = left0 << 2, fourHi = (left1 << 2) | (left0 >>> 62);
+            b = subtractWithBorrow(left, 0, n[0], rc[0], 0);
+            subtractWithBorrow(left, 1, n[1], rc[1], b);
+            long fourLo = left[0] << 2;
+            long fourHi = (left[1] << 2) | (left[0] >>> 62);
             int against = (fourHi != c[1]) ? Long.compareUnsigned(fourHi, c[1]) : Long.compareUnsigned(fourLo, c[0]);
             residue = (against < 0) ? RESIDUE_LT_HALF : ((against > 0) ? RESIDUE_GT_HALF : RESIDUE_HALF);
         }

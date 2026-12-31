@@ -125,18 +125,18 @@ public final class D128Hypot {
         }
     }
 
-    // r[i] = a + b + carry (carry 0 or 1); returns the carry out (the C's addCarry64).
-    private static long addWithCarry(long carry, long a, long b, long[] r, int i) {
-        long s = a + b + carry;
-        r[i] = s;
-        return ((a & b) | ((a | b) & ~s)) >>> 63;
+    // out[i] = x + y + carry; returns the carry out (the C's addCarry64).
+    private static long addWithCarry(long[] out, int i, long x, long y, long carry) {
+        long s = x + y + carry;
+        out[i] = s;
+        return ((x & y) | ((x | y) & ~s)) >>> 63;
     }
 
-    // r[i] = a - b - borrow (borrow 0 or 1); returns the borrow out (the C's subBorrow64).
-    private static long subtractWithBorrow(long borrow, long a, long b, long[] r, int i) {
-        long d = a - b - borrow;
-        r[i] = d;
-        return ((~a & b) | (~(a ^ b) & d)) >>> 63;
+    // out[i] = x - y - borrow; returns the borrow out (the C's subBorrow64).
+    private static long subtractWithBorrow(long[] out, int i, long x, long y, long borrow) {
+        long d = x - y - borrow;
+        out[i] = d;
+        return ((~x & y) | (~(x ^ y) & d)) >>> 63;
     }
 
     // r = floor(sqrt(n)), of at most 188 bits, and whether it is exact.
@@ -185,12 +185,12 @@ public final class D128Hypot {
             sqr_u64Array(p, 0, r, 3);
             long b = 0, any = 0;
             for (int i = 0; i < 6; i++) {
-                b = subtractWithBorrow(b, n[i], p[i], e, i);
+                b = subtractWithBorrow(e, i, n[i], p[i], b);
                 any |= e[i];
             }
             if (b != 0) {
-                b = subtractWithBorrow(0, r[0], 1, r, 0);
-                b = subtractWithBorrow(b, r[1], 0, r, 1);
+                b = subtractWithBorrow(r, 0, r[0], 1, 0);
+                b = subtractWithBorrow(r, 1, r[1], 0, b);
                 r[2] -= b;
                 continue;
             }
@@ -206,8 +206,8 @@ public final class D128Hypot {
                     return false;
                 }
             }
-            b = addWithCarry(0, r[0], 1, r, 0);
-            b = addWithCarry(b, r[1], 0, r, 1);
+            b = addWithCarry(r, 0, r[0], 1, 0);
+            b = addWithCarry(r, 1, r[1], 0, b);
             r[2] += b;
         }
     }
@@ -261,7 +261,7 @@ public final class D128Hypot {
         sqr_u64Array(p, 0, u, 3);
         sqr_u64Array(s, 0, v, 3);
         for (int i = 0; i < 6; i++) {
-            c = addWithCarry(c, p[i], s[i], s, i);
+            c = addWithCarry(s, i, p[i], s[i], c);
         }
         boolean exact = rootExact(r, s);
         int drop = sa - e - 36; // the root has sa - e or sa - e + 1 digits; keep 36 or 37
