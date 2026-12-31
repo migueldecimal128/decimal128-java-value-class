@@ -74,13 +74,13 @@ public final class D128InverseTrig {
     }
 
     /// v times 10^q, an exact result: 1/4, 1/2, 3/4 or 1 (25, -2; 5, -1; 75, -2; 1, 0).
-    private static Decimal128 exact(boolean neg, long v, int q, Context ctxnull) {
+    private static Decimal128 arcExact(boolean neg, long v, int q, Context ctxnull) {
         return d128_fromInt64QExp_ctxnull(neg ? -v : v, q, ctxnull);
     }
 
     /// A constant c 10^q given by its first 34 digits and whether the rest is above a half: nudged
     /// (by less than a tenth of a unit) by a term too small to cross a half, rounded.
-    private static Decimal128 constant(boolean neg, long cLo, long cHi, int q, boolean aboveHalf, int rounding,
+    private static Decimal128 arcConstant(boolean neg, long cLo, long cHi, int q, boolean aboveHalf, int rounding,
                                        Context ctxnull) {
         if (aboveHalf) {
             long lo = cLo + 1;
@@ -89,13 +89,13 @@ public final class D128InverseTrig {
         return fixedNudge(neg, cLo, cHi, q, true, rounding, ctxnull);
     }
 
-    private static Decimal128 halfPi(boolean neg, int rounding, Context ctxnull) {
-        return constant(neg, TRIG_DEC_PI_OVER_2_LO, TRIG_DEC_PI_OVER_2_HI, -33, TRIG_DEC_PI_OVER_2_ABOVE_HALF,
+    private static Decimal128 arcHalfPi(boolean neg, int rounding, Context ctxnull) {
+        return arcConstant(neg, TRIG_DEC_PI_OVER_2_LO, TRIG_DEC_PI_OVER_2_HI, -33, TRIG_DEC_PI_OVER_2_ABOVE_HALF,
                         rounding, ctxnull);
     }
 
-    private static Decimal128 fullPi(boolean neg, int rounding, Context ctxnull) {
-        return constant(neg, TRIG_DEC_PI_LO, TRIG_DEC_PI_HI, -33, TRIG_DEC_PI_ABOVE_HALF, rounding, ctxnull);
+    private static Decimal128 arcFullPi(boolean neg, int rounding, Context ctxnull) {
+        return arcConstant(neg, TRIG_DEC_PI_LO, TRIG_DEC_PI_HI, -33, TRIG_DEC_PI_ABOVE_HALF, rounding, ctxnull);
     }
 
     /// A quotient z 10^e (z's words) and whether it is exact.
@@ -104,7 +104,7 @@ public final class D128InverseTrig {
 
     /// y/x = yc 10^yq / (xc 10^xq) as z 10^e, z of 36 digits (35 if it is 10^35 less 1) and the
     /// remainder: exact when the quotient is exact. Long division, digit by digit.
-    private static Quotient quotient(long ycLo, long ycHi, int yq, long xcLo, long xcHi, int xq) {
+    private static Quotient arcQuotient(long ycLo, long ycHi, int yq, long xcLo, long xcHi, int xq) {
         int[] digits = new int[34];
         int ny = 0;
         for (long tLo = ycLo, tHi = ycHi; (tLo | tHi) != 0; ny++) { // the C's divPow10_q128r64_128(t, 1)
@@ -146,7 +146,7 @@ public final class D128InverseTrig {
 
     /// z 10^e, a little more (when !exact: z is y/x cut short) or a little less (exact: z less 1 and
     /// above a half), rounded.
-    private static Decimal128 quotientRounded(boolean neg, long zLo, long zHi, int e, boolean exactQ, int rounding,
+    private static Decimal128 arcQuotientRounded(boolean neg, long zLo, long zHi, int e, boolean exactQ, int rounding,
                                               Context ctxnull) {
         if (exactQ) {
             zHi -= (zLo == 0) ? 1 : 0;
@@ -167,18 +167,18 @@ public final class D128InverseTrig {
             if (pi) {
                 return fixedNudge(neg, 5, 0, -1, left, rounding, ctxnull);
             }
-            return halfPi(neg, rounding, ctxnull);
+            return arcHalfPi(neg, rounding, ctxnull);
         }
         if (delta <= -40) { // y/x below 10^-39
             if (left) { // pi less it
                 if (pi) {
                     return fixedNudge(neg, 1, 0, 0, false, rounding, ctxnull);
                 }
-                return fullPi(neg, rounding, ctxnull);
+                return arcFullPi(neg, rounding, ctxnull);
             }
             if (!pi) { // y/x less a relative 10^-78 at most: 36 digits leave it on the same side of each half
-                Quotient z = quotient(ycLo, ycHi, yq, xcLo, xcHi, xq);
-                return quotientRounded(neg, z.zLo(), z.zHi(), z.e(), z.exact(), rounding, ctxnull);
+                Quotient z = arcQuotient(ycLo, ycHi, yq, xcLo, xcHi, xq);
+                return arcQuotientRounded(neg, z.zLo(), z.zHi(), z.e(), z.exact(), rounding, ctxnull);
             }
             // (y/x)/pi, its series' second term below 10^-78 of the first: y/x moved to 10^-40, and the
             // power of ten after
@@ -199,9 +199,9 @@ public final class D128InverseTrig {
         if (!pi && !left && (delta <= -19)) {
             // A y/x below 10^-18 that is exact in 36 digits leaves atan(y/x) = y/x (1 - (y/x)^2/3 + ...)
             // too near it for the fixed-point bound; it is y/x nudged down.
-            Quotient z = quotient(ycLo, ycHi, yq, xcLo, xcHi, xq);
+            Quotient z = arcQuotient(ycLo, ycHi, yq, xcLo, xcHi, xq);
             if (z.exact()) {
-                return quotientRounded(neg, z.zLo(), z.zHi(), z.e(), true, rounding, ctxnull);
+                return arcQuotientRounded(neg, z.zLo(), z.zHi(), z.e(), true, rounding, ctxnull);
             }
         }
         return base2FloatAngle(ARC_FUNCTION_ATAN2, pi, neg, left, ycLo, ycHi, yq, xcLo, xcHi, xq, rounding, ctxnull);
@@ -220,7 +220,7 @@ public final class D128InverseTrig {
         }
         boolean neg = d128_signFlag(x);
         if (d128_isInfinite(x)) { // 9.2.1
-            return pi ? exact(neg, 5, -1, ctxnull) : halfPi(neg, rounding, ctxnull);
+            return pi ? arcExact(neg, 5, -1, ctxnull) : arcHalfPi(neg, rounding, ctxnull);
         }
         if (d128_isZero(x)) {
             return d128_zero(neg, 0);
@@ -229,7 +229,7 @@ public final class D128InverseTrig {
         long cLo = cx.dw0, cHi = cx.dw1;
         int q = d128_qExp(x), n = digitLen_int_128(cLo, cHi);
         if (pi && (q + n == 1) && (q <= 0) && (cLo == p10lo(n - 1)) && (cHi == p10hi(n - 1))) {
-            return exact(neg, 25, -2, ctxnull); // atanPi(+-1)
+            return arcExact(neg, 25, -2, ctxnull); // atanPi(+-1)
         }
         if (!pi && (q + n <= -20)) { // x - x^3/3
             return fixedNudge(neg, cLo, cHi, q, false, rounding, ctxnull);
@@ -255,7 +255,7 @@ public final class D128InverseTrig {
             if (!acos) {
                 return d128_zero(neg, 0);
             }
-            return pi ? exact(false, 5, -1, ctxnull) : halfPi(false, rounding, ctxnull);
+            return pi ? arcExact(false, 5, -1, ctxnull) : arcHalfPi(false, rounding, ctxnull);
         }
         U128 cx = d128_u128(x);
         long cLo = cx.dw0, cHi = cx.dw1;
@@ -265,12 +265,12 @@ public final class D128InverseTrig {
                 return ctxSignalInvalidOperation_ctxnull(ctxnull, OUTSIDE_DOMAIN, D128_QNAN0);
             }
             if (!acos) { // +-1
-                return pi ? exact(neg, 5, -1, ctxnull) : halfPi(neg, rounding, ctxnull);
+                return pi ? arcExact(neg, 5, -1, ctxnull) : arcHalfPi(neg, rounding, ctxnull);
             }
             if (!neg) { // 9.2.1
                 return d128_zero(false, 0);
             }
-            return pi ? exact(false, 1, 0, ctxnull) : fullPi(false, rounding, ctxnull);
+            return pi ? arcExact(false, 1, 0, ctxnull) : arcFullPi(false, rounding, ctxnull);
         }
         Decimal128 r;
         if (acos) {
@@ -278,7 +278,7 @@ public final class D128InverseTrig {
                 if (pi) {
                     return fixedNudge(false, 5, 0, -1, neg, rounding, ctxnull);
                 }
-                return halfPi(false, rounding, ctxnull);
+                return arcHalfPi(false, rounding, ctxnull);
             }
         } else if (!pi && (sci <= -20)) {
             return fixedNudge(neg, cLo, cHi, q, true, rounding, ctxnull); // x + x^3/6
@@ -332,30 +332,30 @@ public final class D128InverseTrig {
             if (!left) {
                 return d128_zero(neg, 0);
             }
-            return pi ? exact(neg, 1, 0, ctxnull) : fullPi(neg, rounding, ctxnull);
+            return pi ? arcExact(neg, 1, 0, ctxnull) : arcFullPi(neg, rounding, ctxnull);
         }
         if (yinf) {
             if (xinf) {
                 if (pi) {
-                    return exact(neg, left ? 75 : 25, -2, ctxnull);
+                    return arcExact(neg, left ? 75 : 25, -2, ctxnull);
                 }
                 if (left) {
-                    return constant(neg, TRIG_DEC_3PI_OVER_4_LO, TRIG_DEC_3PI_OVER_4_HI, -33,
+                    return arcConstant(neg, TRIG_DEC_3PI_OVER_4_LO, TRIG_DEC_3PI_OVER_4_HI, -33,
                                     TRIG_DEC_3PI_OVER_4_ABOVE_HALF, rounding, ctxnull);
                 }
-                return constant(neg, TRIG_DEC_PI_OVER_4_LO, TRIG_DEC_PI_OVER_4_HI, -34, TRIG_DEC_PI_OVER_4_ABOVE_HALF,
+                return arcConstant(neg, TRIG_DEC_PI_OVER_4_LO, TRIG_DEC_PI_OVER_4_HI, -34, TRIG_DEC_PI_OVER_4_ABOVE_HALF,
                                 rounding, ctxnull);
             }
-            return pi ? exact(neg, 5, -1, ctxnull) : halfPi(neg, rounding, ctxnull);
+            return pi ? arcExact(neg, 5, -1, ctxnull) : arcHalfPi(neg, rounding, ctxnull);
         }
         if (xinf) {
             if (!left) {
                 return d128_zero(neg, 0);
             }
-            return pi ? exact(neg, 1, 0, ctxnull) : fullPi(neg, rounding, ctxnull);
+            return pi ? arcExact(neg, 1, 0, ctxnull) : arcFullPi(neg, rounding, ctxnull);
         }
         if (xzero) {
-            return pi ? exact(neg, 5, -1, ctxnull) : halfPi(neg, rounding, ctxnull);
+            return pi ? arcExact(neg, 5, -1, ctxnull) : arcHalfPi(neg, rounding, ctxnull);
         }
         U128 cy = d128_u128(y), cx = d128_u128(x);
         long ycLo = cy.dw0, ycHi = cy.dw1, xcLo = cx.dw0, xcHi = cx.dw1;
@@ -373,7 +373,7 @@ public final class D128InverseTrig {
                     scaleTen(b, xcLo, xcHi, -k);
                 }
                 if ((a[0] == b[0]) && (a[1] == b[1])) {
-                    return exact(neg, left ? 75 : 25, -2, ctxnull);
+                    return arcExact(neg, left ? 75 : 25, -2, ctxnull);
                 }
             }
         }
