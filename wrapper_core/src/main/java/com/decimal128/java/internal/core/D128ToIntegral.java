@@ -40,8 +40,9 @@ import static com.decimal128.java.internal.core.FinalizeTte.borrow;
 import static com.decimal128.java.internal.core.FinalizeTte.borrow128;
 import static com.decimal128.java.internal.core.FinalizeTte.carry;
 import static com.decimal128.java.internal.core.FinalizeTte.divRemPow10_recip128;
+import static com.decimal128.java.internal.core.FinalizeTte.p10hi;
+import static com.decimal128.java.internal.core.FinalizeTte.p10lo;
 import static com.decimal128.java.Decimal128.d128_hi49;
-import static com.decimal128.java.internal.primitive.PrimitiveTables.pow10_128_dw1;
 import static com.decimal128.java.internal.primitive.PrimitiveTables.recip5_64_m;
 import static com.decimal128.java.internal.primitive.PrimitiveTables.recip5_64_s;
 import static com.decimal128.java.internal.primitive.PrimitiveTables.pow10_128_dw0;
@@ -220,8 +221,8 @@ public final class D128ToIntegral {
     // one with k <= 34 by one word of floor(2^128 / 10^k) (k >= 20) or by
     // divRemPow10_recip128. Past those, the coefficient (below 2^64 or 10^34) is under
     // half of 10^k, so the quotient is 0 and only the directed roundings can make it 1.
-    // An integral finite x is returned unchanged. Returns null for Round05Up and the
-    // specials, which the general body takes.
+    // An integral finite x is returned unchanged. Round05Up and the specials are not
+    // taken here: roundToIntegralGeneral takes them.
     private static Decimal128 roundToIntegralDirect(Decimal128 x, int rounding, Context ctxnull,
                                                     boolean suppressInexact) {
         if (!d128_isFinite(x)) {
@@ -238,14 +239,14 @@ public final class D128ToIntegral {
         boolean above = false, half = false; // the remainder against half of 10^k
         boolean nz = (c0 | c1) != 0;         // the remainder is nonzero
         if (c1 == 0 && k <= 19) {
-            long d = pow10_128_dw0(k);
+            long d = p10lo(k);
             q0 = Math.unsignedMultiplyHigh(c0 >>> k, recip5_64_m(k)) >>> recip5_64_s(k);
             long r = c0 - q0 * d;
             above = Long.compareUnsigned(r, d >>> 1) > 0;
             half = r == (d >>> 1);
             nz = r != 0;
         } else if (c1 != 0 && k <= 34) {
-            long d0 = pow10_128_dw0(k), d1 = pow10_128_dw1(k);
+            long d0 = p10lo(k), d1 = p10hi(k);
             long r0, r1;
             if (k >= 20) {
                 // m = floor(2^128 / 10^k) is one word, the quotient below 2^128 / 10^20 <
