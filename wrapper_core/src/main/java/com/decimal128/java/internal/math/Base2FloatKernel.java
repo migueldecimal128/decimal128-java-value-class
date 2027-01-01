@@ -73,7 +73,7 @@ final class Base2FloatKernel {
     static final int ARC_FUNCTION_ASIN = 1;
     static final int ARC_FUNCTION_ACOS = 2;
 
-    /// The C's BASE2_FLOAT_SAFE_BIT_COUNT.
+    /// The bits of a bn-word result that are right: 80 are left for the error of the operations.
     private static int base2FloatSafeBitCount(Base2FloatArithmetic w) {
         return 64 * w.bn - 80;
     }
