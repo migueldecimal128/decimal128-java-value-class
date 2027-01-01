@@ -36,6 +36,26 @@ import static com.decimal128.java.internal.math.D128Log.d128_log2_rnd_ctxnull;
 import static com.decimal128.java.internal.math.D128LogP1ExpM1.d128_exp2m1_rnd_ctxnull;
 import static com.decimal128.java.internal.math.D128RSqrt.d128_rSqrt_rnd_ctxnull;
 import static com.decimal128.java.internal.math.D128Hypot.d128_hypot_rnd_ctxnull;
+import static com.decimal128.java.internal.math.D128Hyperbolic.d128_sinh_rnd_ctxnull;
+import static com.decimal128.java.internal.math.D128Hyperbolic.d128_cosh_rnd_ctxnull;
+import static com.decimal128.java.internal.math.D128Hyperbolic.d128_tanh_rnd_ctxnull;
+import static com.decimal128.java.internal.math.D128Hyperbolic.d128_asinh_rnd_ctxnull;
+import static com.decimal128.java.internal.math.D128Hyperbolic.d128_acosh_rnd_ctxnull;
+import static com.decimal128.java.internal.math.D128Hyperbolic.d128_atanh_rnd_ctxnull;
+import static com.decimal128.java.internal.math.D128Trig.d128_sin_rnd_ctxnull;
+import static com.decimal128.java.internal.math.D128Trig.d128_cos_rnd_ctxnull;
+import static com.decimal128.java.internal.math.D128Trig.d128_tan_rnd_ctxnull;
+import static com.decimal128.java.internal.math.D128InverseTrig.d128_asin_rnd_ctxnull;
+import static com.decimal128.java.internal.math.D128InverseTrig.d128_acos_rnd_ctxnull;
+import static com.decimal128.java.internal.math.D128InverseTrig.d128_atan_rnd_ctxnull;
+import static com.decimal128.java.internal.math.D128TrigPi.d128_sinPi_rnd_ctxnull;
+import static com.decimal128.java.internal.math.D128TrigPi.d128_cosPi_rnd_ctxnull;
+import static com.decimal128.java.internal.math.D128TrigPi.d128_tanPi_rnd_ctxnull;
+import static com.decimal128.java.internal.math.D128InverseTrig.d128_asinPi_rnd_ctxnull;
+import static com.decimal128.java.internal.math.D128InverseTrig.d128_acosPi_rnd_ctxnull;
+import static com.decimal128.java.internal.math.D128InverseTrig.d128_atanPi_rnd_ctxnull;
+import static com.decimal128.java.internal.math.D128InverseTrig.d128_atan2_rnd_ctxnull;
+import static com.decimal128.java.internal.math.D128InverseTrig.d128_atan2Pi_rnd_ctxnull;
 import static com.decimal128.java.internal.math.D128Powr.d128_powr_rnd_ctxnull;
 import static com.decimal128.java.internal.math.D128Pown.d128_pown_rnd_ctxnull;
 import static com.decimal128.java.internal.math.D128Rootn.d128_rootn_rnd_ctxnull;
@@ -165,6 +185,60 @@ class TestResultDigest {
         if (op.equals("rSqrt")) {
             return d128_rSqrt_rnd_ctxnull(digestDecimal(rng), mode, ctx);
         }
+        if (op.equals("sinh")) {
+            return d128_sinh_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op.equals("cosh")) {
+            return d128_cosh_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op.equals("tanh")) {
+            return d128_tanh_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op.equals("asinh")) {
+            return d128_asinh_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op.equals("acosh")) {
+            return d128_acosh_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op.equals("atanh")) {
+            return d128_atanh_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op.equals("sin")) {
+            return d128_sin_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op.equals("cos")) {
+            return d128_cos_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op.equals("tan")) {
+            return d128_tan_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op.equals("asin")) {
+            return d128_asin_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op.equals("acos")) {
+            return d128_acos_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op.equals("atan")) {
+            return d128_atan_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op.equals("sinPi")) {
+            return d128_sinPi_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op.equals("cosPi")) {
+            return d128_cosPi_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op.equals("tanPi")) {
+            return d128_tanPi_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op.equals("asinPi")) {
+            return d128_asinPi_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op.equals("acosPi")) {
+            return d128_acosPi_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op.equals("atanPi")) {
+            return d128_atanPi_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
         if (op.equals("log")) {
             return d128_log_rnd_ctxnull(digestDecimal(rng), mode, ctx);
         }
@@ -216,6 +290,13 @@ class TestResultDigest {
         }
         if (op.equals("quantize")) {
             return d128_quantize_rnd_ctxnull(x, y, mode, ctx);
+        }
+        // The first operand drawn is the first argument: atan2(y, x) is called with (x, y) here.
+        if (op.equals("atan2")) {
+            return d128_atan2_rnd_ctxnull(x, y, mode, ctx);
+        }
+        if (op.equals("atan2Pi")) {
+            return d128_atan2Pi_rnd_ctxnull(x, y, mode, ctx);
         }
         if (op.equals("fma")) {
             Decimal128 z = digestDecimal(rng);
